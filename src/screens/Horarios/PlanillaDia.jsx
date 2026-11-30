@@ -802,28 +802,35 @@ const ESTILOS_PLANILLA = `
     padding: 20px 24px 17px;
     gap: 5px;
   }
-  /* Marca en la cabecera y credito abajo: solo existen en la imagen. En
+  /* La marca y el credito del sistema: solo existen en la imagen. En
      pantalla la planilla ya vive dentro de la aplicacion, que trae su marca. */
-  .hor-marca__logo,
-  .hor-marca__razon,
-  .hor-credito { display: none; }
+  .hor-marca__lado,
+  .hor-marca__razon { display: none; }
   .hor-planilla--imagen .hor-head { position: relative; }
-  /* El isotipo va a la izquierda de la cabecera, centrado en su alto y
-     fuera del flujo: el titulo sigue centrado en la hoja. Lleva una ficha
-     blanca redondeada porque su «i» es del mismo grafito que la cabecera. */
-  .hor-planilla--imagen .hor-marca__logo {
-    display: block;
+  /* El isotipo y, debajo, el credito del sistema van a la izquierda de la
+     cabecera, centrados en su alto y fuera del flujo: el titulo sigue
+     centrado en la hoja. */
+  .hor-planilla--imagen .hor-marca__lado {
     position: absolute;
     left: 30px;
     top: 0;
     bottom: 0;
-    margin: auto 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 7px;
+  }
+  /* Ficha blanca redondeada: la «i» del isotipo es del mismo grafito que la
+     cabecera y sin ella no se veria. */
+  .hor-marca__logo {
+    display: block;
     box-sizing: content-box;
-    height: 40px;
+    height: 36px;
     width: auto;
-    padding: 8px 11px;
+    padding: 7px 10px;
     background: #ffffff;
-    border-radius: 14px;
+    border-radius: 13px;
   }
   .hor-planilla--imagen .hor-marca__razon {
     display: block;
@@ -833,12 +840,6 @@ const ESTILOS_PLANILLA = `
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: rgba(255, 255, 255, 0.86);
-  }
-  .hor-planilla--imagen .hor-credito {
-    display: block;
-    padding: 7px 16px 8px;
-    background: #fafafa;
-    border-top: 1px solid #e5e5ea;
   }
   .hor-planilla--imagen .hor-head__top { justify-content: center; }
   .hor-planilla--imagen .hor-head__punto { display: none; }
@@ -937,23 +938,21 @@ const ESTILOS_PLANILLA = `
   }
 `;
 
-// Lo que la imagen lleva y la pantalla no: la marca de la empresa en la
-// cabecera (el isotipo a la izquierda y la razon social sobre el titulo) y el
-// credito del sistema abajo. Van dentro de la hoja, ocultos por CSS, y solo
-// aparecen cuando la hoja se fotografia (.hor-planilla--imagen).
+// Lo que la imagen lleva y la pantalla no, todo en la cabecera: a la
+// izquierda el isotipo con el credito del sistema debajo, y la razon social
+// sobre el titulo. Van dentro de la hoja, ocultos por CSS, y solo aparecen
+// cuando la hoja se fotografia (.hor-planilla--imagen).
 function MarcaDeLaImagen() {
   return (
     <>
-      <img className="hor-marca__logo" src={logoIa} alt="" />
+      <div className="hor-marca__lado">
+        <img className="hor-marca__logo" src={logoIa} alt="" />
+        {/* Sobre grafito: mas claro que el tono «oscuro» del menu, que en una
+            imagen de WhatsApp vista en el telefono no se alcanzaria a leer. */}
+        <CreditoDesarrollo style={{ color: "rgba(255, 255, 255, 0.74)", textAlign: "left" }} />
+      </div>
       <span className="hor-marca__razon">Ingeanclajes S.A.S.</span>
     </>
-  );
-}
-function CreditoDeLaImagen() {
-  return (
-    <div className="hor-credito">
-      <CreditoDesarrollo />
-    </div>
   );
 }
 
@@ -2213,7 +2212,6 @@ export default function PlanillaDia({
       <div ref={mostrarTarjetas ? undefined : hojaRef} className="hor-shell doc-shell">
         {renderCabecera(false)}
         {mostrarTarjetas ? renderTarjetasMovil() : renderTabla(false)}
-        <CreditoDeLaImagen />
 
         <datalist id="hor-planilla-tareas">
           {tareasSugeridas.map((t) => <option key={t} value={t} />)}
@@ -2296,7 +2294,6 @@ export default function PlanillaDia({
           <div ref={hojaRef} className="hor-shell doc-shell">
             {renderCabecera(true)}
             {renderTabla(true)}
-            <CreditoDeLaImagen />
           </div>
         </div>
       )}
@@ -2518,7 +2515,6 @@ export function VistaPreviaImagenDia({ fecha, dia, obras, empleados }) {
           ))}
         </tbody>
       </table>
-      <CreditoDeLaImagen />
     </div>
   );
 

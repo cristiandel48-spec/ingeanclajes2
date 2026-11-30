@@ -114,9 +114,15 @@ export function generaComision(fechaAprobacion, regla = REGLA_COMISION) {
  * - Si estaba anulada (se desaprobo y se vuelve a aprobar) revive con el valor
  *   y la fecha de esta aprobacion.
  */
-export function registrarAprobacion(comisiones, { cotizacion, base, obraId, fecha, regla = REGLA_COMISION }) {
+export function registrarAprobacion(comisiones, {
+  cotizacion, base, obraId, fecha, regla = REGLA_COMISION, aunqueSeaAnterior = false,
+}) {
   const lista = Array.isArray(comisiones) ? comisiones : [];
-  if (!cotizacion?.id || !generaComision(fecha, regla)) return lista;
+  if (!cotizacion?.id || !texto(fecha)) return lista;
+  // `aunqueSeaAnterior`: un administrador agrega a mano una venta aprobada
+  // antes de la fecha de inicio porque se acordo reconocerla (ver
+  // aprobadasSinRegistrar). Al aprobar una cotizacion nunca se usa.
+  if (!aunqueSeaAnterior && !generaComision(fecha, regla)) return lista;
 
   const baseVenta = Math.max(0, Math.round(numero(base)));
   const datos = {
@@ -292,6 +298,19 @@ const estaAprobada = (c) => c?.estado === "Aprobada";
  * al aprobar) y un administrador la confirma antes de registrarla.
  */
 export function aprobadasSinComision(cotizaciones, obras, comisiones, regla = REGLA_COMISION) {
+  return aprobadasSinRegistrar(cotizaciones, obras, comisiones)
+    .filter((f) => generaComision(f.fechaSugerida, regla));
+}
+
+/**
+ * TODAS las cotizaciones aprobadas que no tienen comision, sean de cuando
+ * sean, de la mas reciente a la mas antigua.
+ *
+ * Es la lista de donde un administrador escoge ventas viejas -aprobadas antes
+ * de la fecha de inicio de la regla- que se acordo reconocer. No entran solas:
+ * alguien las elige una por una y confirma su fecha.
+ */
+export function aprobadasSinRegistrar(cotizaciones, obras, comisiones) {
   const conComision = new Set((comisiones || []).map((c) => texto(c.cotizacionId)));
   const obraDe = new Map((obras || []).map((o) => [texto(o.id), o]));
   const faltantes = [];
@@ -305,10 +324,12 @@ export function aprobadasSinComision(cotizaciones, obras, comisiones, regla = RE
         return Boolean(vinculo) && (vinculo === texto(cot.id) || vinculo === texto(cot.numero));
       }) || null;
     const fechaSugerida = texto(obra?.fechaInicio).slice(0, 10) || texto(cot.fecha).slice(0, 10);
-    if (!generaComision(fechaSugerida, regla)) continue;
     faltantes.push({ cotizacion: cot, obraId: obra?.id || cot.obraId || null, fechaSugerida });
   }
-  return faltantes;
+  return faltantes.sort((a, b) => (
+    b.fechaSugerida.localeCompare(a.fechaSugerida) ||
+    texto(b.cotizacion.numero).localeCompare(texto(a.cotizacion.numero), "es", { numeric: true })
+  ));
 }
 
 /** La comision ya no coincide con lo que vale hoy la cotizacion (alguien la edito). */

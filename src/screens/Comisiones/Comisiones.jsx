@@ -18,6 +18,7 @@ import {
   REGLA_COMISION,
   actualizarBase,
   aprobadasSinComision,
+  aprobadasSinRegistrar,
   baseDeCotizacion,
   baseDesactualizada,
   calcularComision,
@@ -86,6 +87,9 @@ export default function Comisiones({ ctx, go }) {
   const [mes, setMes] = useState("todo");
   const [estado, setEstado] = useState("todas");
   const [pagando, setPagando] = useState(null);
+  // Hoja para sumar ventas aprobadas que no entraron solas (las anteriores a
+  // la fecha de inicio de la regla que se acordo reconocer).
+  const [agregando, setAgregando] = useState(false);
 
   const meses = useMemo(() => mesesConComisiones(comisiones), [comisiones]);
   // Si el mes elegido se queda sin comisiones, se vuelve a «todo».
@@ -103,6 +107,12 @@ export default function Comisiones({ ctx, go }) {
   const cotizacionDe = useMemo(() => new Map(cotizaciones.map((c) => [String(c.id), c])), [cotizaciones]);
   const faltantes = useMemo(
     () => aprobadasSinComision(cotizaciones, obras, comisiones),
+    [cotizaciones, obras, comisiones],
+  );
+  // Todas las aprobadas sin comision, de cualquier fecha: de aqui se escogen
+  // a mano las ventas viejas.
+  const paraAgregar = useMemo(
+    () => aprobadasSinRegistrar(cotizaciones, obras, comisiones),
     [cotizaciones, obras, comisiones],
   );
 
@@ -177,19 +187,50 @@ export default function Comisiones({ ctx, go }) {
     }));
   };
 
+  // Ventas escogidas a mano en la hoja «Agregar ventas aprobadas». Entran con
+  // la fecha que confirmo el administrador, aunque sea anterior al inicio de
+  // la regla: para eso existe la hoja.
+  const agregarVentas = (seleccion) => {
+    if (!puedePagar || !seleccion.length) return;
+    setComisiones((prev) => seleccion.reduce(
+      (lista, { faltante, fecha }) => registrarAprobacion(lista, {
+        cotizacion: faltante.cotizacion,
+        base: baseDeCotizacion(faltante.cotizacion),
+        obraId: faltante.obraId,
+        fecha,
+        aunqueSeaAnterior: true,
+      }),
+      prev,
+    ));
+    aviso.exito(seleccion.length === 1 ? "Venta agregada a comisiones." : `${seleccion.length} ventas agregadas a comisiones.`);
+    setAgregando(false);
+    setEstado("todas");
+    setMes("todo");
+  };
+
   // El boton de la barra superior paga lo pendiente de lo que se esta viendo.
   const pagarVisiblesRef = useRef(null);
   useEffect(() => {
     pagarVisiblesRef.current = () => abrirPago(visibles);
   });
   const pendientesVisibles = visibles.filter((c) => c.estado === ESTADO_COMISION.porPagar).length;
+  const hayParaAgregar = paraAgregar.length > 0;
   useAccionesPantalla(
-    puedePagar && pendientesVisibles > 0 ? (
-      <Button variante="oscuro" tam="sm" icono="check" onClick={() => pagarVisiblesRef.current?.()}>
-        {pendientesVisibles === 1 ? "Registrar pago" : `Registrar pago (${pendientesVisibles})`}
-      </Button>
+    puedePagar && (pendientesVisibles > 0 || hayParaAgregar) ? (
+      <div style={{ display: "flex", alignItems: "center", gap: ESPACIO.xs }}>
+        {hayParaAgregar && (
+          <Button variante="secondary" tam="sm" icono="mas" onClick={() => setAgregando(true)}>
+            Agregar venta
+          </Button>
+        )}
+        {pendientesVisibles > 0 && (
+          <Button variante="oscuro" tam="sm" icono="check" onClick={() => pagarVisiblesRef.current?.()}>
+            {pendientesVisibles === 1 ? "Registrar pago" : `Registrar pago (${pendientesVisibles})`}
+          </Button>
+        )}
+      </div>
     ) : null,
-    [puedePagar, pendientesVisibles],
+    [puedePagar, pendientesVisibles, hayParaAgregar],
   );
 
   const sinNada = comisiones.length === 0;
@@ -301,8 +342,13 @@ export default function Comisiones({ ctx, go }) {
           <EmptyState
             icono="documento"
             titulo="Todavía no hay comisiones"
-            texto={`Cada cotización que se apruebe desde el ${fmtD(REGLA_COMISION.desde)} aparece aquí sola, con su ${porcentajeTexto(REGLA_COMISION.porcentaje)}.`}
-            accion={typeof go === "function" ? (
+            texto={
+              `Cada cotización que se apruebe desde el ${fmtD(REGLA_COMISION.desde)} aparece aquí sola, con su ${porcentajeTexto(REGLA_COMISION.porcentaje)}.` +
+              (puedePagar && hayParaAgregar ? " Las ventas aprobadas antes de esa fecha se pueden agregar a mano." : "")
+            }
+            accion={puedePagar && hayParaAgregar ? (
+              <Button variante="secondary" icono="mas" onClick={() => setAgregando(true)}>Agregar ventas aprobadas</Button>
+            ) : typeof go === "function" ? (
               <Button variante="secondary" onClick={() => go("cotizacion")}>Ir a cotizaciones</Button>
             ) : undefined}
           />
@@ -396,7 +442,153 @@ export default function Comisiones({ ctx, go }) {
           onCerrar={() => setPagando(null)}
         />
       )}
+
+      {agregando && (
+        <HojaAgregarVentas
+          candidatas={paraAgregar}
+          onAgregar={agregarVentas}
+          onCerrar={() => setAgregando(false)}
+        />
+      )}
     </div>
+  );
+}
+
+// Escoger ventas aprobadas que no tienen comision y sumarlas al tablero.
+//
+// Sirve sobre todo para las ventas viejas: las que se aprobaron antes de la
+// fecha de inicio de la regla y se acordo reconocer. No entran solas a
+// proposito; aqui un administrador marca cuales y confirma la fecha de cada
+// una. El valor es el de la cotizacion antes de IVA, igual que en las demas.
+function HojaAgregarVentas({ candidatas, onAgregar, onCerrar }) {
+  const [busqueda, setBusqueda] = useState("");
+  const [elegidas, setElegidas] = useState(() => new Set());
+  const [fechas, setFechas] = useState({});
+
+  const fechaDe = (f) => fechas[f.cotizacion.id] ?? f.fechaSugerida;
+  const filtro = busqueda.trim().toLowerCase();
+  const visibles = filtro
+    ? candidatas.filter((f) => [f.cotizacion.numero, f.cotizacion.cliente, f.cotizacion.obra, f.obraId]
+        .some((v) => String(v || "").toLowerCase().includes(filtro)))
+    : candidatas;
+
+  const alternar = (id) => setElegidas((prev) => {
+    const siguiente = new Set(prev);
+    if (siguiente.has(id)) siguiente.delete(id); else siguiente.add(id);
+    return siguiente;
+  });
+
+  const seleccion = candidatas
+    .filter((f) => elegidas.has(f.cotizacion.id))
+    .map((f) => ({ faltante: f, fecha: fechaDe(f), base: baseDeCotizacion(f.cotizacion) }));
+  const sinFecha = seleccion.filter((s) => !s.fecha).length;
+  const totalComision = seleccion.reduce((s, x) => s + calcularComision(x.base), 0);
+  const hoy = today();
+
+  return (
+    <Sheet
+      abierta
+      ancha
+      onCerrar={onCerrar}
+      titulo="Agregar ventas aprobadas"
+      subtitulo="Cotizaciones aprobadas que todavía no tienen comisión"
+      pie={
+        <>
+          <span style={{ ...TIPO.callout, ...CIFRA, color: COLOR.textSecondary, marginRight: "auto" }}>
+            {seleccion.length === 0
+              ? "Marca las ventas que quieres agregar"
+              : `${seleccion.length} ${seleccion.length === 1 ? "venta" : "ventas"} · comisión ${fmt(totalComision)}`}
+          </span>
+          <Button variante="secondary" onClick={onCerrar}>Cancelar</Button>
+          <Button
+            variante="primary"
+            disabled={seleccion.length === 0 || sinFecha > 0}
+            onClick={() => onAgregar(seleccion)}
+          >
+            {seleccion.length > 1 ? `Agregar ${seleccion.length} ventas` : "Agregar venta"}
+          </Button>
+        </>
+      }
+    >
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: ESPACIO.md }}>
+        <Callout tono="info" titulo="Para ventas que no entraron solas">
+          Desde el {fmtD(REGLA_COMISION.desde)} cada cotización aprobada entra sin hacer nada. Usa esta lista para
+          las aprobadas antes de esa fecha que se acordó reconocer: quedan «Por pagar» con
+          el {porcentajeTexto(REGLA_COMISION.porcentaje)} del valor antes de IVA y la fecha de aprobación que
+          confirmes aquí.
+        </Callout>
+
+        {candidatas.length > 6 && (
+          <Input
+            type="search"
+            aria-label="Buscar cotización"
+            placeholder="Buscar por número, cliente u obra"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+          />
+        )}
+
+        {visibles.length === 0 ? (
+          <EmptyState icono="buscar" titulo="Ninguna cotización coincide" texto="Prueba con otro número o nombre de cliente." />
+        ) : (
+          <div style={{ border: `1px solid ${COLOR.separator}`, borderRadius: RADIO.control, overflow: "hidden" }}>
+            {visibles.map((f, indice) => {
+              const id = f.cotizacion.id;
+              const marcada = elegidas.has(id);
+              const base = baseDeCotizacion(f.cotizacion);
+              const fecha = fechaDe(f);
+              return (
+                <div
+                  key={id}
+                  style={{
+                    display: "flex", alignItems: "center", gap: ESPACIO.md, flexWrap: "wrap",
+                    padding: `${ESPACIO.sm + 2}px ${ESPACIO.md}px`,
+                    borderTop: indice === 0 ? "none" : `1px solid ${COLOR.separator}`,
+                    background: marcada ? COLOR.fill : "transparent",
+                  }}
+                >
+                  <label style={{ display: "flex", alignItems: "center", gap: ESPACIO.md, flex: "1 1 260px", minWidth: 0, cursor: "pointer" }}>
+                    <input
+                      type="checkbox"
+                      checked={marcada}
+                      onChange={() => alternar(id)}
+                      style={{ width: 18, height: 18, flexShrink: 0, accentColor: "var(--accent)" }}
+                    />
+                    <span style={{ minWidth: 0 }}>
+                      <span style={{ display: "block", ...TIPO.headline, color: COLOR.textPrimary, overflowWrap: "anywhere" }}>
+                        <span style={{ ...TIPO.caption, fontFamily: MONO, color: COLOR.textTertiary, marginRight: 8 }}>
+                          {f.cotizacion.numero || id}
+                        </span>
+                        {f.cotizacion.cliente || "Sin cliente"}
+                      </span>
+                      <span style={{ display: "block", ...TIPO.caption, ...CIFRA, color: COLOR.textTertiary, marginTop: 2, overflowWrap: "anywhere" }}>
+                        {[f.cotizacion.obra, f.obraId].filter(Boolean).join(" · ")}
+                        {(f.cotizacion.obra || f.obraId) ? " · " : ""}
+                        {fmt(base)} antes de IVA
+                      </span>
+                    </span>
+                  </label>
+                  <div style={{ ...TIPO.headline, ...CIFRA, color: COLOR.textPrimary, textAlign: "right", minWidth: 96 }}>
+                    {fmt(calcularComision(base))}
+                    <div style={{ ...TIPO.caption, color: COLOR.textTertiary }}>comisión</div>
+                  </div>
+                  <div style={{ width: 158 }}>
+                    <Input
+                      type="date"
+                      aria-label={`Fecha de aprobación de ${f.cotizacion.numero || id}`}
+                      value={fecha || ""}
+                      max={hoy}
+                      onChange={(e) => setFechas((prev) => ({ ...prev, [id]: e.target.value }))}
+                      error={marcada && !fecha ? "Falta la fecha" : ""}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </Sheet>
   );
 }
 

@@ -4,6 +4,7 @@ import {
   REGLA_COMISION,
   actualizarBase,
   aprobadasSinComision,
+  aprobadasSinRegistrar,
   baseDeCotizacion,
   baseDesactualizada,
   calcularComision,
@@ -206,6 +207,29 @@ describe("aprobadas sin comision", () => {
     expect(r).toHaveLength(1);
     expect(r[0]).toMatchObject({ obraId: "OB-040", fechaSugerida: "2026-12-03" });
     expect(r[0].cotizacion.id).toBe("COT-012");
+  });
+
+  it("para agregar a mano ofrece tambien las anteriores a la fecha de inicio", () => {
+    const r = aprobadasSinRegistrar([COT, vieja, pendiente], obras, []);
+    // Las aprobadas, de la mas reciente a la mas antigua; la pendiente no.
+    expect(r.map((f) => f.cotizacion.id)).toEqual(["COT-012", "COT-005"]);
+    expect(r[1]).toMatchObject({ obraId: "OB-030", fechaSugerida: "2026-10-10" });
+  });
+
+  it("una venta anterior solo entra si un administrador la agrega a proposito", () => {
+    const datos = { cotizacion: vieja, base: 250000, obraId: "OB-030", fecha: "2026-10-10" };
+    expect(registrarAprobacion([], datos)).toEqual([]);
+    const [c] = registrarAprobacion([], { ...datos, aunqueSeaAnterior: true });
+    expect(c).toMatchObject({
+      id: "COM-005", cotizacionId: "COT-005", fechaAprobacion: "2026-10-10",
+      base: 250000, porcentaje: 2, valor: 5000, estado: "Por pagar",
+    });
+    // Y ya no vuelve a salir en la lista para agregar.
+    expect(aprobadasSinRegistrar([vieja], obras, [c])).toEqual([]);
+  });
+
+  it("sin fecha no se agrega nada", () => {
+    expect(registrarAprobacion([], { cotizacion: vieja, base: 1, fecha: "", aunqueSeaAnterior: true })).toEqual([]);
   });
 
   it("no repite la que ya tiene comision, aunque este anulada", () => {

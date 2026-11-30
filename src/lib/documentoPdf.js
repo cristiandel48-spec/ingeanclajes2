@@ -4,7 +4,7 @@
 
 import { mostrarProgreso } from "./dialogos";
 import { dejarPintar } from "./progresoPdf";
-import { ALTO_HOJA, ANCHO_HOJA, abrirEnMarco, cargarLibreriasPdf, esperarRecursos, pdfDeHojas, rehacerImagenes } from "./pdfHojas";
+import { ALTO_HOJA, ANCHO_HOJA, abrirEnMarco, asegurarLetraEnPagina, cargarLibreriasPdf, esperarRecursos, pdfDeHojas, rehacerImagenes } from "./pdfHojas";
 import { FUENTE } from "../styles/designTokens";
 
 const PX_A_PT = 72 / 96;
@@ -261,6 +261,8 @@ export async function generarDocumentoPdf(nodo, nombre = "Documento") {
   }
 
   const { html2canvas, jsPDF } = await cargarLibreriasPdf();
+  // La letra cargada en esta pagina, como en pdfDeHojas.
+  await asegurarLetraEnPagina();
 
   const anchoDoc = bleedLeft ? ANCHO_HOJA : ANCHO_UTIL;
   const margenX = bleedLeft ? 0 : MARGEN * PX_A_PT;

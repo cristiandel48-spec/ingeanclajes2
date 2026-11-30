@@ -100,7 +100,10 @@ export const CSS_COTIZACION = `
       .doc-h2 { font-size: var(--titulo); line-height:1.3; text-align:center; margin:0 auto 5mm; max-width:170mm; color:var(--tinta); font-family:var(--letra); font-weight:700; }
       .doc-h3.con-espacio { margin-top:12mm; }
       .doc-h3 { font-size: var(--titulo); text-align:center; margin:0 0 4.5mm; color:var(--tinta); font-family:var(--letra); font-weight:700; }
-      .doc-copy.junto { margin-bottom:0; color:var(--tinta); }
+      /* Los parrafos de la presentacion: un respiro corto entre uno y otro.
+         Sin nada se leian como un solo bloque; con el margen normal (3 mm)
+         dejaban huecos en mitad de la carta. */
+      .doc-copy.junto { margin-bottom:1.4mm; color:var(--tinta); }
       .doc-copy { font-size: var(--texto); line-height:1.65; color:var(--tinta); max-width:160mm; margin:0 auto 3mm;
                   text-align: justify; text-justify: inter-word; hyphens: auto; }
       .doc-copy strong { color:var(--tinta) !important; font-weight:800; }
@@ -147,7 +150,9 @@ export const CSS_COTIZACION = `
       .def-body { font-size: var(--texto); line-height:1.65; color:var(--tinta); }
       .def-body p { font-size: var(--texto); margin:0 0 2.5mm; color:var(--tinta); }
       .def-bullets { margin:0; padding-left:16px; font-size: var(--texto); line-height:1.65; color:var(--tinta); }
-      .def-bullets li { margin-bottom:1.2mm; }
+      /* Un respiro entre la viñeta y el texto: en el PDF salian pegados
+         («•La línea de vida…»). */
+      .def-bullets li { margin-bottom:1.2mm; padding-left:1.2mm; }
       .bullet-list { margin:1.5mm 0 0 0; padding-left:18px; font-size: var(--texto); line-height:1.5; color:var(--tinta); }
       .bullet-list li { margin-bottom:1.3mm; }
       .section-title { font-size: var(--texto); letter-spacing:.07em; text-transform:uppercase; color:var(--tinta); font-weight:700; margin-bottom:2.6mm; }

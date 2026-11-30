@@ -281,22 +281,11 @@ function repartirConMedidasReales(doc, ventana) {
   }
 }
 
-// html2canvas mide cada palabra en el documento del marco, pero la DIBUJA en
-// un lienzo de esta pagina, con las letras que esta pagina tenga cargadas. Si
-// Inter no ha llegado -o no el grueso que usa el titulo, que la pantalla casi
-// no usa-, el lienzo pinta con otra letra en los sitios medidos para Inter y
-// las palabras se montan: «LIQUIDACIÓNDE COMISIONES», «965 -4». Se pide aqui
-// cada grueso del documento antes de fotografiar.
-async function asegurarLetra() {
-  try {
-    await Promise.all(["400", "500", "600", "700", "800"].map((grueso) => document.fonts?.load(`${grueso} 16px Inter`)));
-    await document.fonts?.ready;
-  } catch { /* navegador sin la API: sale como antes */ }
-}
+// La letra (Inter cargada en esta pagina antes de fotografiar) la asegura
+// pdfDeHojas para todos los PDF: ver asegurarLetraEnPagina.
 
 /** @returns {Promise<{blob: Blob, nombre: string}>} */
 export async function generarReporteComisionesPdf(reporte, { onProgreso } = {}) {
-  await asegurarLetra();
   const html = prepararHtmlParaPdf(buildReporteComisionesHtml(reporte));
   const blob = await pdfDeHojas(html, {
     onProgreso,

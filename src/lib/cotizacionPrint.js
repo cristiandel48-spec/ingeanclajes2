@@ -605,7 +605,10 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
     if (hasMap && hasFotos) {
       maxFilasJuntoAlTexto = 3;
     } else if (hasMap) {
-      maxFilasJuntoAlTexto = hasText ? 3 : 5;
+      // Con el mapa de ~77 mm, el alcance y una tabla de hasta 6 lineas caben
+      // en la misma hoja. Con 3 de tope, una tabla de 5 se iba sola a la hoja
+      // siguiente y dejaba media hoja en blanco debajo del mapa.
+      maxFilasJuntoAlTexto = hasText ? 6 : 8;
     } else if (hasFotos) {
       maxFilasJuntoAlTexto = hasText ? 4 : 6;
     } else if (hasText) {
@@ -1001,14 +1004,16 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
     const saludoHtml = `
       <h2 class="doc-h2">Cordial saludo${c?.cliente ? `, ${escapeHtml(normalizarMayusculas(c.cliente))}` : ""}</h2>
       <p class="doc-copy" style="color:var(--tinta);">${conObra}</p>
-      <!-- Los renglones de la presentacion van seguidos, sin hueco entre
-           ellos: son un mismo texto partido en lineas, no parrafos
-           distintos, y separados dejaban tres huecos en mitad de la hoja. -->
-      ${lineasPresentacion.map((parrafo)=>`<p class="doc-copy junto" style="color:var(--tinta);">${escapeHtml(parrafo)}</p>`).join("")}
+      <!-- El texto propio de esta cotizacion («De acuerdo con la visita
+           tecnica…») va enseguida del saludo, antes de la presentacion de la
+           empresa. Iba al final, despues de «Quedamos atentos…», que es la
+           frase de cierre de la carta. -->
       ${textoInicial ? `<p class="doc-copy" style="color:var(--tinta);">${escapeHtml(textoInicial)}</p>` : ""}
+      ${lineasPresentacion.map((parrafo)=>`<p class="doc-copy junto" style="color:var(--tinta);">${escapeHtml(parrafo)}</p>`).join("")}
     `;
     const textoSaludoPlano = `${c?.cliente || ""} ${textos.saludo || ""} ${c?.obra || ""} ${textos.presentacion || ""} ${textoInicial || ""}`;
-    const altoSaludo = 16 + Math.ceil(textoSaludoPlano.length / 86) * 5.2 + (textoInicial ? 5 : 0);
+    const altoSaludo = 16 + Math.ceil(textoSaludoPlano.length / 86) * 5.2 + (textoInicial ? 5 : 0)
+      + lineasPresentacion.length * 1.4;
     bloques.push({ tipo: "bloque", alto: altoSaludo, html: saludoHtml });
 
     // Sin definiciones (propuesta en «Ninguno») tampoco sale el titulo.
@@ -1109,7 +1114,7 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
           <div class="def-row">
             <div class="def-term">Línea de vida</div>
             <div class="def-body">
-              <p>Son componentes de un sistema/equipo de protección de caídas, consistentes en una cuerda de nylon o cable de acero instalada en forma horizontal y vertical, tensionada y sujeta en tres o dos puntos de anclaje para otorgar movilidad al personal que trabaja en áreas elevadas.</p>
+              <p>Son componentes de un sistema/equipo de protección de caídas, consistentes en una cuerda de nylon o cable de acero instalada en forma horizontal o vertical, tensionada y sujeta en dos o más puntos de anclaje para otorgar movilidad al personal que trabaja en áreas elevadas.</p>
               <ul class="def-bullets">
                 <li>La línea de vida permite la fijación o enganche en forma directa o indirecta al arnés completo para el cuerpo, o a un dispositivo de impacto o amortiguador.</li>
                 <li>Los pernos son grado 8 &mdash; B7, resistentes a corrosión y condiciones ambientales extremas.</li>
@@ -1128,12 +1133,12 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
           </div>
           <div class="def-row">
             <div class="def-term">Puntos de anclaje</div>
-            <div class="def-body">Son componentes en acero, anclado con un epóxico químico, con perno de <span class="tnum">5/8</span> a una profundidad de <span class="tnum">12 cm</span> o más según el caso a estructuras en concreto, con capacidad de resistir una fuerza de caída de más de <strong>5000 Lbs</strong>.</div>
+            <div class="def-body">Son componentes en acero, anclados con un epóxico químico, con perno de <span class="tnum">5/8"</span> a una profundidad de <span class="tnum">12 cm</span> o más según el caso, instalados en estructuras de concreto, con capacidad de resistir una fuerza de caída de más de <strong>5.000 Lbs (2.268 kg)</strong>.</div>
           </div>
           <div class="def-row">
             <div class="def-term">Línea de vida</div>
             <div class="def-body">
-              <p>Son componentes de un sistema/equipo de protección de caídas, consistentes en una cuerda de nylon o cable de acero instalada en forma horizontal y vertical, tensionada y sujeta en tres o dos puntos de anclaje para otorgar movilidad al personal que trabaja en áreas elevadas.</p>
+              <p>Son componentes de un sistema/equipo de protección de caídas, consistentes en una cuerda de nylon o cable de acero instalada en forma horizontal o vertical, tensionada y sujeta en dos o más puntos de anclaje para otorgar movilidad al personal que trabaja en áreas elevadas.</p>
               <ul class="def-bullets">
                 <li>La línea de vida permite la fijación o enganche en forma directa o indirecta al arnés completo para el cuerpo, o a un dispositivo de impacto o amortiguador.</li>
                 <li>Las líneas de vida estarán constituidas por un solo cable continuo.</li>

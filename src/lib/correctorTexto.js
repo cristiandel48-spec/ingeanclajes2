@@ -110,6 +110,9 @@ const DICCIONARIO_DIRECTO = {
   "recertificaciones": "recertificaciones",
   "fijacion": "fijación",
   "fijaciones": "fijaciones",
+  // «DISEÑO Y MEMORIA DE CALCULO» del catalogo salia sin tilde en el PDF.
+  "calculo": "cálculo",
+  "calculos": "cálculos",
   "fabricacion": "fabricación",
   "fabricaciones": "fabricaciones",
   "perforacion": "perforación",

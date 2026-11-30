@@ -116,7 +116,7 @@ describe("cotizacion camionera", () => {
     // Lleva su propia definicion y su ilustracion, no la de cubierta.
     expect(html).toContain("Línea de vida camionera");
     expect(html).toContain("cuello de cisne");
-    expect(html).not.toContain("tensionada y sujeta en tres o dos puntos de anclaje");
+    expect(html).not.toContain("tensionada y sujeta en dos o más puntos de anclaje");
     // La ilustracion va en su ficha tecnica, antes del precio, y no como
     // foto de la propuesta.
     expect(html).toContain("Sistema de línea de vida camionera");

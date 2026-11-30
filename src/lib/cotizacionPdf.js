@@ -63,6 +63,10 @@ function repartirCotizacionConMedidasReales(doc, ventana) {
   }
 }
 
+// La que se descarga va a ~288 ppp en JPEG 0,93. En PNG a 336 ppp una
+// cotizacion de 7 hojas con fotos y fichas pesaba 9 MB y tardaba unos 20
+// segundos; asi pesa la mitad y sale en 4. Comparadas ampliadas al 225 % no
+// se distingue el texto de una y otra: lo que pesaba eran las fotos en PNG.
 export async function generarCotizacionPdf(cotizacion, { firmaImg = "", sello = null, onProgreso, liviano = false } = {}) {
   const html = prepararHtmlParaPdf(buildCotizacionPrintHtml(cotizacion, { firmaImg, sello }));
   const blob = await pdfDeHojas(html, {
@@ -70,7 +74,7 @@ export async function generarCotizacionPdf(cotizacion, { firmaImg = "", sello = 
     antesDeFotografiar: repartirCotizacionConMedidasReales,
     ...(liviano
       ? { escala: 2.5, formato: "JPEG", calidad: 0.92 }
-      : { escala: 3.5, formato: "PNG" }),
+      : { escala: 3, formato: "JPEG", calidad: 0.93 }),
   });
   return { blob, nombre: nombreDeCotizacion(cotizacion) };
 }

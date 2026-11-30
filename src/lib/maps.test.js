@@ -26,7 +26,7 @@ describe("encuadrarTramos", () => {
     const v = encuadrarTramos([tramo([6.20980, -75.56840], [6.20985, -75.56830])]);
     expect(v.zoom).toBe(18);
     expect(v.width).toBe(640);
-    expect(v.height).toBe(320);
+    expect(v.height).toBe(260);
   });
 
   it("todos los puntos caen dentro de la imagen, con margen", () => {
@@ -40,10 +40,10 @@ describe("encuadrarTramos", () => {
     for (const t of tramos) {
       for (const p of [t.start, t.end]) {
         const px = latLngToImagePixel(p.lat, p.lng, v.center, v.zoom, v.width, v.height);
-        expect(px.x).toBeGreaterThanOrEqual(48 - 1);
-        expect(px.x).toBeLessThanOrEqual(640 - 48 + 1);
-        expect(px.y).toBeGreaterThanOrEqual(48 - 1);
-        expect(px.y).toBeLessThanOrEqual(320 - 48 + 1);
+        expect(px.x).toBeGreaterThanOrEqual(44 - 1);
+        expect(px.x).toBeLessThanOrEqual(640 - 44 + 1);
+        expect(px.y).toBeGreaterThanOrEqual(44 - 1);
+        expect(px.y).toBeLessThanOrEqual(260 - 44 + 1);
       }
     }
   });

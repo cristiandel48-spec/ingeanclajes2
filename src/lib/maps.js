@@ -159,10 +159,12 @@ export function getStaticMapLabelData(segments=[], query="", mapView=null, optio
  * de pixeles. Encuadrada en el 19 salia a la mitad de resolucion y en el PDF
  * se veia borrosa.
  *
- * Proporcion 2:1 (640 x 320): la del recuadro del documento, que va a todo
- * el ancho de la hoja con unos 95 mm de alto.
+ * Proporcion 640 x 260: la del recuadro del documento, que va a todo el
+ * ancho de la hoja con unos 77 mm de alto. A 95 mm el mapa, el alcance y una
+ * tabla corriente no cabian en la misma hoja y la tabla se iba sola a la
+ * siguiente, dejando media hoja en blanco.
  */
-export function encuadrarTramos(tramos, { ancho = 640, alto = 320, zoomMaximo = 18, margen = 48 } = {}){
+export function encuadrarTramos(tramos, { ancho = 640, alto = 260, zoomMaximo = 18, margen = 44 } = {}){
   const puntos = (tramos || [])
     .flatMap((seg) => (seg?.start && seg?.end ? [seg.start, seg.end] : []))
     .map((p) => ({ lat: Number(p.lat), lng: Number(p.lng) }))

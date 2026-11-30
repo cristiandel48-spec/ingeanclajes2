@@ -9,7 +9,30 @@
 // solo lo suyo: su plantilla, su reparto de hojas o sus cortes de pagina.
 
 import { avanceDePdf, dejarPintar } from "./progresoPdf";
-import { conFuenteInter } from "./fuenteInter";
+import { conFuenteInter, cssFuenteInter } from "./fuenteInter";
+
+// html2canvas mide cada palabra en el documento del marco, pero la DIBUJA en
+// un lienzo de ESTA pagina, con las letras que esta pagina tenga cargadas. Si
+// Inter no esta cargada aqui -una pagina que no la usa, o la parte del
+// alfabeto con tildes y ñ que la pantalla no ha mostrado-, el lienzo pinta con
+// la letra de respaldo en los sitios medidos para Inter, que es mas angosta, y
+// las palabras salen partidas: «INGEANCLAJ ES», «Certific ado»,
+// «LIQUIDACIÓNDE». Antes solo el reporte de comisiones lo prevenia; ahora
+// pasa por aqui todo PDF.
+const MUESTRA_LETRA = "AaÁáÉéÍíÓóÚúÑñÜü—–·¿¡$0123456789";
+
+export async function asegurarLetraEnPagina() {
+  try {
+    if (!document.getElementById("fuente-inter") && !document.getElementById("fuente-inter-pdf")) {
+      const estilo = document.createElement("style");
+      estilo.id = "fuente-inter-pdf";
+      estilo.textContent = cssFuenteInter();
+      document.head.appendChild(estilo);
+    }
+    await Promise.all(["400", "500", "600", "700", "800"].map((grueso) => document.fonts?.load(`${grueso} 16px Inter`, MUESTRA_LETRA)));
+    await document.fonts?.ready;
+  } catch { /* navegador sin la API: sale como antes */ }
+}
 
 // Hoja carta a 96 ppp, la unidad en la que estan escritas las plantillas.
 export const ANCHO_HOJA = 816;
@@ -218,6 +241,7 @@ export async function pdfDeHojas(
   } = {}
 ) {
   const { html2canvas, jsPDF } = await cargarLibreriasPdf();
+  await asegurarLetraEnPagina();
   const avance = avanceDePdf(onProgreso);
   let marco = null;
 

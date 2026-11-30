@@ -215,7 +215,10 @@
       .doc-h2 { font-size: var(--titulo); line-height:1.3; text-align:center; margin:0 auto 5mm; max-width:170mm; color:var(--tinta); font-family:var(--letra); font-weight:700; }
       .doc-h3.con-espacio { margin-top:12mm; }
       .doc-h3 { font-size: var(--titulo); text-align:center; margin:0 0 4.5mm; color:var(--tinta); font-family:var(--letra); font-weight:700; }
-      .doc-copy.junto { margin-bottom:0; color:var(--tinta); }
+      /* Los parrafos de la presentacion: un respiro corto entre uno y otro.
+         Sin nada se leian como un solo bloque; con el margen normal (3 mm)
+         dejaban huecos en mitad de la carta. */
+      .doc-copy.junto { margin-bottom:1.4mm; color:var(--tinta); }
       .doc-copy { font-size: var(--texto); line-height:1.65; color:var(--tinta); max-width:160mm; margin:0 auto 3mm;
                   text-align: justify; text-justify: inter-word; hyphens: auto; }
       .doc-copy strong { color:var(--tinta) !important; font-weight:800; }
@@ -262,7 +265,9 @@
       .def-body { font-size: var(--texto); line-height:1.65; color:var(--tinta); }
       .def-body p { font-size: var(--texto); margin:0 0 2.5mm; color:var(--tinta); }
       .def-bullets { margin:0; padding-left:16px; font-size: var(--texto); line-height:1.65; color:var(--tinta); }
-      .def-bullets li { margin-bottom:1.2mm; }
+      /* Un respiro entre la viñeta y el texto: en el PDF salian pegados
+         («•La línea de vida…»). */
+      .def-bullets li { margin-bottom:1.2mm; padding-left:1.2mm; }
       .bullet-list { margin:1.5mm 0 0 0; padding-left:18px; font-size: var(--texto); line-height:1.5; color:var(--tinta); }
       .bullet-list li { margin-bottom:1.3mm; }
       .section-title { font-size: var(--texto); letter-spacing:.07em; text-transform:uppercase; color:var(--tinta); font-weight:700; margin-bottom:2.6mm; }
@@ -889,11 +894,12 @@
                 <div class="flow-block" data-rol="contenido">
       <h2 class="doc-h2">Cordial saludo, CONSTRUCTORA DE PRUEBA S.A.S.</h2>
       <p class="doc-copy" style="color:var(--tinta);">Agradecemos la oportunidad de presentarles nuestra propuesta para el suministro e instalación de escaleras certificadas para el acceso seguro en alturas en la obra <strong style="color:var(--tinta);font-weight:600;">EDIFICIO TORRE NORTE</strong>.</p>
-      <!-- Los renglones de la presentacion van seguidos, sin hueco entre
-           ellos: son un mismo texto partido en lineas, no parrafos
-           distintos, y separados dejaban tres huecos en mitad de la hoja. -->
-      <p class="doc-copy junto" style="color:var(--tinta);">INGEANCLAJES S.A.S. es una empresa especializada en el diseño, fabricación e instalación de sistemas de protección contra caídas. Cada sistema se entrega certificado bajo la Resolución 4272 de 2021, con los certificados de fábrica de todos los elementos instalados y una recertificación anual sin costo.</p><p class="doc-copy junto" style="color:var(--tinta);">Nuestro personal está afiliado a ARL, salud y pensión, cuenta con los elementos de protección personal requeridos, y un coordinador de trabajo seguro en alturas acompaña la obra durante toda la ejecución. Entregamos las pólizas que exija el contratante y respondemos por los daños que puedan ocasionarse durante los trabajos.</p><p class="doc-copy junto" style="color:var(--tinta);">Quedamos atentos a cualquier inquietud sobre el alcance, los materiales o las condiciones comerciales de esta propuesta.</p>
+      <!-- El texto propio de esta cotizacion («De acuerdo con la visita
+           tecnica…») va enseguida del saludo, antes de la presentacion de la
+           empresa. Iba al final, despues de «Quedamos atentos…», que es la
+           frase de cierre de la carta. -->
       
+      <p class="doc-copy junto" style="color:var(--tinta);">INGEANCLAJES S.A.S. es una empresa especializada en el diseño, fabricación e instalación de sistemas de protección contra caídas. Cada sistema se entrega certificado bajo la Resolución 4272 de 2021, con los certificados de fábrica de todos los elementos instalados y una recertificación anual sin costo.</p><p class="doc-copy junto" style="color:var(--tinta);">Nuestro personal está afiliado a ARL, salud y pensión, cuenta con los elementos de protección personal requeridos, y un coordinador de trabajo seguro en alturas acompaña la obra durante toda la ejecución. Entregamos las pólizas que exija el contratante y respondemos por los daños que puedan ocasionarse durante los trabajos.</p><p class="doc-copy junto" style="color:var(--tinta);">Quedamos atentos a cualquier inquietud sobre el alcance, los materiales o las condiciones comerciales de esta propuesta.</p>
     </div>
 <div class="flow-block" data-rol="contenido"><h3 class="doc-h3">Definiciones que estructuran el alcance</h3>
         <div class="def-list">
@@ -903,12 +909,12 @@
           </div>
           <div class="def-row">
             <div class="def-term">Puntos de anclaje</div>
-            <div class="def-body">Son componentes en acero, anclado con un epóxico químico, con perno de <span class="tnum">5/8</span> a una profundidad de <span class="tnum">12 cm</span> o más según el caso a estructuras en concreto, con capacidad de resistir una fuerza de caída de más de <strong>5000 Lbs</strong>.</div>
+            <div class="def-body">Son componentes en acero, anclados con un epóxico químico, con perno de <span class="tnum">5/8"</span> a una profundidad de <span class="tnum">12 cm</span> o más según el caso, instalados en estructuras de concreto, con capacidad de resistir una fuerza de caída de más de <strong>5.000 Lbs (2.268 kg)</strong>.</div>
           </div>
           <div class="def-row">
             <div class="def-term">Línea de vida</div>
             <div class="def-body">
-              <p>Son componentes de un sistema/equipo de protección de caídas, consistentes en una cuerda de nylon o cable de acero instalada en forma horizontal y vertical, tensionada y sujeta en tres o dos puntos de anclaje para otorgar movilidad al personal que trabaja en áreas elevadas.</p>
+              <p>Son componentes de un sistema/equipo de protección de caídas, consistentes en una cuerda de nylon o cable de acero instalada en forma horizontal o vertical, tensionada y sujeta en dos o más puntos de anclaje para otorgar movilidad al personal que trabaja en áreas elevadas.</p>
               <ul class="def-bullets">
                 <li>La línea de vida permite la fijación o enganche en forma directa o indirecta al arnés completo para el cuerpo, o a un dispositivo de impacto o amortiguador.</li>
                 <li>Las líneas de vida estarán constituidas por un solo cable continuo.</li>

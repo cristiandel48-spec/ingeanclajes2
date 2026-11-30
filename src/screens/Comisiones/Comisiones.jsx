@@ -442,15 +442,15 @@ export default function Comisiones({ ctx, go }) {
         </div>
       )}
 
-      {!sinNada && (
-        <ReporteNomina
-          comisiones={comisiones}
-          cotizaciones={cotizaciones}
-          empleados={empleados}
-          meses={meses}
-          compacta={isMobile}
-        />
-      )}
+      {/* Siempre a la vista, tambien con el tablero vacio: asi se sabe desde
+          el primer dia de donde sale el reporte, aunque aun no haya que pagar. */}
+      <ReporteNomina
+        comisiones={comisiones}
+        cotizaciones={cotizaciones}
+        empleados={empleados}
+        meses={meses}
+        compacta={isMobile}
+      />
 
       {pagando && (
         <HojaPago
@@ -611,7 +611,9 @@ function ReporteNomina({ comisiones, cotizaciones, empleados, meses, compacta })
           </Button>
           {vacio && (
             <span style={{ ...TIPO.callout, color: COLOR.textTertiary }}>
-              No hay comisiones {soloPagadas ? "pagadas" : incluir === "todas" ? "" : "por pagar"} en ese periodo.
+              {comisiones.length === 0
+                ? "Todavía no hay comisiones para reportar. Los botones se activan cuando haya al menos una."
+                : `No hay comisiones ${soloPagadas ? "pagadas " : incluir === "todas" ? "" : "por pagar "}en ese periodo.`}
             </span>
           )}
         </div>

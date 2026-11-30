@@ -309,19 +309,26 @@
       .proposal-3-photo { height:52mm !important; object-fit:contain; object-position:center; background:#ffffff; }
       .photo-caption { padding:5px 8px 6px; text-align:center; font-size: var(--texto); letter-spacing:.04em; text-transform:uppercase; color:var(--tinta); border-top:1px solid #E2E8F0; background:#FAFAFA; font-weight:700; }
 
+      /* El recuadro toma la proporcion de la imagen (aspect-ratio, en linea)
+         y la imagen entra completa (meet). Antes era una franja fija de
+         58 mm de alto a todo el ancho: la imagen, mas alta, se recortaba por
+         arriba y por abajo y quedaban por fuera tramos enteros. El tope de
+         alto es para las imagenes viejas, mas altas que las de ahora. */
       .map-wrap {
-        position:relative; width:100%; height:52mm;
+        position:relative; width:100%; max-height:100mm;
         border:1px solid #DDD; border-radius:6px; overflow:hidden;
         background:#F4F4F2; margin:0 0 5mm;
         display:flex; align-items:center; justify-content:center;
       }
-      .proposal-3-map { height:72mm; background:#ffffff; }
+      .proposal-3-map { background:#ffffff; }
       .map-svg { display:block; width:100%; height:100%; background:#F4F4F2; }
       .proposal-3-map .map-svg { background:#ffffff; }
       .map-label-group { pointer-events:none; }
+      /* Texto oscuro con halo blanco: en el color del tramo, el amarillo de
+         las conexiones no se leia sobre la foto. El color va en la linea. */
       .map-label-group text {
         text-anchor:middle; dominant-baseline:middle; font-weight:800; letter-spacing:.2px;
-        paint-order:stroke; stroke:#ffffff; stroke-width:3; stroke-linejoin:round; stroke-linecap:round;
+        paint-order:stroke; stroke:#ffffff; stroke-width:4; stroke-linejoin:round; stroke-linecap:round;
       }
       .map-label-title { font-size:0; }
       .map-label-value { font-size: var(--texto); }

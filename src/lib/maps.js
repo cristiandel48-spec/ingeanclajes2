@@ -88,6 +88,20 @@ export function latLngToImagePixel(lat, lng, center, zoom, width, height){
 }
 
 
+// «LÍNEA 3» es el nombre que el medidor le pone solo a cada tramo.
+const NOMBRE_AUTOMATICO = /^L[IÍ]NEA\s+\d+$/i;
+
+/**
+ * Como se llama un tramo en el documento: el nombre que le puso la persona
+ * («Cubierta norte») o, si dejo el automatico, «Tramo 3». Es el mismo en la
+ * imagen del mapa, en el texto de la propuesta y en el detalle economico
+ * (ver medicionesAItems), para que el cliente sepa que linea es cual.
+ */
+export function nombreDelTramo(seg, idx){
+  const nombre = String(seg?.label || "").trim();
+  return nombre && !NOMBRE_AUTOMATICO.test(nombre) ? nombre : `Tramo ${idx + 1}`;
+}
+
 export function buildStaticMapLabelData(segments, center, zoom, width, height){
   return (segments || []).map((seg, idx) => {
     if(!seg?.start || !seg?.end) return null;
@@ -105,7 +119,7 @@ export function buildStaticMapLabelData(segments, center, zoom, width, height){
       y,
       angle,
       color: seg.tipo === "CON" ? "#EAB308" : seg.tipo === "LVV" ? "#22C55E" : seg.tipo === "ESC" ? "#F97316" : "#2563EB",
-      title: String(seg.label || `LINEA ${idx+1}`),
+      title: nombreDelTramo(seg, idx),
       value: `${Number(seg.ml || 0).toFixed(2)} m`,
     };
   }).filter(Boolean);
@@ -139,8 +153,16 @@ export function getStaticMapLabelData(segments=[], query="", mapView=null, optio
  * medido cerca de los bordes no salia en el PDF. Y ahora que en pantalla se
  * puede acercar mas que el nivel 19 -el maximo de la foto con que se arma la
  * imagen-, copiar la pantalla ya no es posible.
+ *
+ * El techo es el nivel 18 y no el 19: la imagen se dibuja un nivel mas
+ * cerca (ver componerMapaEstatico), y desde el 18 eso da el 19, con el doble
+ * de pixeles. Encuadrada en el 19 salia a la mitad de resolucion y en el PDF
+ * se veia borrosa.
+ *
+ * Proporcion 2:1 (640 x 320): la del recuadro del documento, que va a todo
+ * el ancho de la hoja con unos 95 mm de alto.
  */
-export function encuadrarTramos(tramos, { ancho = 640, alto = 420, zoomMaximo = 19, margen = 56 } = {}){
+export function encuadrarTramos(tramos, { ancho = 640, alto = 320, zoomMaximo = 18, margen = 48 } = {}){
   const puntos = (tramos || [])
     .flatMap((seg) => (seg?.start && seg?.end ? [seg.start, seg.end] : []))
     .map((p) => ({ lat: Number(p.lat), lng: Number(p.lng) }))
@@ -172,7 +194,7 @@ export function measurementUnitFromType(tipo){
 
 export function buildMeasurementNarrative(list=[]){
   if(!Array.isArray(list) || !list.length) return "";
-  return list.map((seg,idx)=>`${seg.label || `LINEA ${idx+1}`} de ${Number(seg.ml||0).toFixed(2)} ${measurementUnitFromType(seg.tipo)}`).join(', ');
+  return list.map((seg,idx)=>`${nombreDelTramo(seg, idx)} de ${Number(seg.ml||0).toFixed(2)} ${measurementUnitFromType(seg.tipo)}`).join(', ');
 }
 
 export function measurementsToQuoteItems(list=[]){

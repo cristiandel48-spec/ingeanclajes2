@@ -440,15 +440,22 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
     `;
   };
 
+  // Alto en milimetros del recuadro del mapa, para repartir las hojas: toma
+  // la proporcion de la imagen sobre el ancho util y no pasa del tope del CSS.
+  const altoMapaMm = (propuesta) => {
+    const vista = propuesta?.quote?.geoMapView || c?.geoMapView || null;
+    const { width, height } = getStaticMapDimensions(vista);
+    return Math.min(100, Math.round(190 * (height / width)));
+  };
+
   const renderMapBlock = (propuesta, proposalIndex = 0) => {
     const hasMap = typeof propuesta?.mapImg === "string" && propuesta.mapImg.trim() !== "";
     if(!hasMap) return "";
 
     const mapView = propuesta?.quote?.geoMapView || c?.geoMapView || null;
     const { width: mW, height: mH } = getStaticMapDimensions(mapView);
-    const mapWrapStyle = proposalIndex === 2
-      ? `style="height:132mm; margin-top:6mm;"`
-      : `style="height:58mm;"`;
+    // El recuadro con la misma proporcion de la imagen: asi sale entera.
+    const mapWrapStyle = `style="aspect-ratio:${mW} / ${mH};${proposalIndex === 2 ? " margin-top:6mm;" : ""}"`;
 
     const labels = Array.isArray(propuesta.measurements) && propuesta.measurements.length
       ? buildStaticMapLabelData(
@@ -459,7 +466,7 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
           mH
         ).map((label)=>`
           <g class="map-label-group" transform="translate(${Number(label.x || 0)} ${Number(label.y || 0)}) rotate(${Number(label.angle || 0)})">
-            <text class="map-label-value" y="0" fill="${escapeHtml(label.color || "#2563EB")}">${escapeHtml(label.value)}</text>
+            <text class="map-label-value" y="-11" fill="#1d1d1f">${escapeHtml(`${label.title} · ${label.value}`)}</text>
           </g>
         `).join("")
       : "";
@@ -467,7 +474,7 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
     return `
       <div class="card-label block-label">Medición satelital</div>
       <div class="map-wrap ${proposalIndex === 2 ? "proposal-3-map" : ""}" ${mapWrapStyle}>
-        <svg class="map-svg" viewBox="0 0 ${mW} ${mH}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mapa de medicion">
+        <svg class="map-svg" viewBox="0 0 ${mW} ${mH}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mapa de medicion">
           <image
             href="${escapeHtml(propuesta.mapImg)}"
             x="0"
@@ -744,7 +751,7 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
         const reqH = hasClientReq ? Math.max(16, Math.min(42, Math.ceil(String(propuesta.requerimientoCliente).length / 75) * 5.5 + 10)) : 0;
         const scopeH = hasScope ? Math.max(16, Math.min(45, Math.ceil(String(propuesta.alcancePropuesta).length / 75) * 5.5 + 10)) : 0;
         const narrH = hasNarrative ? Math.max(14, Math.min(40, Math.ceil(String(propuesta.narrative).length / 75) * 5.5 + 8)) : 0;
-        const mapH = hasMap ? 64 : 0;
+        const mapH = hasMap ? altoMapaMm(propuesta) + 6 : 0;
         const tableRows = plan.juntoAlTexto && plan.hojas.length ? plan.hojas[0].length : 0;
         const tableH = plan.juntoAlTexto ? (38 + tableRows * 7.5) : 8;
         const photoOverhead = 10;
@@ -837,7 +844,9 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
     const scopeH = hasScope ? Math.max(16, Math.ceil(String(propuesta.alcancePropuesta).length / 80) * 5.2 + 10) : 0;
     const narrH = hasNarrative ? Math.max(12, Math.ceil(String(propuesta.narrative).length / 80) * 5.2 + 6) : 0;
     const primeraFilaH = filasFotos.length ? (altoDeFilaFoto(filasFotos[0]) + 14) : 0;
-    const mapH = hasMap ? (idx === 2 ? 142 : 68) : 0;
+    // Alto del recuadro del mapa (ancho util de unos 190 mm, tope de 100 mm)
+    // mas el titulo «Medición satelital».
+    const mapH = hasMap ? altoMapaMm(propuesta) + 10 : 0;
     const mapaEnCabecera = Boolean(mapaHtml) && filasFotosExtra.length === 0;
     const notaContinuaHtml = !plan.juntoAlTexto
       ? `<p class="doc-copy"><em>El detalle de precios continúa en la página siguiente.</em></p>`

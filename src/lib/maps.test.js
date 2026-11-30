@@ -1,5 +1,17 @@
 import { describe, it, expect } from "vitest";
-import { encuadrarTramos, latLngToImagePixel } from "./maps";
+import { buildMeasurementNarrative, encuadrarTramos, latLngToImagePixel, nombreDelTramo } from "./maps";
+
+describe("nombreDelTramo", () => {
+  it("con el nombre automático dice «Tramo n»; con uno puesto a mano, ese", () => {
+    expect(nombreDelTramo({ label: "LÍNEA 3" }, 2)).toBe("Tramo 3");
+    expect(nombreDelTramo({ label: "" }, 0)).toBe("Tramo 1");
+    expect(nombreDelTramo({ label: "Cubierta norte" }, 4)).toBe("Cubierta norte");
+  });
+  it("el texto de la propuesta usa los mismos nombres", () => {
+    expect(buildMeasurementNarrative([{ label: "LÍNEA 1", ml: 12.5, tipo: "LVH" }, { label: "Escalera", ml: 6, tipo: "ESC" }]))
+      .toBe("Tramo 1 de 12.50 ML, Escalera de 6.00 ML");
+  });
+});
 
 const tramo = (a, b) => ({ start: { lat: a[0], lng: a[1] }, end: { lat: b[0], lng: b[1] } });
 
@@ -10,11 +22,11 @@ describe("encuadrarTramos", () => {
     expect(encuadrarTramos([{ start: null, end: null }])).toBe(null);
   });
 
-  it("un tramo corto queda al nivel 19, el máximo de la foto del documento", () => {
+  it("un tramo corto queda al nivel 18: la imagen se dibuja al 19, con el doble de detalle", () => {
     const v = encuadrarTramos([tramo([6.20980, -75.56840], [6.20985, -75.56830])]);
-    expect(v.zoom).toBe(19);
+    expect(v.zoom).toBe(18);
     expect(v.width).toBe(640);
-    expect(v.height).toBe(420);
+    expect(v.height).toBe(320);
   });
 
   it("todos los puntos caen dentro de la imagen, con margen", () => {
@@ -24,14 +36,14 @@ describe("encuadrarTramos", () => {
       tramo([6.2120, -75.5710], [6.2085, -75.5660]),
     ];
     const v = encuadrarTramos(tramos);
-    expect(v.zoom).toBeLessThan(19);
+    expect(v.zoom).toBeLessThan(18);
     for (const t of tramos) {
       for (const p of [t.start, t.end]) {
         const px = latLngToImagePixel(p.lat, p.lng, v.center, v.zoom, v.width, v.height);
-        expect(px.x).toBeGreaterThanOrEqual(56 - 1);
-        expect(px.x).toBeLessThanOrEqual(640 - 56 + 1);
-        expect(px.y).toBeGreaterThanOrEqual(56 - 1);
-        expect(px.y).toBeLessThanOrEqual(420 - 56 + 1);
+        expect(px.x).toBeGreaterThanOrEqual(48 - 1);
+        expect(px.x).toBeLessThanOrEqual(640 - 48 + 1);
+        expect(px.y).toBeGreaterThanOrEqual(48 - 1);
+        expect(px.y).toBeLessThanOrEqual(320 - 48 + 1);
       }
     }
   });

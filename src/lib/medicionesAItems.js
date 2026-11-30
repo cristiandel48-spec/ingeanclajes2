@@ -17,6 +17,7 @@
 //     servicio se usa el precio de referencia de siempre.
 
 import { itemsPlanos } from "./catalogo";
+import { nombreDelTramo } from "./maps";
 
 // Servicio de catalogo para cada tipo de tramo, con el precio de referencia
 // (el de la semilla del catalogo) por si no esta en el catalogo de la base.
@@ -54,15 +55,12 @@ export function servicioDelTramo(tipo, catalogo) {
   return { ...referencia, deCatalogo: false };
 }
 
-// «LÍNEA 3» es el nombre que el medidor le pone solo; si la persona lo
-// cambio («Cubierta norte»), ese nombre va en la descripcion.
-const NOMBRE_AUTOMATICO = /^L[IÍ]NEA\s+\d+$/i;
-
-/** Descripcion de la linea: el servicio y de que tramo es. */
+/**
+ * Descripcion de la linea: el servicio y de que tramo es, con el mismo
+ * nombre que lleva el tramo en la imagen del mapa del documento.
+ */
 export function descripcionDelTramo(servicio, tramo, numero) {
-  const nombre = String(tramo?.label || "").trim();
-  const detalle = nombre && !NOMBRE_AUTOMATICO.test(nombre) ? nombre : `TRAMO ${numero}`;
-  return `${servicio.desc} - ${detalle}`.toUpperCase();
+  return `${servicio.desc} - ${nombreDelTramo(tramo, numero - 1)}`.toUpperCase();
 }
 
 const claveDelTramo = (tramo, indice) =>

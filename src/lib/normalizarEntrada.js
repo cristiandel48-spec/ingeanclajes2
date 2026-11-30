@@ -493,7 +493,9 @@ function embellecerTextoCompletoCertificacion(texto) {
 
   const partes = [detalleLindo];
   if (cleanLugar) {
-    const prefijo = /^(sede|proyecto|obra|instalaciones|edificio|planta)/i.test(cleanLugar) ? "" : "la obra ";
+    // Sin «la obra» si el lugar ya trae su articulo («LA CUBIERTA DEL
+    // CUARTO DE ASCENSORES»): salia «instalados en la obra LA CUBIERTA…».
+    const prefijo = /^(sede|proyecto|obra|instalaciones|edificio|planta|la|el|los|las|un|una)\b/i.test(cleanLugar) ? "" : "la obra ";
     partes.push(`instalados en ${prefijo}${cleanLugar}`);
   }
   if (cleanCliente && cleanNit) {

@@ -9,7 +9,7 @@ import { enlaceVerificacion } from "../../lib/verificacionCertificados";
 import { FUENTE } from "../../styles/designTokens";
 import { sanitizarCertificado } from "./certSanitizer";
 import CertificacionEscalerasDocumento from "./CertificacionEscalerasDocumento";
-import { esCertificacionEscalera } from "./certConfig";
+import { esCertificacionEscalera, recomendacionesDeConexion } from "./certConfig";
 import { renderTextoSistema } from "./renderTextoSistema";
 
 function generarFranjaSeguridad(ancho = 44, alto = 1056) {
@@ -335,11 +335,13 @@ function CertificacionEstandarDocumento({ cert, empresaConfig }) {
             RECOMENDACIONES PARA TENER EN CUENTA
           </div>
           <div style={{ fontSize: 11, marginBottom: 3, textAlign: "justify", color: "#334155" }}>
-            A continuación, se realizan algunas recomendaciones para preservar en buen estado los sistemas anticaídas certificados en dicha sede:
+            A continuación, se realizan algunas recomendaciones para preservar en buen estado los sistemas anticaídas certificados en dicha obra:
           </div>
           <ul style={{ marginLeft: 14, fontSize: 11, lineHeight: 1.45, marginBottom: 3, color: "#334155", paddingLeft: 0 }}>
             <li style={{ margin: "1px 0" }}>Dar aviso de inmediato en caso de registrarse algún evento de caída o impacto para su valoración y diagnóstico.</li>
-            <li style={{ margin: "1px 0" }}>Conectar como máximo dos personas por cada línea de vida o en cada tramo entre soportes laterales e intermedios.</li>
+            {recomendacionesDeConexion(cert).map((frase) => (
+              <li key={frase} style={{ margin: "1px 0" }}>{frase}</li>
+            ))}
             <li style={{ margin: "1px 0" }}>No modificar ningún elemento del sistema, ya que puede perder sus funciones y generar riesgo para los usuarios.</li>
             <li style={{ margin: "1px 0" }}>Limpiar de inmediato las estructuras u otros elementos que entren en contacto con químicos en el área.</li>
           </ul>
@@ -453,7 +455,7 @@ function CertificacionEstandarDocumento({ cert, empresaConfig }) {
             alignItems: "center",
           }}
         >
-          <div>Calle 38 sur # 36 - 48, Envigado · PBX (604) 448 26 86 · Cel. 314 863 40 72</div>
+          <div>Calle 38 sur # 36 - 48, Envigado · PBX (604) 448 26 86 · Cel. 315 288 9541</div>
           <div style={{ fontWeight: 700, color: "#0f172a" }}>INGEANCLAJES S.A.S · NIT 900.193.965-4</div>
           <div>Página 1 de 1</div>
         </div>

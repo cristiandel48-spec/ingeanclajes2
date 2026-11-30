@@ -38,7 +38,7 @@ export default function PrintHeader({ dual, formato, empresaConfig, numeroDocume
       </div>
       <div style={{textAlign:"right",fontSize:9,color:"#555",lineHeight:1.5,display:"flex",flexDirection:"column",justifyContent:"center"}}>
         <div>Calle 38 sur # 36 - 48, Envigado</div>
-        <div>PBX 448 26 86 · Cel 3152889541</div>
+        <div>PBX 448 26 86 · Cel 315 288 9541</div>
         <div>Nit. 900193965-4</div>
         <div style={{color:"#cc0000",fontWeight:600}}>www.ingeanclajessas.com</div>
       </div>

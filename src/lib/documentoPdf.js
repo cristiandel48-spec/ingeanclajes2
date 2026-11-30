@@ -206,8 +206,14 @@ function calcularCortesPagina(cajas, altoTotal, altoPagina) {
  *
  * @param {HTMLElement} nodo  El contenedor del documento (#pz).
  * @param {string} nombre     Nombre del archivo sin extensión.
+ * @param {object} dibujo     Resolucion y formato de cada hoja. Por defecto,
+ *   PNG a 336 ppp; ver DIBUJO_LIVIANO.
  */
-export async function generarDocumentoPdf(nodo, nombre = "Documento") {
+export async function generarDocumentoPdf(nodo, nombre = "Documento", dibujo = {}) {
+  const { escala: escalaDibujo = ESCALA_DIBUJO, formato = "PNG", calidad = 0.93 } = dibujo;
+  const esPng = String(formato).toUpperCase() === "PNG";
+  const imagenDe = (lienzo) => (esPng ? lienzo.toDataURL("image/png") : lienzo.toDataURL("image/jpeg", calidad));
+  const tipoImagen = esPng ? "PNG" : "JPEG";
   if (!nodo) throw new Error("No se encontró el documento en pantalla.");
 
   const bleedLeft = Boolean(nodo?.getAttribute && nodo.getAttribute("data-bleed-left") === "true");
@@ -256,6 +262,9 @@ export async function generarDocumentoPdf(nodo, nombre = "Documento") {
       },
       mensajeError: "No se pudo preparar el documento para generar el PDF.",
       mensajeVacio: "El documento no contiene páginas para exportar.",
+      escala: escalaDibujo,
+      formato: tipoImagen,
+      calidad,
     });
     return { blob, nombre: `${nombre}.pdf` };
   }
@@ -321,7 +330,7 @@ export async function generarDocumentoPdf(nodo, nombre = "Documento") {
 
     await dejarPintar();
     const lienzo = await html2canvas(raiz, {
-      scale: ESCALA_DIBUJO,
+      scale: escalaDibujo,
       useCORS: true,
       backgroundColor: "#ffffff",
       logging: false,
@@ -334,8 +343,8 @@ export async function generarDocumentoPdf(nodo, nombre = "Documento") {
     if (bleedLeft) {
       // Documento oficial a sangre: llena la hoja Carta completa de borde a borde (sin márgenes blancos arriba ni abajo)
       pdf.addImage(
-        lienzo.toDataURL("image/png"),
-        "PNG",
+        imagenDe(lienzo),
+        tipoImagen,
         0,
         0,
         HOJA_PT[0],
@@ -344,7 +353,7 @@ export async function generarDocumentoPdf(nodo, nombre = "Documento") {
         "FAST"
       );
     } else {
-      const escala = ESCALA_DIBUJO;
+      const escala = escalaDibujo;
       const cajas = obtenerCajasAtomicas(raiz);
       const cortes = calcularCortesPagina(cajas, altoTotal, ALTO_UTIL);
       const recorte = document.createElement("canvas");
@@ -382,8 +391,8 @@ export async function generarDocumentoPdf(nodo, nombre = "Documento") {
         primera = false;
 
         pdf.addImage(
-          recorte.toDataURL("image/png"),
-          "PNG",
+          imagenDe(recorte),
+          tipoImagen,
           margenX,
           margenY,
           anchoDoc * PX_A_PT,
@@ -455,9 +464,18 @@ export async function anexarPdfs(blob, anexos = []) {
   return { blob: new Blob([await final.save()], { type: "application/pdf" }), faltantes };
 }
 
+/**
+ * Hojas en JPEG 0,90 a ~240 ppp, para las certificaciones. La hoja de una
+ * certificacion lleva fondos de seguridad (franja lateral, marca de agua)
+ * que se comprimen mal: en PNG a 336 ppp pesaba 1,2 MB, en JPEG a 288 ppp
+ * 1,1 MB y asi 0,75 MB. Comparadas ampliadas al 220 %, el texto, el sello y
+ * el codigo QR se ven igual.
+ */
+export const DIBUJO_LIVIANO = { escala: 2.5, formato: "JPEG", calidad: 0.9 };
+
 /** El PDF del documento en pantalla con sus anexos al final. */
-export async function prepararDocumentoPdf(nodo, nombre, { anexos = [] } = {}) {
-  const generado = await generarDocumentoPdf(nodo, nombreDeArchivo(nombre));
+export async function prepararDocumentoPdf(nodo, nombre, { anexos = [], dibujo = {} } = {}) {
+  const generado = await generarDocumentoPdf(nodo, nombreDeArchivo(nombre), dibujo);
   const { blob, faltantes } = await anexarPdfs(generado.blob, anexos);
   return { blob, nombre: generado.nombre, faltantes };
 }
@@ -548,8 +566,8 @@ function escaparTexto(texto) {
  * pega al final esos PDF (ver anexarPdfs). Devuelve los anexos que no se
  * pudieron pegar, para avisar.
  */
-export async function descargarDocumentoPdf(nodo, nombre, { anexos = [] } = {}) {
-  const { blob, nombre: archivo, faltantes } = await prepararDocumentoPdf(nodo, nombre, { anexos });
+export async function descargarDocumentoPdf(nodo, nombre, { anexos = [], dibujo = {} } = {}) {
+  const { blob, nombre: archivo, faltantes } = await prepararDocumentoPdf(nodo, nombre, { anexos, dibujo });
   const url = URL.createObjectURL(blob);
   const enlace = document.createElement("a");
   enlace.href = url;

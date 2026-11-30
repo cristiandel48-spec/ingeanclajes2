@@ -1,6 +1,7 @@
 // Elementos y formulario por defecto de certificaciones
 import { today } from "../../lib/format";
 import { normalizarTextoCertificacion } from "../../lib/normalizarEntrada";
+import { SISTEMA_ESCALERA, SISTEMA_LVH, SISTEMA_LVV, SISTEMA_PA, sistemasDeCertificacion } from "../../lib/fichasTecnicas";
 
 export const CERT_ELEMENTOS_DEFAULT = [
   "Perno Grado 8 B7 Ø 5/8",
@@ -99,6 +100,34 @@ export function esCertificacionEscalera(cert) {
   const sis = String(cert.sistema || "").toLowerCase();
   if (sis.includes("escalera") && (sis.includes("ansi") || sis.includes("a14.5") || sis.includes("gato") || sis.includes("artico") || sis.includes("metro"))) return true;
   return false;
+}
+
+/**
+ * La recomendacion de cuantas personas conectar, segun lo certificado.
+ *
+ * Decia siempre «dos personas por cada linea de vida o tramo entre soportes
+ * laterales e intermedios», tambien en certificaciones de solo puntos de
+ * anclaje o de escaleras, que no tienen ni linea horizontal ni soportes.
+ * Las frases salen de los propios documentos de la empresa: la ficha del
+ * punto de anclaje («cada punto atiende a una sola persona a la vez») y la
+ * placa de identificacion, que lleva grabado el maximo de usuarios.
+ */
+export function recomendacionesDeConexion(cert = {}) {
+  const sistemas = sistemasDeCertificacion(cert);
+  const frases = [];
+  if (sistemas.includes(SISTEMA_PA)) {
+    frases.push("Conectar una sola persona a la vez por cada punto de anclaje.");
+  }
+  if (sistemas.includes(SISTEMA_LVH)) {
+    frases.push("Conectar como máximo dos personas por cada línea de vida o en cada tramo entre soportes laterales e intermedios.");
+  }
+  if (sistemas.includes(SISTEMA_LVV) || sistemas.includes(SISTEMA_ESCALERA)) {
+    frases.push("Usar la línea de vida vertical solo con su dispositivo anticaídas deslizante y respetar el número máximo de usuarios grabado en la placa de identificación.");
+  }
+  if (!frases.length) {
+    frases.push("Respetar el número máximo de usuarios grabado en la placa de identificación de cada sistema.");
+  }
+  return frases;
 }
 
 export const getCertDefaultElements = (tipo="Certificación", tipoSistema="", fallback=[])=>{
@@ -233,7 +262,9 @@ export const construirTextoSistema = ({
 
   const donde = String(lugar || "").trim().replace(/[.\s]+$/, "");
   if (donde) {
-    const prefijo = /^(sede|proyecto|obra|instalaciones|edificio|planta)/i.test(donde) ? "" : "la obra ";
+    // Sin «la obra» delante si el lugar ya dice que es o trae su articulo:
+    // «la cubierta del bloque 2» -> «instalados en LA CUBIERTA DEL BLOQUE 2».
+    const prefijo = /^(sede|proyecto|obra|instalaciones|edificio|planta|la|el|los|las|un|una)\b/i.test(donde) ? "" : "la obra ";
     partes.push(`instalados en ${prefijo}${enMayuscula(donde)}`);
   }
 

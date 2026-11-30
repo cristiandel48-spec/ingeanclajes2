@@ -266,6 +266,10 @@ export function sanitizarTextoSistema(sistema, direccionFiscal = "", lugar = "")
   // 1. En certificaciones de ingeniería de alturas es "la obra", nunca "la sede"
   t = t.replace(/\binstalad[ao]s?\s+en\s+(?:la\s+(?:sede|obra)\s+)+/gi, "instalados en la obra ");
   t = t.replace(/\ben\s+la\s+sede\b/gi, "en la obra");
+  // ...salvo que el lugar ya traiga su articulo: «instalados en la obra LA
+  // CUBIERTA DEL CUARTO DE ASCENSORES» se leia mal. Queda «instalados en LA
+  // CUBIERTA…». Arregla tambien las certificaciones ya guardadas asi.
+  t = t.replace(/\binstalados\s+en\s+la\s+obra\s+(?=(?:la|el|los|las|un|una)\s)/gi, "instalados en ");
 
   const dirLimpia = limpiarDireccionFiscal(direccionFiscal);
 

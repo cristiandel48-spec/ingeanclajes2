@@ -5,6 +5,7 @@ import { printCurrentPz } from "../../lib/print";
 import { fmtD } from "../../lib/format";
 import {
   abrirPestanaImpresionPdf,
+  DIBUJO_LIVIANO,
   descargarDocumentoPdf,
   errorEnPestanaImpresion,
   mostrarPdfParaImprimir,
@@ -108,11 +109,11 @@ export default function CertificacionDetalle({
       const anexos = fichas.map((f) => ({ url: urlFicha(f), nombre: f.nombre }));
       let faltantes = [];
       if (ventana) {
-        const listo = await prepararDocumentoPdf(nodo, titulo, { anexos });
+        const listo = await prepararDocumentoPdf(nodo, titulo, { anexos, dibujo: DIBUJO_LIVIANO });
         faltantes = listo.faltantes;
         mostrarPdfParaImprimir(ventana, listo.blob);
       } else {
-        ({ faltantes } = await descargarDocumentoPdf(nodo, titulo, { anexos }));
+        ({ faltantes } = await descargarDocumentoPdf(nodo, titulo, { anexos, dibujo: DIBUJO_LIVIANO }));
       }
       if (faltantes.length) {
         avisar(`El documento salió sin ${faltantes.length === 1 ? "una ficha" : "algunas fichas"}\n\nNo se pudo anexar: ${faltantes.join(", ")}. Revisa la conexión e inténtalo otra vez.`);

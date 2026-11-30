@@ -12,6 +12,7 @@ import {
   PRUEBAS_ESCALERAS_ANSI,
   CAPACIDAD_CARGA_ESCALERA,
   construirTextoSistema,
+  recomendacionesDeConexion,
   unAnoDespues,
 } from "./certConfig";
 import { renderTextoSistema } from "./renderTextoSistema";
@@ -270,7 +271,7 @@ export default function CertificacionEscalerasDocumento({ cert: certRaw }) {
             alignItems: "center",
           }}
         >
-          <div>Calle 38 sur # 36 - 48, Envigado · PBX (604) 448 26 86 · Cel. 314 863 40 72</div>
+          <div>Calle 38 sur # 36 - 48, Envigado · PBX (604) 448 26 86 · Cel. 315 288 9541</div>
           <div style={{ fontWeight: 700, color: "#0f172a" }}>INGEANCLAJES S.A.S · NIT 900.193.965-4</div>
           <div>Página {numeroPagina} de 3</div>
         </div>
@@ -522,7 +523,7 @@ export default function CertificacionEscalerasDocumento({ cert: certRaw }) {
               </tbody>
             </table>
             <div style={{ fontSize: 10, color: "#64748b", fontStyle: "italic", marginTop: 5 }}>
-              * Todas las pruebas no fueron aplicadas a este lote de fabricación; la periodicidad está definida en el plan de calidad interno.
+              * No todas las pruebas se aplican a cada lote de fabricación; su periodicidad está definida en el plan de calidad interno.
             </div>
           </div>
 
@@ -544,7 +545,7 @@ export default function CertificacionEscalerasDocumento({ cert: certRaw }) {
               <span>Garantía de Fabricación</span>
             </div>
             <div style={{ textAlign: "justify", fontSize: 11.8, lineHeight: 1.54, color: "#1e293b" }}>
-              La garantía por defectos de fabricación de las escaleras <strong>ARTICO</strong> es de <strong>dos (2) años</strong> a partir de la fecha de facturación; dicha garantía no cubre daños por el uso inadecuado, desgaste natural no atribuible a falla de materiales ni modificaciones no autorizadas de esta herramienta.
+              La garantía por defectos de fabricación de las escaleras <strong>ARTICO</strong> es de <strong>dos (2) años</strong> a partir de la fecha de facturación; dicha garantía no cubre daños por el uso inadecuado, desgaste natural no atribuible a falla de materiales ni modificaciones no autorizadas de la escalera.
             </div>
           </div>
         </>
@@ -591,9 +592,9 @@ export default function CertificacionEscalerasDocumento({ cert: certRaw }) {
                 <li style={{ margin: "4px 0" }}>
                   Dar aviso de inmediato en caso de registrarse algún evento de caída o impacto para su respectiva valoración y diagnóstico.
                 </li>
-                <li style={{ margin: "4px 0" }}>
-                  Conectar como máximo dos (2) personas por cada línea de vida o en cada tramo entre soportes laterales e intermedios.
-                </li>
+                {recomendacionesDeConexion(cert).map((frase) => (
+                  <li key={frase} style={{ margin: "4px 0" }}>{frase}</li>
+                ))}
                 <li style={{ margin: "4px 0" }}>
                   No modificar ningún elemento del sistema ni de la escalera, ya que puede perder sus funciones y generar riesgo para los usuarios.
                 </li>

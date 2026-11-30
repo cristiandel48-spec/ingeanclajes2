@@ -1,8 +1,8 @@
 // Utilidades de mapas y mediciones.
 //
-// Ya no hay nada de Google aqui. La medicion y la imagen del documento se hacen
-// con mosaicos publicos (ver lib/mapaEstatico.js y components/maps/MedidorMapa):
-// no hacen falta ni cuenta, ni clave, ni tarjeta.
+// La imagen del documento se hace con mosaicos publicos (lib/mapaEstatico.js).
+// El medidor usa la foto de Google si hay clave (lib/googleMosaicos.js) y, si
+// no, la misma foto publica de Esri.
 
 export const LEAFLET_CSS_ID = "leaflet-cdn-css";
 export const LEAFLET_JS_ID = "leaflet-cdn-js";
@@ -128,6 +128,37 @@ export function getStaticMapLabelData(segments=[], query="", mapView=null, optio
     left: `${(label.x / width) * 100}%`,
     top: `${(label.y / height) * 100}%`,
   }));
+}
+
+/**
+ * Encuadre de la imagen del documento: el nivel mas cercano en el que caben
+ * todos los tramos, con margen, en una imagen de ancho x alto.
+ *
+ * Antes la imagen copiaba lo que se veia en pantalla, pero tomaba solo los
+ * 640 px del centro de un mapa que en un computador mide mas de 1000: lo
+ * medido cerca de los bordes no salia en el PDF. Y ahora que en pantalla se
+ * puede acercar mas que el nivel 19 -el maximo de la foto con que se arma la
+ * imagen-, copiar la pantalla ya no es posible.
+ */
+export function encuadrarTramos(tramos, { ancho = 640, alto = 420, zoomMaximo = 19, margen = 56 } = {}){
+  const puntos = (tramos || [])
+    .flatMap((seg) => (seg?.start && seg?.end ? [seg.start, seg.end] : []))
+    .map((p) => ({ lat: Number(p.lat), lng: Number(p.lng) }))
+    .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng));
+  if(!puntos.length) return null;
+  const norte = Math.max(...puntos.map((p) => p.lat));
+  const sur = Math.min(...puntos.map((p) => p.lat));
+  const este = Math.max(...puntos.map((p) => p.lng));
+  const oeste = Math.min(...puntos.map((p) => p.lng));
+  const center = { lat: (norte + sur) / 2, lng: (este + oeste) / 2 };
+  for(let zoom = zoomMaximo; zoom > 1; zoom -= 1){
+    const a = latLngToWorldPoint(norte, oeste, zoom);
+    const b = latLngToWorldPoint(sur, este, zoom);
+    if(Math.abs(b.x - a.x) <= ancho - 2 * margen && Math.abs(b.y - a.y) <= alto - 2 * margen){
+      return { center, zoom, width: ancho, height: alto };
+    }
+  }
+  return { center, zoom: 1, width: ancho, height: alto };
 }
 
 export function measurementTypeLabel(tipo){

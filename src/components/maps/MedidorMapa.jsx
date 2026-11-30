@@ -3,17 +3,41 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { B, SI, ST } from "../../styles/tokens";
 import { loadLeafletAssets, parseLatLngValue, measurementTypeLabel } from "../../lib/maps";
 import { distanciaEnMetros } from "../../lib/mapaEstatico";
+import {
+  datosDeLaVistaGoogle,
+  hayClaveGoogle,
+  olvidarSesionGoogle,
+  plantillaMosaicosGoogle,
+  sesionSatelitalGoogle,
+} from "../../lib/googleMosaicos";
 
-// Medicion sobre foto satelital, sin Google.
+// Medicion sobre foto satelital.
 //
-// Reemplaza al medidor que usaba la API de Google Maps. Aquello exigia cuenta,
-// tarjeta y una clave que se podia bloquear -y se bloqueo: cuando cerraron la
-// facturacion del proyecto, la medicion dejo de funcionar y el mapa desaparecio
-// de las cotizaciones-. Esto usa mosaicos publicos: no hay clave que caduque ni
-// factura que pagar.
+// El mapa es Leaflet. La foto satelital es la de Google cuando hay clave
+// (VITE_GOOGLE_MAPS_KEY): acerca hasta el nivel 21-22, lo justo para marcar el
+// borde de una cubierta. Sin clave, o si Google la rechaza, se usa la foto
+// publica de Esri, que llega hasta el 19: se mide igual, con menos detalle.
+// Ese respaldo existe porque una vez se cerro la facturacion de Google, la
+// clave se bloqueo y la medicion dejo de funcionar del todo.
 //
 // La distancia se calcula aqui con la formula del semiverseno, que da lo mismo
 // que daba Google: se comprobo contra las mismas referencias.
+
+// Foto publica de Esri. Su ultimo nivel con imagen en Medellin es el 19; se
+// deja acercar uno mas, ampliando ese, para poder hacer clic con precision.
+const ESRI = {
+  proveedor: "esri",
+  url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+  zoomFoto: 19,
+  credito: "Imágenes: Esri, Maxar, Earthstar Geographics",
+};
+const CALLES = {
+  url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+  zoomFoto: 19,
+  credito: "© OpenStreetMap",
+};
+const AVISO_SIN_GOOGLE =
+  "No se pudo cargar la foto de Google (revisa la clave o la facturación en Google Cloud). Se muestra la de Esri, que acerca menos.";
 
 const TIPOS = [
   ["LVH", "Línea horizontal"],
@@ -21,6 +45,11 @@ const TIPOS = [
   ["CON", "Conexión"],
   ["ESC", "Escalera"],
 ];
+
+// El nombre del tramo lo escribe la persona y va dentro del HTML de la
+// etiqueta: un «<» o un «&» lo rompian.
+const escaparHtml = (texto) =>
+  String(texto).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 const COLOR = (tipo) =>
   tipo === "CON" ? "#EAB308" : tipo === "LVV" ? "#22C55E" : tipo === "ESC" ? "#F97316" : "#3B82F6";
@@ -40,14 +69,18 @@ export default function MedidorMapa({
   const [midiendo, setMidiendo] = useState(false);
   const [capa, setCapa] = useState("satelite");
   const [buscando, setBuscando] = useState(false);
+  // De donde sale la foto satelital: null mientras se pide la sesion de Google.
+  const [fuente, setFuente] = useState(() => (hayClaveGoogle() ? null : ESRI));
+  const [aviso, setAviso] = useState("");
+  const capaFotoRef = useRef(null);
 
   // La lista vacia se memoriza para que sea siempre la misma: si no, cuando la
   // propuesta llega sin mediciones, cada render daria un array nuevo y el
   // efecto que redibuja los tramos se creeria que cambiaron.
   const tramos = useMemo(() => (Array.isArray(measurements) ? measurements : []), [measurements]);
 
-  // Se guarda donde quedo el mapa para que la imagen del documento salga
-  // encuadrada igual que en pantalla.
+  // Se avisa donde quedo el mapa: si aun no hay tramos, al reabrir la
+  // propuesta el mapa vuelve a ese mismo sitio.
   const guardarVista = () => {
     const mapa = mapaRef.current;
     if (!mapa || !onMapViewChange) return null;
@@ -62,6 +95,67 @@ export default function MedidorMapa({
     return vista;
   };
 
+  // Credito de Google (obligatorio, cambia segun la zona) y hasta que nivel
+  // hay foto donde se esta mirando, para no pedir mosaicos que no existen.
+  const actualizarDatosGoogle = () => {
+    const mapa = mapaRef.current;
+    const capaFoto = capaFotoRef.current;
+    const f = capaFoto?.options?.fuente;
+    if (!mapa || !capaFoto || f?.proveedor !== "google") return;
+    const b = mapa.getBounds();
+    const c = mapa.getCenter();
+    // Por encima del ultimo nivel con foto se amplia la del ultimo, asi que el
+    // credito se pide para ese nivel: para uno mas alto Google lo devuelve vacio.
+    const zoomConsulta = Math.min(mapa.getZoom(), capaFoto.options.maxNativeZoom || mapa.getZoom());
+    datosDeLaVistaGoogle(f.sesion, { north: b.getNorth(), south: b.getSouth(), east: b.getEast(), west: b.getWest() }, zoomConsulta, { lat: c.lat, lng: c.lng })
+      .then(({ credito, zoomMaximo }) => {
+        if (capaFotoRef.current !== capaFoto) return;
+        // Si no llega credito se deja el que habia, que es de esta misma zona.
+        const texto = credito ? `Google Maps · ${credito}` : capaFoto.options.attribution;
+        if (capaFoto.options.attribution !== texto) {
+          mapa.attributionControl.removeAttribution(capaFoto.options.attribution);
+          capaFoto.options.attribution = texto;
+          mapa.attributionControl.addAttribution(texto);
+        }
+        if (zoomMaximo !== capaFoto.options.maxNativeZoom) {
+          capaFoto.options.maxNativeZoom = zoomMaximo;
+          capaFoto.options.maxZoom = zoomMaximo + 1;
+          mapa.setMaxZoom(zoomMaximo + 1);
+          capaFoto.redraw();
+        }
+      })
+      // Sin credito actualizado se sigue midiendo: queda «Google Maps».
+      .catch(() => {});
+  };
+
+  // Lo ultimo que llego del padre, para que los manejadores de eventos del
+  // mapa lo lean al vuelo. Los eventos se enganchan una vez, al crear el mapa:
+  // si llamaran a la funcion de ese momento, verian los tramos de cuando se
+  // abrio la propuesta. Asi, al mover el mapa despues de medir, la imagen del
+  // documento se rehacia sin los tramos nuevos o se borraba.
+  // Va antes que los demas efectos: React los corre en orden, y los de abajo
+  // ya la usan.
+  const ultimoRef = useRef(null);
+  useEffect(() => { ultimoRef.current = { tramos, onChange, guardarVista, actualizarDatosGoogle }; });
+
+  // Foto de Google si hay clave; si no hay sesion, la de Esri.
+  useEffect(() => {
+    if (!hayClaveGoogle()) return undefined;
+    let vivo = true;
+    sesionSatelitalGoogle()
+      .then((sesion) => {
+        if (!vivo) return;
+        setFuente({ proveedor: "google", sesion, url: plantillaMosaicosGoogle(sesion), zoomFoto: 20, credito: "Google Maps" });
+      })
+      .catch((e) => {
+        if (!vivo) return;
+        console.warn("Foto satelital de Google no disponible:", e);
+        setFuente(ESRI);
+        setAviso(AVISO_SIN_GOOGLE);
+      });
+    return () => { vivo = false; };
+  }, []);
+
   useEffect(() => {
     let vivo = true;
     loadLeafletAssets()
@@ -72,14 +166,16 @@ export default function MedidorMapa({
         const inicial = parseLatLngValue(queryValue || "");
         const centro = mapView?.center || (inicial ? { lat: inicial.lat, lng: inicial.lng } : { lat: 6.2442, lng: -75.5812 });
 
-        const mapa = L.map(nodoRef.current, { zoomControl: true, attributionControl: true })
+        // La foto la pone el efecto de las capas, cuando se sabe si es la de
+        // Google o la de Esri. El techo de 22 es el de Google; cada capa lo
+        // baja a lo que de verdad tiene.
+        const mapa = L.map(nodoRef.current, { zoomControl: true, attributionControl: true, maxZoom: 22 })
           .setView([centro.lat, centro.lng], mapView?.zoom || (inicial ? 19 : 13));
 
-        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
-          maxZoom: 19, attribution: "Imágenes: Esri, Maxar, Earthstar Geographics",
-        }).addTo(mapa);
-
-        mapa.on("moveend zoomend", guardarVista);
+        mapa.on("moveend", () => {
+          ultimoRef.current?.guardarVista();
+          ultimoRef.current?.actualizarDatosGoogle();
+        });
         mapaRef.current = mapa;
         setEstado("listo");
         // El contenedor puede montarse con el alto todavia en cero.
@@ -95,18 +191,47 @@ export default function MedidorMapa({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Cambio de capa: satelital para medir sobre la cubierta, calles para ubicarse.
+  // Capa visible: satelital para medir sobre la cubierta, calles para
+  // ubicarse. Se rehace al cambiar de capa, al saberse la fuente de la foto y
+  // cuando el mapa termina de cargar.
   useEffect(() => {
     const mapa = mapaRef.current, L = LRef.current;
-    if (!mapa || !L) return;
+    if (!mapa || !L || (capa === "satelite" && !fuente)) return;
     mapa.eachLayer((capaActual) => { if (capaActual instanceof L.TileLayer) mapa.removeLayer(capaActual); });
-    const fuente = capa === "calles"
-      ? { url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", cred: "© OpenStreetMap" }
-      : { url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", cred: "Imágenes: Esri, Maxar, Earthstar Geographics" };
-    L.tileLayer(fuente.url, { maxZoom: 19, attribution: fuente.cred }).addTo(mapa);
-  }, [capa]);
 
-  // Redibuja los tramos cada vez que cambian.
+    const f = capa === "calles" ? CALLES : fuente;
+    const nueva = L.tileLayer(f.url, {
+      maxNativeZoom: f.zoomFoto,
+      maxZoom: f.zoomFoto + 1,
+      attribution: f.credito,
+      fuente: f,
+    });
+
+    // Si Google deja de entregar mosaicos -clave bloqueada, facturacion
+    // cerrada-, el mapa no puede quedar gris: se pasa a Esri y se avisa.
+    if (f.proveedor === "google") {
+      let cargados = 0;
+      let fallidos = 0;
+      nueva.on("tileload", () => { cargados += 1; });
+      nueva.on("tileerror", () => {
+        fallidos += 1;
+        if (cargados === 0 && fallidos >= 4) {
+          olvidarSesionGoogle();
+          setFuente(ESRI);
+          setAviso(AVISO_SIN_GOOGLE);
+        }
+      });
+    }
+
+    nueva.addTo(mapa);
+    mapa.setMaxZoom(f.zoomFoto + 1);
+    capaFotoRef.current = nueva;
+    ultimoRef.current?.actualizarDatosGoogle();
+  }, [capa, fuente, estado]);
+
+  // Redibuja los tramos cada vez que cambian, y tambien cuando el mapa termina
+  // de cargar: Leaflet llega despues del primer render, y sin esperar a
+  // «listo» los tramos guardados no se pintaban al reabrir la cotizacion.
   useEffect(() => {
     const mapa = mapaRef.current, L = LRef.current;
     if (!mapa || !L) return;
@@ -120,24 +245,24 @@ export default function MedidorMapa({
       dibujosRef.current.push(L.polyline(puntos, { color: "#fff", weight: 8, opacity: .85 }).addTo(mapa));
       dibujosRef.current.push(L.polyline(puntos, { color: COLOR(seg.tipo), weight: 4 }).addTo(mapa));
       const medio = [(seg.start.lat + seg.end.lat) / 2, (seg.start.lng + seg.end.lng) / 2];
+      // El icono mide 0 x 0 y la etiqueta cuelga de el: sin un ancho propio
+      // (max-content) el recuadro se encogia a una letra y el texto se salia
+      // sin fondo. Se centra sobre la mitad del tramo con el translate.
       dibujosRef.current.push(L.marker(medio, {
+        interactive: false,
         icon: L.divIcon({
           className: "",
-          html: `<div style="background:#fff;border:1px solid ${COLOR(seg.tipo)};border-radius:6px;padding:2px 7px;font:600 11px system-ui;color:#1a1a2e;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.3)">${seg.label || `Tramo ${i + 1}`} · ${Number(seg.ml || 0).toFixed(2)} m</div>`,
+          html: `<div style="position:absolute;left:0;top:0;transform:translate(-50%,-50%);width:max-content;background:#fff;border:1px solid ${COLOR(seg.tipo)};border-radius:6px;padding:2px 7px;font:600 11px system-ui;color:#1a1a2e;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.3)">${escaparHtml(seg.label || `Tramo ${i + 1}`)} · ${Number(seg.ml || 0).toFixed(2)} m</div>`,
           iconSize: [0, 0],
         }),
       }).addTo(mapa));
     });
-  }, [tramos]);
-
-  // Lo ultimo que llego del padre, para que el manejador del clic lo lea al
-  // vuelo sin tener que volver a suscribirse. Ver el efecto de abajo.
-  const ultimoRef = useRef({ tramos, onChange, guardarVista });
-  useEffect(() => { ultimoRef.current = { tramos, onChange, guardarVista }; });
+  }, [tramos, estado]);
 
   // Modo medicion: dos clics hacen un tramo.
   //
-  // El manejador se engancha UNA vez por sesion de medicion y no depende de
+  // El manejador lee al vuelo lo ultimo del padre (ultimoRef, arriba). Se
+  // engancha UNA vez por sesion de medicion y no depende de
   // onChange ni de los tramos: las dos pantallas que usan el medidor escriben
   // esa funcion dentro del JSX, o sea que llega distinta en cada render. Si el
   // efecto se rehiciera por eso, su limpieza borraria el primer punto entre
@@ -263,6 +388,11 @@ export default function MedidorMapa({
       {error && (
         <div style={{ background: "#fef2f2", border: "1px solid #fecdca", color: "#b42318", borderRadius: 8, padding: "8px 12px", fontSize: 12, marginBottom: 8 }}>
           {error}
+        </div>
+      )}
+      {aviso && (
+        <div style={{ background: "#fffaeb", border: "1px solid #fedf89", color: "#b54708", borderRadius: 8, padding: "8px 12px", fontSize: 12, marginBottom: 8 }}>
+          {aviso}
         </div>
       )}
 

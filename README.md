@@ -53,7 +53,7 @@ desde `localhost` queda en los datos reales.
 | `VITE_SUPABASE_URL` | Dirección del proyecto de Supabase. |
 | `VITE_SUPABASE_ANON_KEY` | Llave pública (anon). La seguridad la ponen las reglas RLS de la base. |
 | `VITE_SUPABASE_TENANT_SLUG` | Empresa con la que trabaja la app (`ingeanclajes`). |
-| `VITE_GOOGLE_MAPS_KEY` | Mapas. Restringirla por dominio en Google Cloud. |
+| `VITE_GOOGLE_MAPS_KEY` | Opcional: foto satelital de Google en el medidor (Map Tiles API). Sin ella se usa Esri. Restringirla por dominio y a esa API en Google Cloud. |
 | `VITE_SUPABASE_FUNCION_USUARIOS` | Opcional: nombre de la función de usuarios si no es `gestionar-usuarios`. |
 | `VITE_CUENTAS_SOPORTE` | Opcional: correos del dueño, separados por coma (ver la auditoría). |
 

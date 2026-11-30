@@ -1,0 +1,46 @@
+import { describe, it, expect } from "vitest";
+import { encuadrarTramos, latLngToImagePixel } from "./maps";
+
+const tramo = (a, b) => ({ start: { lat: a[0], lng: a[1] }, end: { lat: b[0], lng: b[1] } });
+
+describe("encuadrarTramos", () => {
+  it("sin tramos no hay encuadre", () => {
+    expect(encuadrarTramos([])).toBe(null);
+    expect(encuadrarTramos(null)).toBe(null);
+    expect(encuadrarTramos([{ start: null, end: null }])).toBe(null);
+  });
+
+  it("un tramo corto queda al nivel 19, el máximo de la foto del documento", () => {
+    const v = encuadrarTramos([tramo([6.20980, -75.56840], [6.20985, -75.56830])]);
+    expect(v.zoom).toBe(19);
+    expect(v.width).toBe(640);
+    expect(v.height).toBe(420);
+  });
+
+  it("todos los puntos caen dentro de la imagen, con margen", () => {
+    const tramos = [
+      tramo([6.2093, -75.5697], [6.2101, -75.5683]),
+      tramo([6.2101, -75.5683], [6.2094, -75.5680]),
+      tramo([6.2120, -75.5710], [6.2085, -75.5660]),
+    ];
+    const v = encuadrarTramos(tramos);
+    expect(v.zoom).toBeLessThan(19);
+    for (const t of tramos) {
+      for (const p of [t.start, t.end]) {
+        const px = latLngToImagePixel(p.lat, p.lng, v.center, v.zoom, v.width, v.height);
+        expect(px.x).toBeGreaterThanOrEqual(56 - 1);
+        expect(px.x).toBeLessThanOrEqual(640 - 56 + 1);
+        expect(px.y).toBeGreaterThanOrEqual(56 - 1);
+        expect(px.y).toBeLessThanOrEqual(420 - 56 + 1);
+      }
+    }
+  });
+
+  it("usa el nivel más cercano posible: uno más ya no cabría", () => {
+    const tramos = [tramo([6.2093, -75.5697], [6.2101, -75.5683])];
+    const v = encuadrarTramos(tramos);
+    const masCerca = encuadrarTramos(tramos, { zoomMaximo: v.zoom + 1 });
+    // Con un nivel mas de techo devuelve el mismo: el siguiente no cabe.
+    expect(masCerca.zoom).toBe(v.zoom);
+  });
+});

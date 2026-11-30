@@ -11,7 +11,7 @@ import { normalizarFrase } from "../../lib/normalizarEntrada";
 import { B, SI } from "../../styles/tokens";
 import { agruparCatalogo } from "../../lib/catalogo";
 import { useAppData } from "../../context/AppDataContext";
-import { measurementsToQuoteItems } from "../../lib/maps";
+import { encuadrarTramos, measurementsToQuoteItems } from "../../lib/maps";
 import { fmt } from "../../lib/format";
 import { DEFAULT_COT_INCLUYE } from "../../data/seed";
 import { TIPO_MANUAL, TIPO_CAMIONERA, calcularTotales, fotoDefaultDeTipo, fotosParaTipo, isFotoPuntoAnclajeDefault, getTipoCotizacionLabel, tipoCotizacionCanonico } from "../../lib/cotizaciones";
@@ -292,18 +292,24 @@ export default function PropuestaEditor({
   // con la propuesta. Aqui solo se lee lo guardado.
   const autoMapImg = p.mapImg || "";
 
-  // Rehace la imagen del mapa cada vez que cambian los tramos o el encuadre.
-  // Va junto con el dato en un mismo cambio para que no se pisen entre ellos.
-  const guardarConMapa = async (patch, mediciones, vista)=>{
-    onChange(patch);
-    if (!mediciones || mediciones.length === 0) {
+  // Rehace la imagen del mapa cada vez que cambian los tramos.
+  //
+  // La imagen se encuadra sola para que quepan todos los tramos (ver
+  // encuadrarTramos): copiar la pantalla dejaba por fuera lo medido cerca de
+  // los bordes, y en pantalla ahora se acerca mas de lo que da la foto con
+  // que se arma la imagen. Ese encuadre se guarda como la vista de la
+  // propuesta, porque el PDF lo usa para poner las medidas sobre la imagen.
+  const guardarConMapa = async (patch, mediciones)=>{
+    const encuadre = encuadrarTramos(mediciones);
+    if (!encuadre) {
       onChange({ ...patch, mapImg: null });
       return;
     }
+    onChange({ ...patch, geoMapView: encuadre });
     try{
       const img = await imagenDelMapa(
         mediciones,
-        vista,
+        encuadre,
         cl.coords || `${cl.obra || ""} ${cl.ciudad || ""}`.trim(),
       );
       if(img) onChange({mapImg:img});
@@ -893,13 +899,16 @@ export default function PropuestaEditor({
             </div>
           ) : medicionActiva ? (
             <div style={{background:"var(--surface-subtle, #f8fafc)",border:"1px solid var(--border, #e2e8f0)",borderRadius:12,padding:14}}>
+              {/* Con tramos, la vista guardada es el encuadre de la imagen y
+                  moverse por el mapa no la cambia. Sin tramos, se recuerda
+                  donde quedo el mapa para volver ahi al reabrir. */}
               <MedidorMapa
                 queryValue={cl.coords||`${cl.obra||""} ${cl.ciudad||""}`.trim()}
                 onQueryChange={(value)=>setCl({...cl,coords:value})}
                 measurements={p.geoMediciones}
-                onChange={(v)=>guardarConMapa({geoMediciones:v}, v, p.geoMapView)}
+                onChange={(v)=>guardarConMapa({geoMediciones:v}, v)}
                 mapView={p.geoMapView}
-                onMapViewChange={(v)=>guardarConMapa({geoMapView:v}, p.geoMediciones, v)}
+                onMapViewChange={(v)=>{ if (!(p.geoMediciones || []).length) onChange({ geoMapView: v }); }}
               />
             </div>
           ) : (

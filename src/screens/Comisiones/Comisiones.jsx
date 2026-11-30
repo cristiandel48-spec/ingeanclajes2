@@ -34,8 +34,16 @@ import {
   registrarAprobacion,
   resumirComisiones,
 } from "../../lib/comisiones";
-import { confirmar } from "../../lib/dialogos";
+import {
+  OPCIONES_INCLUIR,
+  armarReporteComisiones,
+  hojasExcelReporte,
+  nombreReporteComisiones,
+} from "../../lib/comisionesReporte";
+import { avisar, confirmar } from "../../lib/dialogos";
+import { downloadGeneratedFile } from "../../lib/download";
 import { fmt, fmtD, today } from "../../lib/format";
+import { construirXlsx, TIPO_XLSX } from "../../lib/xlsxSimple";
 import { CIFRA, COLOR, ESPACIO, MONO, RADIO, TIPO } from "../../styles/designTokens";
 
 // Comisiones de ventas.
@@ -76,7 +84,7 @@ const porcentajeTexto = (p) => `${String(Number(p) || 0).replace(".", ",")} %`;
 
 export default function Comisiones({ ctx, go }) {
   const {
-    comisiones = [], setComisiones, cotizaciones = [], obras = [],
+    comisiones = [], setComisiones, cotizaciones = [], obras = [], empleados = [],
     membresia, authUserEmail, faltaTablaComisiones,
   } = ctx;
   const isMobile = useIsMobile();
@@ -434,6 +442,16 @@ export default function Comisiones({ ctx, go }) {
         </div>
       )}
 
+      {!sinNada && (
+        <ReporteNomina
+          comisiones={comisiones}
+          cotizaciones={cotizaciones}
+          empleados={empleados}
+          meses={meses}
+          compacta={isMobile}
+        />
+      )}
+
       {pagando && (
         <HojaPago
           pagando={pagando}
@@ -451,6 +469,154 @@ export default function Comisiones({ ctx, go }) {
         />
       )}
     </div>
+  );
+}
+
+// El documento que se le manda a nomina para que pague: quien cobra, de que
+// periodo, cada venta con su cliente, lo que se hizo, la base antes de IVA,
+// el porcentaje y el valor, y al final el neto a consignar. Sale en Excel
+// (para que nomina sume y cruce) y en PDF (para firmar y archivar), los dos
+// de los mismos datos.
+//
+// Lo puede sacar cualquiera que vea la pantalla: es solo lectura.
+function ReporteNomina({ comisiones, cotizaciones, empleados, meses, compacta }) {
+  const [incluir, setIncluir] = useState("porPagar");
+  const [mes, setMes] = useState("todo");
+  const [observaciones, setObservaciones] = useState("");
+  // "excel" | "pdf" mientras se genera el archivo.
+  const [generando, setGenerando] = useState("");
+
+  const mesVigente = mes === "todo" || meses.includes(mes) ? mes : "todo";
+  const reporte = useMemo(
+    () => armarReporteComisiones({
+      comisiones, cotizaciones, empleados, incluir, mes: mesVigente, observaciones, fechaEmision: today(),
+    }),
+    [comisiones, cotizaciones, empleados, incluir, mesVigente, observaciones],
+  );
+  const { totales, beneficiario } = reporte;
+  const vacio = reporte.filas.length === 0;
+  const soloPagadas = incluir === "pagadas";
+
+  const descargar = async (tipo) => {
+    if (vacio || generando) return;
+    setGenerando(tipo);
+    try {
+      if (tipo === "excel") {
+        const blob = await construirXlsx(hojasExcelReporte(reporte));
+        downloadGeneratedFile(new File([blob], `${nombreReporteComisiones(reporte)}.xlsx`, { type: TIPO_XLSX }));
+        aviso.exito("Reporte descargado en Excel.");
+      } else {
+        // El generador de PDF trae html2canvas y jsPDF: se carga solo aqui.
+        const { generarReporteComisionesPdf } = await import("../../lib/comisionesReportePdf");
+        const { blob, nombre } = await generarReporteComisionesPdf(reporte);
+        downloadGeneratedFile(new File([blob], nombre, { type: "application/pdf" }));
+        aviso.exito("Reporte descargado en PDF.");
+      }
+    } catch (error) {
+      await avisar({
+        titulo: tipo === "excel" ? "No se pudo generar el Excel" : "No se pudo generar el PDF",
+        mensaje: error?.message || "Intenta de nuevo.",
+      });
+    } finally {
+      setGenerando("");
+    }
+  };
+
+  const cifra = (etiqueta, valor, fuerte = false) => (
+    <div style={{ minWidth: 0 }}>
+      <div style={{ ...TIPO.caption, color: COLOR.textTertiary }}>{etiqueta}</div>
+      <div style={{ ...(fuerte ? TIPO.title2 : TIPO.headline), ...CIFRA, color: COLOR.textPrimary }}>{valor}</div>
+    </div>
+  );
+
+  return (
+    <Card>
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: ESPACIO.lg }}>
+        <div>
+          <div style={{ ...TIPO.title2, color: COLOR.textPrimary }}>Reporte para nómina</div>
+          <div style={{ ...TIPO.callout, color: COLOR.textSecondary, marginTop: 2 }}>
+            El documento para pedir el pago: cada venta con su cliente, lo que se hizo, la base antes de IVA,
+            el porcentaje y la comisión, y al final el neto a consignar.
+          </div>
+        </div>
+
+        <div style={{ display: "flex", alignItems: "flex-end", gap: ESPACIO.md, flexWrap: "wrap" }}>
+          <div style={{ maxWidth: "100%" }}>
+            <div className="ui-label" style={{ marginBottom: 4 }}>Qué incluir</div>
+            <div style={{ maxWidth: "100%", overflowX: "auto" }}>
+              <SegmentedControl opciones={OPCIONES_INCLUIR} valor={incluir} onChange={setIncluir} etiqueta="Qué comisiones lleva el reporte" />
+            </div>
+          </div>
+          <div style={{ minWidth: 190, flex: compacta ? "1 1 100%" : "0 0 auto" }}>
+            <Input como="select" label="Periodo" value={mesVigente} onChange={(e) => setMes(e.target.value)}>
+              <option value="todo">Todos los meses</option>
+              {meses.map((m) => <option key={m} value={m}>{nombreDeMes(m)}</option>)}
+            </Input>
+          </div>
+          <div style={{ flex: "1 1 260px", minWidth: 0 }}>
+            <Input
+              label="Observaciones"
+              value={observaciones}
+              maxLength={240}
+              onChange={(e) => setObservaciones(e.target.value)}
+              placeholder="Opcional. Ej. Pagar con la nómina de diciembre"
+            />
+          </div>
+        </div>
+
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))",
+            gap: ESPACIO.md,
+            padding: ESPACIO.md,
+            borderRadius: RADIO.control,
+            background: COLOR.fill,
+          }}
+        >
+          {cifra("Periodo", reporte.periodo)}
+          {cifra("Ventas", String(totales.ventas))}
+          {cifra("Base antes de IVA", fmt(totales.base))}
+          {cifra("Comisión", fmt(totales.comision))}
+          {totales.descuentos > 0 && cifra("Descuentos", `−${fmt(totales.descuentos)}`)}
+          {cifra(soloPagadas ? "Total pagado" : "Neto a pagar", fmt(soloPagadas ? totales.pagado : totales.neto), true)}
+        </div>
+
+        {(!beneficiario.documento || !beneficiario.cargo) && (
+          <div style={{ ...TIPO.caption, color: COLOR.textTertiary }}>
+            La cédula y el cargo de {beneficiario.nombre} salen de su ficha en «Personal y empleados». Como no
+            {beneficiario.documento || beneficiario.cargo ? " están completos" : " la encontré"}, en el reporte
+            quedan en blanco para llenarlos a mano.
+          </div>
+        )}
+
+        <div style={{ display: "flex", alignItems: "center", gap: ESPACIO.sm, flexWrap: "wrap" }}>
+          <Button
+            variante="secondary"
+            icono="descargar"
+            disabled={vacio || Boolean(generando)}
+            cargando={generando === "excel"}
+            onClick={() => descargar("excel")}
+          >
+            Descargar Excel
+          </Button>
+          <Button
+            variante="secondary"
+            icono="descargar"
+            disabled={vacio || Boolean(generando)}
+            cargando={generando === "pdf"}
+            onClick={() => descargar("pdf")}
+          >
+            Descargar PDF
+          </Button>
+          {vacio && (
+            <span style={{ ...TIPO.callout, color: COLOR.textTertiary }}>
+              No hay comisiones {soloPagadas ? "pagadas" : incluir === "todas" ? "" : "por pagar"} en ese periodo.
+            </span>
+          )}
+        </div>
+      </div>
+    </Card>
   );
 }
 

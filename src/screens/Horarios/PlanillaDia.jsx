@@ -9,6 +9,7 @@ import { normalizarNombrePropio } from "../../lib/normalizarEntrada";
 import { FUENTE } from "../../styles/designTokens";
 import { PildoraDesplegable } from "./ListaDesplegable";
 import { opcionesDeObra } from "./opcionesDeLista";
+import { useSugerencias } from "./useSugerencias";
 
 // Planilla «Actividades y clientes» del dia: edicion directa en pantalla
 // (tabla limpia estilo Apple en escritorio y tarjetas tactiles en celular) y
@@ -44,6 +45,8 @@ const hora12 = (hhmm) => {
 };
 
 const ENCUENTRO_POR_DEFECTO = "Salida desde la oficina";
+// Lo que se sugiere al escribir el punto de encuentro (useSugerencias.jsx).
+const ENCUENTROS_SUGERIDOS = [ENCUENTRO_POR_DEFECTO, "Llegada a la obra"];
 const INICIO_POR_DEFECTO = "07:00";
 
 const limpio = (v) => String(v ?? "").trim();
@@ -1011,12 +1014,24 @@ function filasDeLaPlanilla(dia, obras, empleados) {
 const VARIA = "Este dato cambia entre los turnos de la fila. Edítalo abajo en «Turnos del día».";
 
 function CeldaTexto({
-  valor, mostrar, placeholder, onGuardar, lista, maxLength = 160,
+  valor, mostrar, placeholder, onGuardar, sugerencias, maxLength = 160,
   etiqueta, enLinea = false, claseTexto, icono = null,
 }) {
   const [editando, setEditando] = useState(false);
   const [borrador, setBorrador] = useState("");
   const cerrado = useRef(false);
+
+  // `texto`: lo que se guarda. Por defecto, lo escrito; al tocar una
+  // sugerencia, la sugerencia (el borrador aun no la tiene).
+  const cerrar = (guardar, texto = borrador) => {
+    if (cerrado.current) return;
+    cerrado.current = true;
+    setEditando(false);
+    const nuevo = limpio(texto);
+    if (guardar && nuevo !== valor) onGuardar(nuevo);
+  };
+  // Tocar una sugerencia la deja guardada de una vez: es lo que se queria.
+  const sug = useSugerencias({ sugerencias, texto: borrador, onElegir: (s) => cerrar(true, s) });
 
   if (valor === null) {
     return <span title={VARIA} className={claseTexto}>{mostrar}</span>;
@@ -1027,31 +1042,29 @@ function CeldaTexto({
     setBorrador(valor);
     setEditando(true);
   };
-  const cerrar = (guardar) => {
-    if (cerrado.current) return;
-    cerrado.current = true;
-    setEditando(false);
-    const nuevo = limpio(borrador);
-    if (guardar && nuevo !== valor) onGuardar(nuevo);
-  };
 
   if (editando) {
     return (
-      <input
-        autoFocus
-        className="hor-input no-full-width"
-        value={borrador}
-        list={lista}
-        maxLength={maxLength}
-        placeholder={placeholder}
-        aria-label={etiqueta}
-        onChange={(e) => setBorrador(e.target.value)}
-        onBlur={() => cerrar(true)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") { e.preventDefault(); cerrar(true); }
-          if (e.key === "Escape") { e.preventDefault(); cerrar(false); }
-        }}
-      />
+      <>
+        <input
+          autoFocus
+          className="hor-input no-full-width"
+          value={borrador}
+          autoComplete="off"
+          maxLength={maxLength}
+          placeholder={placeholder}
+          aria-label={etiqueta}
+          onFocus={sug.alEnfocar}
+          onChange={(e) => { setBorrador(e.target.value); sug.alEscribir(); }}
+          onBlur={() => { sug.alSalir(); cerrar(true); }}
+          onKeyDown={(e) => {
+            if (sug.alTeclear(e)) return;
+            if (e.key === "Enter") { e.preventDefault(); cerrar(true); }
+            if (e.key === "Escape") { e.preventDefault(); cerrar(false); }
+          }}
+        />
+        {sug.lista}
+      </>
     );
   }
 
@@ -1079,34 +1092,59 @@ function CeldaTexto({
 // Campo con borrador local para la vista de tarjetas moviles: guarda al salir
 // o pulsar Enter sin perder el foco en cada tecla.
 function CampoTarjeta({
-  valor, placeholder, onGuardar, lista, maxLength = 160, etiqueta, disabled = false,
+  valor, placeholder, onGuardar, sugerencias, maxLength = 160, etiqueta, disabled = false,
 }) {
   const [borrador, setBorrador] = useState(valor ?? "");
   const [enfocado, setEnfocado] = useState(false);
+  const campo = useRef(null);
+  // Al tocar una sugerencia ya se guardo: el `blur` que sigue no debe volver
+  // a guardar lo que estaba escrito a medias.
+  const yaGuardado = useRef(false);
 
   const visible = enfocado ? borrador : (valor ?? "");
   const confirmarValor = (texto) => {
     const nuevo = limpio(texto);
     if (nuevo !== limpio(valor)) onGuardar(nuevo);
   };
+  const sug = useSugerencias({
+    sugerencias,
+    texto: enfocado ? borrador : "",
+    onElegir: (s) => {
+      yaGuardado.current = true;
+      setBorrador(s);
+      confirmarValor(s);
+      // Cierra el teclado del telefono: la actividad ya quedo puesta.
+      campo.current?.blur();
+    },
+  });
 
   return (
-    <input
-      className="hor-card-input"
-      value={visible}
-      list={lista}
-      maxLength={maxLength}
-      placeholder={placeholder}
-      aria-label={etiqueta}
-      disabled={disabled}
-      onFocus={() => { setBorrador(valor ?? ""); setEnfocado(true); }}
-      onChange={(e) => setBorrador(e.target.value)}
-      onBlur={(e) => { setEnfocado(false); confirmarValor(e.target.value); }}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); }
-        if (e.key === "Escape") { setBorrador(valor ?? ""); setEnfocado(false); e.currentTarget.blur(); }
-      }}
-    />
+    <>
+      <input
+        ref={campo}
+        className="hor-card-input"
+        value={visible}
+        autoComplete="off"
+        maxLength={maxLength}
+        placeholder={placeholder}
+        aria-label={etiqueta}
+        disabled={disabled}
+        onFocus={(e) => { yaGuardado.current = false; setBorrador(valor ?? ""); setEnfocado(true); sug.alEnfocar(e); }}
+        onChange={(e) => { setBorrador(e.target.value); sug.alEscribir(); }}
+        onBlur={(e) => {
+          sug.alSalir();
+          setEnfocado(false);
+          if (yaGuardado.current) { yaGuardado.current = false; return; }
+          confirmarValor(e.target.value);
+        }}
+        onKeyDown={(e) => {
+          if (sug.alTeclear(e)) return;
+          if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); }
+          if (e.key === "Escape") { setBorrador(valor ?? ""); setEnfocado(false); e.currentTarget.blur(); }
+        }}
+      />
+      {sug.lista}
+    </>
   );
 }
 
@@ -1565,7 +1603,7 @@ export default function PlanillaDia({
                       valor={f.tarea}
                       mostrar={f.tareaTexto}
                       placeholder="Escribir actividad"
-                      lista="hor-planilla-tareas"
+                      sugerencias={tareasSugeridas}
                       onGuardar={(v) => onEditarFila(f.obraId, { tarea: v })}
                     />
                   ) : (f.tareaTexto || <span className="hor-vacio">—</span>)}
@@ -1658,7 +1696,7 @@ export default function PlanillaDia({
                         valor={f.encuentro}
                         mostrar={f.encuentroTexto}
                         placeholder={ENCUENTRO_POR_DEFECTO}
-                        lista="hor-planilla-encuentros"
+                        sugerencias={ENCUENTROS_SUGERIDOS}
                         maxLength={60}
                         claseTexto="hor-encuentro-texto"
                         icono={<Icono nombre="ubicacion" size={13} />}
@@ -1734,7 +1772,7 @@ export default function PlanillaDia({
                     etiqueta="Actividad"
                     valor={nueva.tarea}
                     placeholder="Escribir actividad"
-                    lista="hor-planilla-tareas"
+                    sugerencias={tareasSugeridas}
                     onGuardar={(v) => cambiarNueva({ tarea: v })}
                   />
                 </td>
@@ -1807,7 +1845,7 @@ export default function PlanillaDia({
                       valor={nueva.encuentro}
                       mostrar={nueva.encuentro || ENCUENTRO_POR_DEFECTO}
                       placeholder={ENCUENTRO_POR_DEFECTO}
-                      lista="hor-planilla-encuentros"
+                      sugerencias={ENCUENTROS_SUGERIDOS}
                       maxLength={60}
                       claseTexto="hor-encuentro-texto"
                       icono={<Icono nombre="ubicacion" size={13} />}
@@ -1886,7 +1924,7 @@ export default function PlanillaDia({
                   etiqueta="Actividad"
                   valor={f.tarea}
                   placeholder="Escribir actividad"
-                  lista="hor-planilla-tareas"
+                  sugerencias={tareasSugeridas}
                   onGuardar={(v) => onEditarFila(f.obraId, { tarea: v })}
                 />
               )}
@@ -1981,7 +2019,7 @@ export default function PlanillaDia({
                 etiqueta="Punto de encuentro"
                 valor={f.encuentro || ""}
                 placeholder={ENCUENTRO_POR_DEFECTO}
-                lista="hor-planilla-encuentros"
+                sugerencias={ENCUENTROS_SUGERIDOS}
                 maxLength={60}
                 onGuardar={(v) => onEditarFila(f.obraId, { encuentro: normalizarEncuentro(v) })}
               />
@@ -2078,7 +2116,7 @@ export default function PlanillaDia({
                 etiqueta="Actividad"
                 valor={nueva.tarea}
                 placeholder="Escribir actividad"
-                lista="hor-planilla-tareas"
+                sugerencias={tareasSugeridas}
                 onGuardar={(v) => cambiarNueva({ tarea: v })}
               />
             </div>
@@ -2139,7 +2177,7 @@ export default function PlanillaDia({
               etiqueta="Punto de encuentro"
               valor={nueva.encuentro}
               placeholder={ENCUENTRO_POR_DEFECTO}
-              lista="hor-planilla-encuentros"
+              sugerencias={ENCUENTROS_SUGERIDOS}
               maxLength={60}
               onGuardar={(v) => cambiarNueva({ encuentro: normalizarEncuentro(v) })}
             />
@@ -2182,14 +2220,6 @@ export default function PlanillaDia({
       <div ref={mostrarTarjetas ? undefined : hojaRef} className="hor-shell doc-shell">
         {renderCabecera(false)}
         {mostrarTarjetas ? renderTarjetasMovil() : renderTabla(false)}
-
-        <datalist id="hor-planilla-tareas">
-          {tareasSugeridas.map((t) => <option key={t} value={t} />)}
-        </datalist>
-        <datalist id="hor-planilla-encuentros">
-          <option value="Salida desde la oficina" />
-          <option value="Llegada a la obra" />
-        </datalist>
 
         <div className="hor-pie" data-html2canvas-ignore="true">
           <div className="hor-pie__acciones">

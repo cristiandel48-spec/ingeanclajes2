@@ -7,6 +7,7 @@ import { today } from "../../lib/format";
 import { obrasMasNuevasPrimero } from "../../lib/identificadores";
 import { normalizarNombrePropio } from "../../lib/normalizarEntrada";
 import { FUENTE } from "../../styles/designTokens";
+import SelectorObra from "./SelectorObra";
 
 // Planilla «Actividades y clientes» del dia: edicion directa en pantalla
 // (tabla limpia estilo Apple en escritorio y tarjetas tactiles en celular) y
@@ -60,29 +61,27 @@ const direccionDe = (o) => [limpio(o?.direccion), limpio(o?.ciudad)].filter(Bool
 const mismaDireccion = (a, b) =>
   limpio(a).toLowerCase().replace(/\s+/g, " ") === limpio(b).toLowerCase().replace(/\s+/g, " ");
 
-// Las obras para elegir, agrupadas por cliente. Un cliente puede tener varias
-// obras, y los trabajadores de la fila viajan a la obra elegida en «Ejecucion
-// de obra»: por eso se elige la obra, con su codigo, y no solo el cliente.
+// El nombre de la obra, cuando no es el mismo del cliente.
 const nombreDeObra = (o) => {
   const cliente = limpio(o?.cliente);
   const proyecto = limpio(o?.proyecto);
   return proyecto && proyecto.toLowerCase() !== cliente.toLowerCase() ? proyecto : "";
 };
-const etiquetaDeObra = (o) =>
-  [limpio(o?.id), nombreDeObra(o) || limpio(o?.cliente), limpio(o?.ciudad)].filter(Boolean).join(" · ");
-function OpcionesDeObra({ obras }) {
-  const porCliente = new Map();
-  for (const o of obras) {
-    const cliente = limpio(o.cliente) || "Sin cliente";
-    if (!porCliente.has(cliente)) porCliente.set(cliente, []);
-    porCliente.get(cliente).push(o);
-  }
-  return [...porCliente.entries()].map(([cliente, lista]) => (
-    <optgroup key={cliente} label={cliente}>
-      {lista.map((o) => <option key={o.id} value={o.id}>{etiquetaDeObra(o)}</option>)}
-    </optgroup>
-  ));
-}
+
+// Las obras para elegir en «Agregar obra» (SelectorObra), una por renglon y en
+// el orden en que llegan: las mas nuevas primero. Un cliente puede tener
+// varias obras, y los trabajadores de la fila viajan a la obra elegida en
+// «Ejecucion de obra»: por eso se elige la obra, con su codigo, y no solo el
+// cliente.
+//
+// Cada renglon lleva solo el nombre de la obra y su codigo. El cliente y la
+// ciudad ya no se muestran -alargaban el renglon y en el telefono lo partian
+// en tres lineas- pero se dejan en `buscar` para poder encontrarla por ellos.
+const opcionesDeObra = (obras) => obras.map((o) => ({
+  id: o.id,
+  nombre: nombreDeObra(o) || limpio(o.cliente) || o.id,
+  buscar: [o.cliente, o.proyecto, o.ciudad, o.direccion].map(limpio).filter(Boolean).join(" "),
+}));
 
 // La imagen que va al grupo de WhatsApp lleva valores fijos, no variables de
 // tema: tiene que salir igual en modo claro y oscuro.
@@ -1721,20 +1720,10 @@ export default function PlanillaDia({
                       <span className="hor-obra-codigo">{obraNueva.id}</span>
                     </>
                   ) : obrasLibres.length ? (
-                    <span className="ui-hor-picker ui-hor-picker--select">
-                      <Icono nombre="mas" size={13} />
-                      <span>Agregar obra</span>
-                      <Icono nombre="flechaAbajo" size={12} style={{ opacity: 0.6 }} />
-                      <select
-                        className="hor-native-overlay"
-                        aria-label="Agregar obra a la planilla"
-                        value=""
-                        onChange={(e) => e.target.value && cambiarNueva({ obraId: e.target.value })}
-                      >
-                        <option value="">＋ Agregar obra</option>
-                        <OpcionesDeObra obras={obrasLibres} />
-                      </select>
-                    </span>
+                    <SelectorObra
+                      opciones={opcionesDeObra(obrasLibres)}
+                      onElegir={(obraId) => cambiarNueva({ obraId })}
+                    />
                   ) : (
                     <span className="hor-pista hor-pista--suave" style={{ marginTop: 0 }}>
                       {obras.length ? "Todas las obras ya están en la hoja" : "Crea primero la obra"}
@@ -2067,20 +2056,11 @@ export default function PlanillaDia({
                 </Button>
               </div>
             ) : obrasLibres.length ? (
-              <span className="ui-hor-picker ui-hor-picker--select ui-hor-picker--bloque">
-                <Icono nombre="mas" size={14} />
-                <span>Agregar obra</span>
-                <Icono nombre="flechaAbajo" size={13} style={{ opacity: 0.6 }} />
-                <select
-                  className="hor-native-overlay"
-                  aria-label="Agregar obra a la planilla"
-                  value=""
-                  onChange={(e) => e.target.value && cambiarNueva({ obraId: e.target.value })}
-                >
-                  <option value="">＋ Agregar obra</option>
-                  <OpcionesDeObra obras={obrasLibres} />
-                </select>
-              </span>
+              <SelectorObra
+                bloque
+                opciones={opcionesDeObra(obrasLibres)}
+                onElegir={(obraId) => cambiarNueva({ obraId })}
+              />
             ) : (
               <span className="hor-pista hor-pista--suave" style={{ marginTop: 0 }}>
                 {obras.length ? "Todas las obras ya están en la hoja" : "Crea primero la obra"}

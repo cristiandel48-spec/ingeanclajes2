@@ -629,7 +629,9 @@ export default function Horarios({ctx}){
                   title={`Copia a este día los turnos del ${fmtD(diaAnteriorConTurnos)}`}
                 >
                   <Icono nombre="mas" size={14} />
-                  <span>Copiar del {fmtD(diaAnteriorConTurnos)}</span>
+                  {/* Sin el año: la cabecera va en una sola fila y cada
+                      palabra cuenta. El dia completo sigue en el titulo. */}
+                  <span>Copiar del {fmtD(diaAnteriorConTurnos).replace(/ de \d{4}$/, "")}</span>
                 </button>
               )}
               {/* Donde estuvo cada persona y que obras hubo cada dia, con

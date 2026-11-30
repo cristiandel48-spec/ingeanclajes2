@@ -113,18 +113,22 @@ const ESTILOS_PLANILLA = `
     background: ${GRAFITO};
     border-bottom: 3px solid ${ROJO_CORPORATIVO};
   }
+  /* Una sola fila: titulo, fecha, acciones y, al fondo a la derecha, los
+     atajos Hoy / Mañana. Antes la fecha y los atajos iban en una segunda
+     fila y la cabecera ocupaba el doble de alto. Si la pantalla no da el
+     ancho, lo que no cabe baja a otra fila en vez de apretarse. */
   .hor-head__top {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 10px 12px;
   }
   .hor-head__marca {
     display: flex;
     align-items: center;
     gap: 10px;
     min-width: 0;
+    flex: none;
   }
   .hor-head__acciones {
     display: flex;
@@ -216,14 +220,7 @@ const ESTILOS_PLANILLA = `
     color: #1d1d1f;
   }
 
-  /* ── Navegacion unificada de fecha ── */
-  .hor-nav {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
+  /* ── Navegacion unificada de fecha (vive en la misma fila del titulo) ── */
   .hor-nav__grupo {
     display: inline-flex;
     align-items: center;
@@ -233,12 +230,16 @@ const ESTILOS_PLANILLA = `
     border: 1px solid rgba(255, 255, 255, 0.18);
     border-radius: 980px;
     max-width: 100%;
+    flex: none;
   }
+  /* El margen automatico los lleva al borde derecho, esten en la fila del
+     titulo o hayan bajado a la siguiente. */
   .hor-nav__atajos {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     flex-wrap: wrap;
+    margin-left: auto;
   }
   .ui-hor-flecha {
     display: inline-flex;
@@ -834,7 +835,13 @@ const ESTILOS_PLANILLA = `
     text-transform: uppercase;
     color: rgba(255, 255, 255, 0.86);
   }
-  .hor-planilla--imagen .hor-head__top { justify-content: center; }
+  /* En la imagen el titulo va arriba y la fecha debajo, centrados: la fila
+     unica es solo para la pantalla, donde ademas hay botones. */
+  .hor-planilla--imagen .hor-head__top {
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
   .hor-planilla--imagen .hor-head__punto { display: none; }
   .hor-planilla--imagen .hor-head__titulo {
     font-size: 23px;
@@ -843,7 +850,6 @@ const ESTILOS_PLANILLA = `
     letter-spacing: -0.022em;
     color: #ffffff;
   }
-  .hor-planilla--imagen .hor-nav { justify-content: center; }
   .hor-planilla--imagen .hor-nav__grupo { border: none; background: transparent; padding: 0; }
   .hor-planilla--imagen .ui-hor-picker--fecha-head {
     color: #ffffff;
@@ -918,6 +924,22 @@ const ESTILOS_PLANILLA = `
     width: 1120px;
     transform-origin: top left;
     pointer-events: none;
+  }
+
+  /* El mismo corte de useIsMobile: desde aqui aparece el selector
+     Tarjetas / Tabla y la fila unica ya no cabe. Se conserva el orden de
+     siempre: titulo y acciones arriba, y debajo la fecha con sus atajos. El
+     titulo crece para empujar las acciones a la derecha si comparten fila. */
+  @media (max-width: 900px) {
+    .hor-head__marca { flex: 1 1 auto; }
+    .hor-head__acciones { order: 2; }
+    .hor-nav__grupo { order: 3; }
+    .hor-nav__atajos { order: 4; }
+  }
+  /* En celular los atajos quedan solos en su renglon: alineados a la
+     izquierda, como los botones de arriba. */
+  @media (max-width: 600px) {
+    .hor-nav__atajos { margin-left: 0; }
   }
 
   @media (max-width: 768px) {
@@ -1452,14 +1474,6 @@ export default function PlanillaDia({
             </span>
           )}
         </div>
-        {!esSoloImagen && accionesCabecera && (
-          <div className="hor-head__acciones" data-html2canvas-ignore="true">
-            {accionesCabecera}
-          </div>
-        )}
-      </div>
-
-      <div className="hor-nav">
         <div className="hor-nav__grupo">
           {!esSoloImagen && onCambiarFecha && (
             <button
@@ -1496,6 +1510,12 @@ export default function PlanillaDia({
             </button>
           )}
         </div>
+
+        {!esSoloImagen && accionesCabecera && (
+          <div className="hor-head__acciones" data-html2canvas-ignore="true">
+            {accionesCabecera}
+          </div>
+        )}
 
         {!esSoloImagen && (onCambiarFecha || isMobile) && (
           <div className="hor-nav__atajos" data-html2canvas-ignore="true">
@@ -2443,8 +2463,6 @@ export function VistaPreviaImagenDia({ fecha, dia, obras, empleados }) {
           <div className="hor-head__marca">
             <h2 className="hor-head__titulo">Actividades y clientes</h2>
           </div>
-        </div>
-        <div className="hor-nav">
           <div className="hor-nav__grupo">
             <span className="ui-hor-picker ui-hor-picker--fecha-head" style={{ cursor: "default" }}>
               <Icono nombre="calendario" size={14} />

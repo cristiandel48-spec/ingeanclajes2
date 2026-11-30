@@ -11,7 +11,8 @@ import { normalizarFrase } from "../../lib/normalizarEntrada";
 import { B, SI } from "../../styles/tokens";
 import { agruparCatalogo } from "../../lib/catalogo";
 import { useAppData } from "../../context/AppDataContext";
-import { encuadrarTramos, measurementsToQuoteItems } from "../../lib/maps";
+import { encuadrarTramos } from "../../lib/maps";
+import { fusionarMediciones } from "../../lib/medicionesAItems";
 import { fmt } from "../../lib/format";
 import { DEFAULT_COT_INCLUYE } from "../../data/seed";
 import { TIPO_MANUAL, TIPO_CAMIONERA, calcularTotales, fotoDefaultDeTipo, fotosParaTipo, isFotoPuntoAnclajeDefault, getTipoCotizacionLabel, tipoCotizacionCanonico } from "../../lib/cotizaciones";
@@ -318,6 +319,38 @@ export default function PropuestaEditor({
       // cobra, ya quedaron guardados.
       console.error("No se pudo componer la imagen del mapa:",e);
     }
+  };
+
+  // Pasa los tramos del mapa al detalle economico (ver lib/medicionesAItems):
+  // agrega sin borrar, no duplica al repetir y pregunta antes.
+  const jalarMediciones = async () => {
+    const tramos = Array.isArray(p.geoMediciones) ? p.geoMediciones : [];
+    if (!tramos.length) {
+      await avisar("Todavía no hay tramos medidos\n\nActiva la medición, mide sobre el mapa y vuelve a tocar «Jalar mediciones».");
+      return;
+    }
+    const plan = fusionarMediciones(items, tramos, catalogo);
+    if (!plan.agregadas && !plan.actualizadas) {
+      await avisar("Las mediciones ya están en el detalle\n\nCada tramo medido ya tiene su línea, con los mismos metros.");
+      return;
+    }
+    const partes = [];
+    if (plan.agregadas) partes.push(`Se agrega${plan.agregadas === 1 ? "" : "n"} ${plan.agregadas} línea${plan.agregadas === 1 ? "" : "s"} con el precio del catálogo.`);
+    if (plan.actualizadas) partes.push(`Se actualizan los metros de ${plan.actualizadas} línea${plan.actualizadas === 1 ? "" : "s"} que ya venía${plan.actualizadas === 1 ? "" : "n"} del mapa.`);
+    partes.push("Los demás ítems del detalle se conservan.");
+    if (plan.sinCatalogo) {
+      partes.push(`${plan.sinCatalogo === 1 ? "Una línea no está" : `${plan.sinCatalogo} líneas no están`} en el catálogo y lleva${plan.sinCatalogo === 1 ? "" : "n"} un precio de referencia: revísalo.`);
+    }
+    const ok = await confirmar({
+      titulo: "¿Pasar las mediciones al detalle económico?",
+      mensaje: partes.join("\n"),
+      textoConfirmar: "Pasar mediciones",
+      destructivo: false,
+    });
+    if (!ok) return;
+    // Se recalcula sobre la lista vigente: si algo cambio mientras el
+    // dialogo estaba abierto, no se pisa.
+    setItems((vigentes) => fusionarMediciones(vigentes, tramos, catalogo).items);
   };
 
   const sinAiu = Boolean(p.sinAiu);
@@ -952,7 +985,8 @@ export default function PropuestaEditor({
                 </button>
               )}
               <button
-                onClick={()=>{const nuevos=measurementsToQuoteItems(p.geoMediciones);setItems(nuevos.map((item,index)=>({...item,id:index+1})));}}
+                onClick={jalarMediciones}
+                title="Agrega al detalle una línea por cada tramo medido en el mapa, con el precio del catálogo"
                 style={{
                   background: "var(--surface-subtle, #f2f4f7)",
                   color: "var(--text-main, #101828)",

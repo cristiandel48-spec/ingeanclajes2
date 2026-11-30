@@ -33,15 +33,18 @@ function prepararHtmlParaPdf(html) {
     </style></head>`);
 }
 
-// `liviano`: version para enviar a firma de recibido, a unos 190 ppp. Se lee
-// igual de bien en pantalla e impresa, y pesa la tercera parte.
+// La que se descarga va en JPEG 0,90 a ~240 ppp, como la certificacion. En
+// PNG a 336 ppp un informe de 3 hojas con 9 fotos pesaba 1,8 MB y tardaba
+// 15 segundos; uno real, con 20 o 30 fotos de celular, se acercaba al
+// minuto. Las fotos ya son JPEG: guardarlas en PNG solo las hacia pesar mas.
+// `liviano`: la version que se envia a firma de recibido; queda como estaba.
 export async function generarInformePdf(informe, { empresaConfig, firmaImg = "", onProgreso, liviano = false, firmaCliente = null } = {}) {
   const html = prepararHtmlParaPdf(buildInformePrintHtml(informe, { empresaConfig, firmaImg, firmaCliente }));
   const blob = await pdfDeHojas(html, {
     onProgreso,
     ...(liviano
       ? { escala: 2.5, formato: "JPEG", calidad: 0.92 }
-      : { escala: 3.5, formato: "PNG" }),
+      : { escala: 2.5, formato: "JPEG", calidad: 0.9 }),
     antesDeFotografiar: repartirConMedidasReales,
     mensajeError: "No se pudo preparar el informe.",
     mensajeVacio: "El documento no contiene páginas.",

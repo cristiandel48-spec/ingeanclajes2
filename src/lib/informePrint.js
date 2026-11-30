@@ -340,15 +340,20 @@ export function buildInformePrintHtml(informe, { empresaConfig, firmaImg = "", f
     </div>
   `;
 
+  // Toda foto lleva su numero, tenga o no comentario: sin el, la secuencia
+  // saltaba (1.1, 1.2, 1.3 y la cuarta sin nada). El z-index de la etiqueta:
+  // en el PDF la foto se vuelve a montar encima de la hoja para respetar el
+  // object-fit (pdfHojas.rehacerImagenes) y tapaba la etiqueta de las fotos
+  // horizontales («EVIDENCI»).
   const renderFotoCard = (ft, actIdx, fotoIdx) => {
     const comentario = String(ft.comentario || "").trim();
     return `
     <div class="foto-card" style="border:1px solid ${LINEA_SUAVE};border-radius:9px;overflow:hidden;background:#ffffff;display:flex;flex-direction:column;">
       <div data-estirable="${ESTIRE_MAX_FOTO}" style="height:${ALTO_FOTO}px;display:flex;align-items:center;justify-content:center;background:${FONDO};border-bottom:1px solid ${LINEA_SUAVE};overflow:hidden;position:relative;">
         <img src="${ft.img || ft.url}" alt="Evidencia ${fotoIdx + 1}" style="width:100%;height:100%;object-fit:contain;object-position:center;display:block;background:${FONDO};"/>
-        ${comentario ? `<span style="position:absolute;top:6px;left:6px;background:rgba(24,24,27,0.84);color:#ffffff;font-size:9.5px;font-variant-numeric:tabular-nums;font-weight:700;padding:2px 7px;border-radius:999px;letter-spacing:0.03em;">
+        <span style="position:absolute;top:6px;left:6px;z-index:2;background:rgba(24,24,27,0.84);color:#ffffff;font-size:9.5px;font-variant-numeric:tabular-nums;font-weight:700;padding:2px 7px;border-radius:999px;letter-spacing:0.03em;">
           EVIDENCIA ${actIdx + 1}.${fotoIdx + 1}
-        </span>` : ""}
+        </span>
       </div>
       ${comentario ? `<div style="padding:5.5px 9px;font-size:10px;color:${TINTA};line-height:1.38;background:#ffffff;">
         ${escapeHtml(ft.comentario)}
@@ -378,7 +383,7 @@ export function buildInformePrintHtml(informe, { empresaConfig, firmaImg = "", f
     const rayaCargo = conCoord ? "__________________" : "____________________________";
 
     const cardContratista = `
-      <td style="width:${anchoCol};padding:0 ${conCoord ? "5px" : "6px"} 0 0;vertical-align:stretch;">
+      <td style="width:${anchoCol};padding:0 ${conCoord ? "5px" : "6px"} 0 0;vertical-align:top;height:1px;">
         <div style="border:1px solid ${LINEA_SUAVE};border-top:2.5px solid ${MARCA};border-radius:9px;padding:8px 10px;background:#ffffff;height:100%;box-sizing:border-box;">
           <div style="font-size:8.5px;font-weight:800;color:${TINTA};letter-spacing:0.04em;text-transform:uppercase;margin-bottom:4px;white-space:nowrap;">Por el Contratista Especialista</div>
           <div style="height:44px;display:flex;align-items:flex-end;margin-bottom:4px;border-bottom:1px solid ${LINEA_SUAVE};padding-bottom:3px;">
@@ -391,7 +396,7 @@ export function buildInformePrintHtml(informe, { empresaConfig, firmaImg = "", f
       </td>`;
 
     const cardCoordinador = conCoord ? `
-      <td style="width:${anchoCol};padding:0 5px;vertical-align:stretch;">
+      <td style="width:${anchoCol};padding:0 5px;vertical-align:top;height:1px;">
         <div style="border:1px solid ${LINEA};border-top:2.5px solid ${GRAFITO};border-radius:9px;padding:8px 10px;background:${FONDO_SUAVE};height:100%;box-sizing:border-box;">
           <div style="font-size:8.5px;font-weight:800;color:${TINTA};letter-spacing:0.04em;text-transform:uppercase;margin-bottom:4px;white-space:nowrap;">Coordinador de Obra / SST</div>
           <div style="height:44px;display:flex;align-items:flex-end;margin-bottom:4px;border-bottom:1px solid ${LINEA};padding-bottom:3px;font-size:9.5px;color:${GRIS};font-style:italic;">
@@ -407,7 +412,7 @@ export function buildInformePrintHtml(informe, { empresaConfig, firmaImg = "", f
       </td>` : "";
 
     const cardCliente = `
-      <td style="width:${anchoCol};padding:0 0 0 ${conCoord ? "5px" : "6px"};vertical-align:stretch;">
+      <td style="width:${anchoCol};padding:0 0 0 ${conCoord ? "5px" : "6px"};vertical-align:top;height:1px;">
         <div style="border:1px solid ${firmaClienteImg ? LINEA : LINEA_SUAVE};border-top:2.5px solid ${firmaClienteImg ? GRAFITO : GRIS};border-radius:9px;padding:8px 10px;background:#ffffff;height:100%;box-sizing:border-box;">
           <div style="font-size:8.5px;font-weight:800;color:${TINTA};letter-spacing:0.04em;text-transform:uppercase;margin-bottom:4px;white-space:nowrap;">Recibido Interventoría / Constructora</div>
           <div style="height:44px;display:flex;align-items:flex-end;margin-bottom:4px;border-bottom:1px solid ${firmaClienteImg ? LINEA : LINEA_SUAVE};padding-bottom:3px;font-size:9.5px;color:${GRIS};font-style:italic;">
@@ -423,6 +428,10 @@ export function buildInformePrintHtml(informe, { empresaConfig, firmaImg = "", f
         </div>
       </td>`;
 
+    // Los tres cuadros del mismo alto: «vertical-align:stretch» no existe en
+    // CSS y cada uno quedaba de su propio alto (el del cliente, con mas
+    // renglones, mas alto). Con la celda en height:1px, el height:100% del
+    // cuadro toma el alto de la fila, que es el del mas alto.
     return `
       <table class="bloque-firma" style="width:100%;border-collapse:collapse;margin-top:10px;table-layout:fixed;">
         <tr>

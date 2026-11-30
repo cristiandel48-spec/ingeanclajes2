@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, EmptyState, Icono, Sheet } from "../../components/ui";
+import CreditoDesarrollo from "../../components/CreditoDesarrollo";
+import logoIa from "../../assets/logo-ia.png";
 import { useIsMobile } from "../../hooks/useMediaQuery";
 import { today } from "../../lib/format";
 import { obrasMasNuevasPrimero } from "../../lib/identificadores";
@@ -81,6 +83,17 @@ function OpcionesDeObra({ obras }) {
     </optgroup>
   ));
 }
+
+// La imagen que va al grupo de WhatsApp lleva valores fijos, no variables de
+// tema: tiene que salir igual en modo claro y oscuro.
+// Los dos colores del logotipo: el grafito de las letras llena la cabecera y
+// el rojo (--accent del tema claro en designTokens) queda de acento.
+const GRAFITO = "#1d1d1f";
+const ROJO_CORPORATIVO = "#E0342A";
+// Tipografia Apple: San Francisco donde existe (iPhone, iPad, Mac). En
+// Windows y Android no esta instalada y no se puede distribuir, asi que cae
+// en Inter, que es la mas cercana y ya viene con la aplicacion.
+const FUENTE_IMAGEN = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Inter', 'Helvetica Neue', 'Segoe UI', Roboto, Arial, sans-serif";
 
 const ESTILOS_PLANILLA = `
   .hor-shell {
@@ -315,6 +328,7 @@ const ESTILOS_PLANILLA = `
     font-weight: 600;
     padding: 4px 10px;
   }
+  .ui-hor-picker--fecha-head svg { color: #2a3b8f; }
   .ui-hor-picker--fecha-head:hover {
     background: #eef2ff;
   }
@@ -752,7 +766,10 @@ const ESTILOS_PLANILLA = `
     z-index: -1;
   }
 
-  /* ── La hoja fotografiada para WhatsApp (fiel a la planilla azul con acabado Apple) ── */
+  /* ── La hoja fotografiada para WhatsApp ──
+     Es la cara de la empresa en el grupo: cabecera grafito con filete rojo,
+     el resto en blanco y grises neutros, y tipografia del sistema Apple. La
+     planilla en pantalla conserva su azul de herramienta de trabajo. */
   .hor-shell.hor-planilla--imagen {
     position: absolute;
     left: 0;
@@ -761,26 +778,100 @@ const ESTILOS_PLANILLA = `
     width: 1120px;
     min-width: 0;
     border-radius: 0;
-    border: 1px solid #d5dcef;
+    border: 1px solid #e5e5ea;
     box-shadow: none;
     overflow: visible;
     background: #ffffff;
     color: #1d1d1f;
   }
+  .hor-shell.hor-planilla--imagen,
+  .hor-planilla--imagen .hor-tabla { font-family: ${FUENTE_IMAGEN}; }
   .hor-planilla--imagen .hor-head {
-    background: #dfe6ff;
-    border-bottom: 2px solid #b9c5ea;
+    background: ${GRAFITO};
+    border-bottom: 3px solid ${ROJO_CORPORATIVO};
     align-items: center;
     text-align: center;
-    padding: 18px 24px 14px;
-    gap: 6px;
+    padding: 20px 24px 17px;
+    gap: 5px;
+  }
+  /* Marca en la cabecera y credito abajo: solo existen en la imagen. En
+     pantalla la planilla ya vive dentro de la aplicacion, que trae su marca. */
+  .hor-marca__logo,
+  .hor-marca__razon,
+  .hor-credito { display: none; }
+  .hor-planilla--imagen .hor-head { position: relative; }
+  /* El isotipo va a la izquierda de la cabecera, centrado en su alto y
+     fuera del flujo: el titulo sigue centrado en la hoja. Lleva una ficha
+     blanca redondeada porque su «i» es del mismo grafito que la cabecera. */
+  .hor-planilla--imagen .hor-marca__logo {
+    display: block;
+    position: absolute;
+    left: 30px;
+    top: 0;
+    bottom: 0;
+    margin: auto 0;
+    box-sizing: content-box;
+    height: 40px;
+    width: auto;
+    padding: 8px 11px;
+    background: #ffffff;
+    border-radius: 14px;
+  }
+  .hor-planilla--imagen .hor-marca__razon {
+    display: block;
+    font-size: 11px;
+    line-height: 14px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.86);
+  }
+  .hor-planilla--imagen .hor-credito {
+    display: block;
+    padding: 7px 16px 8px;
+    background: #fafafa;
+    border-top: 1px solid #e5e5ea;
   }
   .hor-planilla--imagen .hor-head__top { justify-content: center; }
   .hor-planilla--imagen .hor-head__punto { display: none; }
-  .hor-planilla--imagen .hor-head__titulo { font-size: 19px; letter-spacing: 0.04em; text-transform: uppercase; }
+  .hor-planilla--imagen .hor-head__titulo {
+    font-size: 23px;
+    line-height: 28px;
+    font-weight: 700;
+    letter-spacing: -0.022em;
+    color: #ffffff;
+  }
   .hor-planilla--imagen .hor-nav { justify-content: center; }
   .hor-planilla--imagen .hor-nav__grupo { border: none; background: transparent; padding: 0; }
+  .hor-planilla--imagen .ui-hor-picker--fecha-head {
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: -0.006em;
+  }
+  .hor-planilla--imagen .ui-hor-picker--fecha-head svg { color: #ffffff; }
   .hor-planilla--imagen .hor-tabla { min-width: 0; }
+  .hor-planilla--imagen .hor-tabla th {
+    background: #f5f5f7;
+    color: #6e6e73;
+    font-size: 11px;
+    border-bottom: 1px solid #e5e5ea;
+    border-right: 1px solid #e5e5ea;
+  }
+  .hor-planilla--imagen .hor-tabla td {
+    letter-spacing: -0.006em;
+    border-bottom: 1px solid #e5e5ea;
+    border-right: 1px solid #e5e5ea;
+  }
+  .hor-planilla--imagen .hor-tabla th:last-child,
+  .hor-planilla--imagen .hor-tabla td:last-child { border-right: none; }
+  .hor-planilla--imagen .hor-tabla tbody tr:last-child td { border-bottom: none; }
+  .hor-planilla--imagen .hor-tabla tbody tr.hor-fila-datos:nth-child(even) td { background: #fafafa; }
+  .hor-planilla--imagen .hor-cliente { letter-spacing: -0.012em; }
+  .hor-planilla--imagen .hor-proyecto { color: #86868b; }
+  .hor-planilla--imagen .hor-direccion { color: #515154; }
+  .hor-planilla--imagen .hor-encuentro-texto { color: #6e6e73; }
+  .hor-planilla--imagen .hor-vacio { color: #c7c7cc; }
   .hor-planilla--imagen .hor-trab-chip {
     background: transparent;
     padding: 1px 0;
@@ -794,6 +885,8 @@ const ESTILOS_PLANILLA = `
     border: none;
     padding: 3px 11px;
     min-height: 26px;
+    background: #fdeceb;
+    color: #c42b22;
   }
   .hor-shell.hor-planilla--imagen.hor-planilla--preview {
     position: relative;
@@ -835,6 +928,43 @@ const ESTILOS_PLANILLA = `
     .ui-hor-x--fila { opacity: 1; width: 34px; height: 34px; }
   }
 `;
+
+// Lo que la imagen lleva y la pantalla no: la marca de la empresa en la
+// cabecera (el isotipo a la izquierda y la razon social sobre el titulo) y el
+// credito del sistema abajo. Van dentro de la hoja, ocultos por CSS, y solo
+// aparecen cuando la hoja se fotografia (.hor-planilla--imagen).
+function MarcaDeLaImagen() {
+  return (
+    <>
+      <img className="hor-marca__logo" src={logoIa} alt="" />
+      <span className="hor-marca__razon">Ingeanclajes S.A.S.</span>
+    </>
+  );
+}
+function CreditoDeLaImagen() {
+  return (
+    <div className="hor-credito">
+      <CreditoDesarrollo />
+    </div>
+  );
+}
+
+// html2canvas deja escrito en cada icono el color que tenia en pantalla, y lo
+// hace al clonar: antes de que la copia reciba .hor-planilla--imagen. Sin
+// esto los iconos saldrian con el azul de la pantalla y no con el color de la
+// imagen. Se borra lo copiado y se fija el color que ya calcula la hoja.
+function repintarIconos(doc, copia) {
+  const vista = doc.defaultView;
+  if (!vista) return;
+  copia.querySelectorAll("svg").forEach((svg) => {
+    [svg, ...svg.querySelectorAll("*")].forEach((nodo) => {
+      nodo.style.removeProperty("color");
+      nodo.style.removeProperty("stroke");
+      nodo.style.removeProperty("fill");
+    });
+    svg.style.color = vista.getComputedStyle(svg).color;
+  });
+}
 
 function filasDeLaPlanilla(dia, obras, empleados) {
   const porObra = new Map();
@@ -1193,6 +1323,7 @@ export default function PlanillaDia({
         if (tabla && tabla.scrollWidth > copia.clientWidth) {
           copia.style.width = `${tabla.scrollWidth + 2}px`;
         }
+        repintarIconos(doc, copia);
       },
     });
     const blob = await new Promise((ok) => lienzo.toBlob(ok, "image/png"));
@@ -1280,6 +1411,7 @@ export default function PlanillaDia({
   // Cabecera compartida de la hoja (se usa en pantalla y en el espejo de exportacion)
   const renderCabecera = (esSoloImagen = false) => (
     <div className="hor-head">
+      <MarcaDeLaImagen />
       <div className="hor-head__top">
         <div className="hor-head__marca">
           <span className="hor-head__punto" aria-hidden="true" />
@@ -1318,7 +1450,7 @@ export default function PlanillaDia({
             className="ui-hor-picker--fecha-head"
             titulo="Elegir otro día"
           >
-            {!esSoloImagen && <Icono nombre="calendario" size={14} style={{ color: "#2a3b8f" }} />}
+            {!esSoloImagen && <Icono nombre="calendario" size={14} />}
             <span>{fechaTexto}</span>
           </BotonFecha>
           {!esSoloImagen && onCambiarFecha && (
@@ -2073,6 +2205,7 @@ export default function PlanillaDia({
       <div ref={mostrarTarjetas ? undefined : hojaRef} className="hor-shell doc-shell">
         {renderCabecera(false)}
         {mostrarTarjetas ? renderTarjetasMovil() : renderTabla(false)}
+        <CreditoDeLaImagen />
 
         <datalist id="hor-planilla-tareas">
           {tareasSugeridas.map((t) => <option key={t} value={t} />)}
@@ -2155,6 +2288,7 @@ export default function PlanillaDia({
           <div ref={hojaRef} className="hor-shell doc-shell">
             {renderCabecera(true)}
             {renderTabla(true)}
+            <CreditoDeLaImagen />
           </div>
         </div>
       )}
@@ -2217,6 +2351,7 @@ export function VistaPreviaImagenDia({ fecha, dia, obras, empleados }) {
         if (tabla && tabla.scrollWidth > copia.clientWidth) {
           copia.style.width = `${tabla.scrollWidth + 2}px`;
         }
+        repintarIconos(doc, copia);
       },
     });
     const blob = await new Promise((ok) => lienzo.toBlob(ok, "image/png"));
@@ -2298,6 +2433,7 @@ export function VistaPreviaImagenDia({ fecha, dia, obras, empleados }) {
   const hojaLimpia = (conRef) => (
     <div ref={conRef ? hojaRef : undefined} className="hor-shell doc-shell hor-planilla--imagen hor-planilla--preview">
       <div className="hor-head">
+        <MarcaDeLaImagen />
         <div className="hor-head__top">
           <div className="hor-head__marca">
             <h2 className="hor-head__titulo">Actividades y clientes</h2>
@@ -2306,7 +2442,7 @@ export function VistaPreviaImagenDia({ fecha, dia, obras, empleados }) {
         <div className="hor-nav">
           <div className="hor-nav__grupo">
             <span className="ui-hor-picker ui-hor-picker--fecha-head" style={{ cursor: "default" }}>
-              <Icono nombre="calendario" size={14} style={{ color: "#2a3b8f" }} />
+              <Icono nombre="calendario" size={14} />
               <span>{fechaTexto}</span>
             </span>
           </div>
@@ -2374,6 +2510,7 @@ export function VistaPreviaImagenDia({ fecha, dia, obras, empleados }) {
           ))}
         </tbody>
       </table>
+      <CreditoDeLaImagen />
     </div>
   );
 

@@ -3,7 +3,13 @@ import CertificacionDocumento from "./CertificacionDocumento";
 import { esCertificacionEscalera } from "./certConfig";
 import { printCurrentPz } from "../../lib/print";
 import { fmtD } from "../../lib/format";
-import { descargarDocumentoPdf } from "../../lib/documentoPdf";
+import {
+  abrirPestanaImpresionPdf,
+  descargarDocumentoPdf,
+  errorEnPestanaImpresion,
+  mostrarPdfParaImprimir,
+  prepararDocumentoPdf,
+} from "../../lib/documentoPdf";
 import { nombreDocumento } from "../../lib/nombreArchivo";
 import { useIsMobile } from "../../hooks/useMediaQuery";
 import Button from "../../components/ui/Button";
@@ -60,26 +66,31 @@ export default function CertificacionDetalle({
 
   const esMultiHoja = esCertificacionEscalera(cert);
 
+  const titulo = nombreDocumento(cert?.tipo || "Certificación", [cert?.numero || cert?.id, cert?.lugar, cert?.cliente]);
+
+  // Sin quien imprima o descargue por fuera (Vencimientos), se hace aqui,
+  // con la misma hoja para elegir las fichas tecnicas que en Certificaciones.
   const imprimir = () => {
     if (typeof onImprimir === "function") {
       onImprimir(cert);
       return;
     }
-    printCurrentPz(nombreDocumento(cert?.tipo || "Certificación", [cert?.numero || cert?.id, cert?.lugar, cert?.cliente]));
+    if (descargando) return;
+    setHojaFichas("imprimir");
   };
 
-  // Sin quien la descargue por fuera (Vencimientos), se descarga aqui, con
-  // la misma hoja para elegir las fichas tecnicas que en Certificaciones.
   const descargarPdf = () => {
     if (typeof onDescargarPdf === "function") {
       onDescargarPdf(cert);
       return;
     }
     if (descargando) return;
-    setHojaFichas(true);
+    setHojaFichas("descargar");
   };
 
-  const generarPdf = async (fichas = []) => {
+  // Con `ventana` (pestaña de impresion ya abierta) se imprime en vez de
+  // descargarse.
+  const generarPdf = async (fichas = [], { ventana = null } = {}) => {
     if (descargando) return;
     setDescargando(true);
     try {
@@ -90,23 +101,51 @@ export default function CertificacionDetalle({
         nodo = document.getElementById("pz");
       }
       if (!nodo) {
+        errorEnPestanaImpresion(ventana);
         alert("No se encontró el documento para generar el PDF.");
         return;
       }
-      const { faltantes } = await descargarDocumentoPdf(
-        nodo,
-        nombreDocumento(cert.tipo || "Certificación", [cert.numero || cert.id, cert.lugar, cert.cliente]),
-        { anexos: fichas.map((f) => ({ url: urlFicha(f), nombre: f.nombre })) }
-      );
+      const anexos = fichas.map((f) => ({ url: urlFicha(f), nombre: f.nombre }));
+      let faltantes = [];
+      if (ventana) {
+        const listo = await prepararDocumentoPdf(nodo, titulo, { anexos });
+        faltantes = listo.faltantes;
+        mostrarPdfParaImprimir(ventana, listo.blob);
+      } else {
+        ({ faltantes } = await descargarDocumentoPdf(nodo, titulo, { anexos }));
+      }
       if (faltantes.length) {
-        avisar(`El PDF se descargó sin ${faltantes.length === 1 ? "una ficha" : "algunas fichas"}\n\nNo se pudo anexar: ${faltantes.join(", ")}. Revisa la conexión e inténtalo otra vez.`);
+        avisar(`El documento salió sin ${faltantes.length === 1 ? "una ficha" : "algunas fichas"}\n\nNo se pudo anexar: ${faltantes.join(", ")}. Revisa la conexión e inténtalo otra vez.`);
       }
     } catch (e) {
-      console.error("Error al descargar PDF:", e);
-      alert("No se pudo generar el PDF. Puedes imprimirlo con el botón de Imprimir.");
+      console.error("Error al preparar el PDF:", e);
+      errorEnPestanaImpresion(ventana);
+      alert(ventana
+        ? "No se pudo preparar el documento con las fichas. Puedes imprimir la certificación sola eligiendo «Imprimir sin fichas»."
+        : "No se pudo generar el PDF. Puedes imprimirlo con el botón de Imprimir.");
     } finally {
       setDescargando(false);
     }
+  };
+
+  const alElegirFichas = (fichas) => {
+    const accion = hojaFichas;
+    setHojaFichas(false);
+    if (accion !== "imprimir") {
+      generarPdf(fichas);
+      return;
+    }
+    if (!fichas.length) {
+      printCurrentPz(titulo);
+      return;
+    }
+    // En el clic: abierta despues, el navegador la bloquearia.
+    const ventana = abrirPestanaImpresionPdf(titulo);
+    if (!ventana) {
+      alert("El navegador bloqueó la ventana emergente. Permite las ventanas emergentes para este sitio.");
+      return;
+    }
+    generarPdf(fichas, { ventana });
   };
 
   const escalaEfectiva = modo === "real" ? 1 : Number(escala.toFixed(4));
@@ -301,11 +340,12 @@ export default function CertificacionDetalle({
       </div>
       {hojaFichas && (
         <HojaFichasTecnicas
-          key={cert.id}
+          key={`${cert.id}-${hojaFichas}`}
           cert={cert}
+          accion={hojaFichas}
           abierta
           onCerrar={() => setHojaFichas(false)}
-          onDescargar={(fichas) => { setHojaFichas(false); generarPdf(fichas); }}
+          onDescargar={alElegirFichas}
         />
       )}
     </div>

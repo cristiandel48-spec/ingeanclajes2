@@ -455,15 +455,101 @@ export async function anexarPdfs(blob, anexos = []) {
   return { blob: new Blob([await final.save()], { type: "application/pdf" }), faltantes };
 }
 
+/** El PDF del documento en pantalla con sus anexos al final. */
+export async function prepararDocumentoPdf(nodo, nombre, { anexos = [] } = {}) {
+  const generado = await generarDocumentoPdf(nodo, nombreDeArchivo(nombre));
+  const { blob, faltantes } = await anexarPdfs(generado.blob, anexos);
+  return { blob, nombre: generado.nombre, faltantes };
+}
+
+/**
+ * Pestaña para imprimir un PDF ya armado (la certificacion con sus fichas).
+ *
+ * Se abre YA, en el clic, y el PDF llega despues: abierta tras generar el
+ * PDF -unos segundos despues del clic- el navegador la tomaba por una
+ * ventana emergente y la bloqueaba. Mientras tanto dice que se esta
+ * preparando.
+ */
+export function abrirPestanaImpresionPdf(titulo = "Documento") {
+  const w = window.open("", "_blank");
+  if (!w) return null;
+  escribirPestanaImpresion(w, titulo);
+  return w;
+}
+
+/** La pagina de espera de la pestaña de impresion (aparte para probarla). */
+export function escribirPestanaImpresion(w, titulo = "Documento") {
+  const t = escaparTexto(titulo);
+  w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${t}</title>
+    <style>
+      html,body{margin:0;height:100%;background:#525659;font-family:${FUENTE};}
+      #barra{position:fixed;inset:0 0 auto 0;height:48px;display:flex;align-items:center;gap:12px;padding:0 16px;background:#1d1d1f;color:#fff;font-size:14px;z-index:2}
+      #barra strong{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      #barra button{background:#fff;color:#1d1d1f;border:0;border-radius:980px;padding:8px 16px;font:600 13px ${FUENTE};cursor:pointer}
+      #barra button[disabled]{opacity:.5;cursor:default}
+      #espera{position:absolute;inset:48px 0 0 0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px}
+      iframe{position:absolute;inset:48px 0 0 0;width:100%;height:calc(100% - 48px);border:0;background:#525659}
+    </style></head><body>
+    <div id="barra"><strong>${t}</strong><button id="imprimir" disabled>Imprimir</button></div>
+    <div id="espera">Preparando el documento con sus fichas técnicas…</div>
+    </body></html>`);
+  w.document.close();
+}
+
+/**
+ * Pone el PDF en la pestaña abierta con abrirPestanaImpresionPdf y abre el
+ * cuadro de impresion. El PDF va en un marco: el visor del navegador lo
+ * muestra igual que si se abriera solo, y desde el marco si se puede pedir
+ * que se imprima.
+ */
+export function mostrarPdfParaImprimir(w, blob) {
+  if (!w || w.closed) return;
+  const doc = w.document;
+  const url = w.URL.createObjectURL(blob);
+  const marco = doc.createElement("iframe");
+  marco.title = "Documento";
+  const boton = doc.getElementById("imprimir");
+  const imprimir = () => {
+    try {
+      marco.contentWindow.focus();
+      marco.contentWindow.print();
+    } catch {
+      // Si el navegador no deja imprimir el marco, se muestra el PDF solo y
+      // se imprime desde su visor.
+      w.location.href = url;
+    }
+  };
+  marco.addEventListener("load", () => {
+    doc.getElementById("espera")?.remove();
+    if (boton) {
+      boton.disabled = false;
+      boton.onclick = imprimir;
+    }
+    // Un momento para que el visor termine de cargar el documento.
+    setTimeout(imprimir, 400);
+  }, { once: true });
+  marco.src = url;
+  doc.body.appendChild(marco);
+}
+
+/** Avisa en la pestaña de impresion que no se pudo armar el documento. */
+export function errorEnPestanaImpresion(w) {
+  if (!w || w.closed) return;
+  const espera = w.document.getElementById("espera");
+  if (espera) espera.textContent = "No se pudo preparar el documento. Cierra esta pestaña e inténtalo otra vez.";
+}
+
+function escaparTexto(texto) {
+  return String(texto || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+
 /**
  * Genera el PDF del documento en pantalla y lo descarga. Con `anexos`, les
  * pega al final esos PDF (ver anexarPdfs). Devuelve los anexos que no se
  * pudieron pegar, para avisar.
  */
 export async function descargarDocumentoPdf(nodo, nombre, { anexos = [] } = {}) {
-  const generado = await generarDocumentoPdf(nodo, nombreDeArchivo(nombre));
-  const archivo = generado.nombre;
-  const { blob, faltantes } = await anexarPdfs(generado.blob, anexos);
+  const { blob, nombre: archivo, faltantes } = await prepararDocumentoPdf(nodo, nombre, { anexos });
   const url = URL.createObjectURL(blob);
   const enlace = document.createElement("a");
   enlace.href = url;

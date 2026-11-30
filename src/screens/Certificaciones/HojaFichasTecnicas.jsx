@@ -44,7 +44,8 @@ function Fila({ ficha, marcada, onCambiar }) {
   );
 }
 
-export default function HojaFichasTecnicas({ cert, abierta, onCerrar, onDescargar }) {
+// `accion`: "descargar" o "imprimir"; solo cambia el boton de abajo.
+export default function HojaFichasTecnicas({ cert, abierta, onCerrar, onDescargar, accion = "descargar" }) {
   const fichas = useMemo(() => fichasParaCertificacion(cert, today()), [cert]);
   const [elegidas, setElegidas] = useState(() => new Set(fichas.filter((f) => f.marcada).map((f) => f.id)));
 
@@ -59,6 +60,7 @@ export default function HojaFichasTecnicas({ cert, abierta, onCerrar, onDescarga
   const delSistema = fichas.filter((f) => f.aplica);
   const otras = fichas.filter((f) => !f.aplica);
   const cuantas = elegidas.size;
+  const verbo = accion === "imprimir" ? "Imprimir" : "Descargar";
   const titulo = (texto) => (
     <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: ".04em", textTransform: "uppercase", color: "var(--text-secondary, #6e6e73)", margin: "14px 0 2px" }}>
       {texto}
@@ -76,10 +78,10 @@ export default function HojaFichasTecnicas({ cert, abierta, onCerrar, onDescarga
           <Button variante="texto" onClick={onCerrar}>Cancelar</Button>
           <Button
             variante="oscuro"
-            icono="descargar"
+            icono={accion === "imprimir" ? "imprimir" : "descargar"}
             onClick={() => onDescargar(fichas.filter((f) => elegidas.has(f.id)))}
           >
-            {cuantas ? `Descargar con ${cuantas} ficha${cuantas === 1 ? "" : "s"}` : "Descargar sin fichas"}
+            {cuantas ? `${verbo} con ${cuantas} ficha${cuantas === 1 ? "" : "s"}` : `${verbo} sin fichas`}
           </Button>
         </div>
       }

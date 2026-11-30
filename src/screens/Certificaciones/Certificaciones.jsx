@@ -15,7 +15,13 @@ import { clienteDeObra, claveRazonSocial } from "../../lib/quienRecibe";
 import { corregirOrtografiaLocal } from "../../lib/correctorTexto";
 import BotonCorregir from "../../components/ui/BotonCorregir";
 import { printCurrentPz } from "../../lib/print";
-import { descargarDocumentoPdf } from "../../lib/documentoPdf";
+import {
+  abrirPestanaImpresionPdf,
+  descargarDocumentoPdf,
+  errorEnPestanaImpresion,
+  mostrarPdfParaImprimir,
+  prepararDocumentoPdf,
+} from "../../lib/documentoPdf";
 import { nombreDocumento } from "../../lib/nombreArchivo";
 import { siguienteIdUnico } from "../../lib/identificadores";
 import { nuevoCodigoVerificacion } from "../../lib/verificacionCertificados";
@@ -540,15 +546,20 @@ export default function Certificaciones({ctx}){
   // El certificado se descarga solo, con su nombre, sin pasar por el cuadro
   // de impresion de Chrome. Igual que la cotizacion y el informe.
   const [descargandoPdf, setDescargandoPdf] = useState(false);
-  // Antes de descargar se eligen las fichas tecnicas que van al final.
+  // Antes de descargar o imprimir se eligen las fichas tecnicas que van al
+  // final: { cert, accion: "descargar" | "imprimir" }.
   const [hojaFichas, setHojaFichas] = useState(null);
 
   const descargarPdf = (c = sel) => {
     if (!c || descargandoPdf) return;
-    setHojaFichas(c);
+    setHojaFichas({ cert: c, accion: "descargar" });
   };
 
-  const generarPdf = async (c, fichas = []) => {
+  const tituloDe = (c) => nombreDocumento(c?.tipo || "Certificación", [c?.numero || c?.id, c?.lugar, c?.cliente]);
+
+  // Con `ventana` (la pestaña de impresion ya abierta) el PDF se manda a
+  // imprimir en vez de descargarse.
+  const generarPdf = async (c, fichas = [], { ventana = null } = {}) => {
     if (!c || descargandoPdf) return;
     setDescargandoPdf(true);
     try {
@@ -563,31 +574,56 @@ export default function Certificaciones({ctx}){
         nodo = document.getElementById("pz");
       }
       if (!nodo) {
+        errorEnPestanaImpresion(ventana);
         alert("No se encontró el documento para generar el PDF.");
         return;
       }
       // Con la obra dentro: en una carpeta con veinte certificaciones,
       // «CERT-002» a secas no dice de cual es.
-      const { faltantes } = await descargarDocumentoPdf(
-        nodo,
-        nombreDocumento(c.tipo || "Certificación", [c.numero || c.id, c.lugar, c.cliente]),
-        { anexos: fichas.map((f) => ({ url: urlFicha(f), nombre: f.nombre })) }
-      );
+      const anexos = fichas.map((f) => ({ url: urlFicha(f), nombre: f.nombre }));
+      let faltantes = [];
+      if (ventana) {
+        const listo = await prepararDocumentoPdf(nodo, tituloDe(c), { anexos });
+        faltantes = listo.faltantes;
+        mostrarPdfParaImprimir(ventana, listo.blob);
+      } else {
+        ({ faltantes } = await descargarDocumentoPdf(nodo, tituloDe(c), { anexos }));
+      }
       if (faltantes.length) {
-        avisar(`El PDF se descargó sin ${faltantes.length === 1 ? "una ficha" : "algunas fichas"}\n\nNo se pudo anexar: ${faltantes.join(", ")}. Revisa la conexión e inténtalo otra vez.`);
+        avisar(`El documento salió sin ${faltantes.length === 1 ? "una ficha" : "algunas fichas"}\n\nNo se pudo anexar: ${faltantes.join(", ")}. Revisa la conexión e inténtalo otra vez.`);
       }
     } catch (err) {
-      console.error("Error al descargar PDF del certificado:", err);
-      alert("No se pudo generar el PDF. Puedes imprimirlo con el botón de Imprimir.");
+      console.error("Error al preparar el PDF del certificado:", err);
+      errorEnPestanaImpresion(ventana);
+      alert(ventana
+        ? "No se pudo preparar el documento con las fichas. Puedes imprimir la certificación sola eligiendo «Imprimir sin fichas»."
+        : "No se pudo generar el PDF. Puedes imprimirlo con el botón de Imprimir.");
     } finally {
       setDescargandoPdf(false);
     }
   };
 
   const imprimir = (c) => {
-    setSel(c);
-    const titulo = nombreDocumento(c?.tipo || "Certificación", [c?.numero || c?.id, c?.lugar, c?.cliente]);
-    setTimeout(() => printCurrentPz(titulo), 250);
+    if (!c || descargandoPdf) return;
+    setHojaFichas({ cert: c, accion: "imprimir" });
+  };
+
+  // Sin fichas se imprime como siempre: la pagina tal cual, con su texto
+  // nitido. Con fichas se imprime el PDF ya unido (ver generarPdf).
+  const imprimirCon = (c, fichas) => {
+    if (!fichas.length) {
+      setSel(c);
+      setTimeout(() => printCurrentPz(tituloDe(c)), 250);
+      return;
+    }
+    // La pestaña se abre aqui, en el clic: abierta despues de armar el PDF,
+    // el navegador la bloquearia como ventana emergente.
+    const ventana = abrirPestanaImpresionPdf(tituloDe(c));
+    if (!ventana) {
+      alert("El navegador bloqueó la ventana emergente. Permite las ventanas emergentes para este sitio.");
+      return;
+    }
+    generarPdf(c, fichas, { ventana });
   };
 
   // En la barra superior: botones de acción fija para detalle (Volver, Editar, Descargar, Imprimir)
@@ -1147,14 +1183,16 @@ export default function Certificaciones({ctx}){
 
       {hojaFichas && (
         <HojaFichasTecnicas
-          key={hojaFichas.id}
-          cert={hojaFichas}
+          key={`${hojaFichas.cert.id}-${hojaFichas.accion}`}
+          cert={hojaFichas.cert}
+          accion={hojaFichas.accion}
           abierta
           onCerrar={() => setHojaFichas(null)}
           onDescargar={(fichas) => {
-            const cert = hojaFichas;
+            const { cert, accion } = hojaFichas;
             setHojaFichas(null);
-            generarPdf(cert, fichas);
+            if (accion === "imprimir") imprimirCon(cert, fichas);
+            else generarPdf(cert, fichas);
           }}
         />
       )}

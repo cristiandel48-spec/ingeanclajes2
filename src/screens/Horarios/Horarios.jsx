@@ -1,12 +1,9 @@
 import Av from "../../components/ui/Av";
 import NuevoEmpleadoRapido from "../../components/NuevoEmpleadoRapido";
-import SelectorEmpleados from "../../components/SelectorEmpleados";
 import PlanillaDia, { VistaPreviaImagenDia } from "./PlanillaDia";
 import HistorialPersonal from "./HistorialPersonal";
-import { CampoDesplegable } from "./ListaDesplegable";
-import { opcionesDeObra } from "./opcionesDeLista";
 import {
-  Button, Card, Callout, Icono, Input, Lista, ListRow, Sheet,
+  Button, Card, Callout, Icono, Lista, ListRow, Sheet,
 } from "../../components/ui";
 import { ESPACIO, TIPO } from "../../styles/designTokens";
 import { useMemo, useState } from "react";
@@ -17,9 +14,13 @@ import { puedeCrearPersonal } from "../../lib/permisos";
 import { normalizarMayusculas } from "../../lib/normalizarEntrada";
 import { resolverAutorGuardado } from "../../lib/autorAuditoria";
 import { useIsMobile } from "../../hooks/useMediaQuery";
-import { useSubirAlFormulario } from "../../hooks/useSubirAlFormulario";
 import { confirmar } from "../../lib/dialogos";
-import { obrasMasNuevasPrimero } from "../../lib/identificadores";
+
+// Los turnos se arman en la planilla «Actividades y clientes» (PlanillaDia):
+// se elige la obra, se agregan las personas y se escribe la actividad en la
+// misma hoja. Antes habia ademas un formulario «Nuevo horario» que hacia lo
+// mismo por otro camino; se quito porque ya no se usaba y eran dos formas de
+// hacer una sola cosa.
 
 // Aire debajo de cada bloque. El kit no lo trae: lo pone quien coloca la pieza.
 const SEPARA = { marginBottom: ESPACIO.lg };
@@ -34,36 +35,6 @@ const sumarDias = (iso, n) => {
   const d = desdeIso(iso);
   d.setDate(d.getDate() + n);
   return aIso(d);
-};
-
-// Los dias de un rango, sin domingos salvo que se pidan. Con «hasta» vacio o
-// anterior al inicio es un solo dia, que es el caso de siempre. El tope evita
-// crear cientos de turnos por un año mal escrito.
-const MAX_DIAS_RANGO = 31;
-const diasDelRango = (desde, hasta, conDomingos) => {
-  if (!desde) return [];
-  if (!hasta || hasta <= desde) return [desde];
-  const dias = [];
-  for (let iso = desde; iso <= hasta && dias.length < MAX_DIAS_RANGO; iso = sumarDias(iso, 1)) {
-    if (conDomingos || desdeIso(iso).getDay() !== 0) dias.push(iso);
-  }
-  return dias;
-};
-
-// Jornadas de siempre, para no teclear las horas cada vez.
-const JORNADAS = [
-  { etiqueta: "Jornada 7–5", inicio: "07:00", fin: "17:00" },
-  { etiqueta: "Mañana 7–12", inicio: "07:00", fin: "12:00" },
-  { etiqueta: "Tarde 1–5", inicio: "13:00", fin: "17:00" },
-];
-
-// Recuadro tenue para agrupar campos dentro de una tarjeta, del mismo tono que
-// usa el Dashboard para sus bloques de alertas.
-const PANEL = {
-  background: "var(--surface-subtle)",
-  border: "1px solid var(--separator)",
-  borderRadius: 12,
-  padding: "12px 14px",
 };
 
 // Cabecera de una tarjeta: titulo a la izquierda y, si hay, una accion a la
@@ -92,8 +63,6 @@ function CabeceraCard({ titulo, descripcion, accion }) {
 export default function Horarios({ctx}){
   const isMobile = useIsMobile();
   const {obras,setObras,empleados,horarios,setHorarios,irAPantalla,membresia}=ctx;
-  // Arranca con la obra mas nueva, que es la que casi siempre se busca.
-  const firstObraId = obrasMasNuevasPrimero(obras)[0]?.id || "";
   const fmtHora12Local=(hhmm)=>{
     if(!hhmm || !String(hhmm).includes(':')) return hhmm || "";
     const [hs,ms] = String(hhmm).trim().split(':');
@@ -123,43 +92,6 @@ export default function Horarios({ctx}){
     const manana = sumarDias(today(),1);
     return desdeIso(manana).getDay()===0 ? sumarDias(manana,1) : manana;
   });
-  const [showF,setShowF]=useState(false);
-  // Arranca sin nadie marcado. Antes venia preseleccionado el primero de la
-  // lista y era facil asignarle el turno a quien no era.
-  const FORM_VACIO={
-    empleadoIds:[],
-    obraId:firstObraId,
-    fecha:today(),
-    // Para poner a la cuadrilla toda la semana sin repetir el formulario por
-    // dia. Vacio = solo el dia de arriba.
-    fechaHasta:"",
-    incluirDomingos:false,
-    turno1Inicio:"07:00",
-    turno1Fin:"17:00",
-    tarea1:"",
-    turno2Inicio:"",
-    turno2Fin:"",
-    tarea2:"",
-    // Cuantas lineas, anclajes o puntos se instalan. Sale en la columna
-    // CANTIDADES de la planilla del dia.
-    cantidad:"",
-    // Donde se encuentra la cuadrilla. Vacio = «Salida desde la oficina»,
-    // que es lo de siempre; se cambia cuando llegan directo a la obra.
-    encuentro:"",
-  };
-  const [formEscrito,setForm]=useState(FORM_VACIO);
-  // Si a alguien lo dan de baja -o desaparece la obra- mientras el formulario
-  // esta abierto, sale de la seleccion en vez de guardarse un turno de un id
-  // que ya no existe.
-  //
-  // Se descarta al leer el formulario, no corrigiendo el estado despues: asi no
-  // queda un render intermedio con el id fantasma todavia dentro, que es justo
-  // el que podia alcanzar a guardar quien le diera al boton en ese momento.
-  const form={
-    ...formEscrito,
-    empleadoIds:formEscrito.empleadoIds.filter(id=>empleados.some(e=>e.id===id)),
-    obraId:obras.some(o=>o.id===formEscrito.obraId) ? formEscrito.obraId : firstObraId,
-  };
   // {texto, ok}. Un fallo al abrir WhatsApp salia en verde igual que un envio
   // correcto, asi que se leia como si hubiera salido bien.
   const [notif,setNotif]=useState(null);
@@ -171,14 +103,6 @@ export default function Horarios({ctx}){
   const [mensajeGrupo,setMensajeGrupo]=useState(null);
   const [copiado,setCopiado]=useState(false);
   const dia=horarios.filter(h=>h.fecha===fechaF);
-  const obraSel=obras.find(o=>o.id===form.obraId);
-  const idsDeLaObra = useMemo(() => {
-    if (!obraSel) return [];
-    const idsDirectos = Array.isArray(obraSel.empleados) ? obraSel.empleados : [];
-    const idsHorarios = (horarios || []).filter(h => h.obraId === obraSel.id).map(h => h.empleadoId).filter(Boolean);
-    return [...new Set([...idsDirectos, ...idsHorarios])];
-  }, [obraSel, horarios]);
-  const seleccionados=empleados.filter(e=>form.empleadoIds.includes(e.id));
 
   // La direccion escrita a mano en la planilla (migracion 087). La de la obra
   // viene de la cotizacion y muchas veces no es la del sitio; la corregida se
@@ -205,37 +129,6 @@ export default function Horarios({ctx}){
   const armarTurno=(inicio,fin)=>{
     if(!inicio || !fin) return "";
     return (inicio) + " - " + (fin);
-  };
-
-  // Los turnos que se arman con el formulario, tal cual, sin repartirlos aun
-  // entre las personas.
-  const buildTurnos=(baseForm)=>{
-    const configs = [
-      {turno:armarTurno(baseForm.turno1Inicio, baseForm.turno1Fin), tarea:baseForm.tarea1 || baseForm.tarea2},
-      {turno:armarTurno(baseForm.turno2Inicio, baseForm.turno2Fin), tarea:baseForm.tarea2 || baseForm.tarea1},
-    ];
-    return configs.filter(item=>item.turno && item.tarea);
-  };
-
-  // El mismo turno para cada persona marcada y cada dia del rango: es lo que
-  // evita repetir el formulario una vez por trabajador y una vez por dia.
-  const buildTurnosPayload=(baseForm)=>{
-    const turnos = buildTurnos(baseForm);
-    const fechas = diasDelRango(baseForm.fecha, baseForm.fechaHasta, baseForm.incluirDomingos);
-    return fechas.flatMap((fecha)=>
-      (baseForm.empleadoIds||[]).flatMap((empleadoId)=>
-        turnos.map((item)=>({
-          empleadoId,
-          obraId: baseForm.obraId,
-          fecha,
-          turno: item.turno,
-          tarea: item.tarea,
-          cantidad: String(baseForm.cantidad||"").trim(),
-          encuentro: String(baseForm.encuentro||"").trim(),
-          direccion: direccionVigente(baseForm.obraId, fecha),
-        }))
-      )
-    );
   };
 
   // El texto que le llega a una persona. Vive aparte porque lo usan dos cosas:
@@ -316,97 +209,6 @@ export default function Horarios({ctx}){
     setTimeout(()=>setNotif(null),8000);
   };
 
-  const guardar=()=>{
-    const payload = buildTurnosPayload(form);
-    if(!payload.length) return;
-
-    // Si a alguien del grupo ya se le habia asignado ese mismo turno en esa
-    // obra y ese dia, no se duplica: al traer «el equipo de la obra» es normal
-    // volver a marcar a quien ya estaba puesto.
-    const nuevos = payload.filter(p=>!horarios.some(h=>
-      h.empleadoId===p.empleadoId && h.obraId===p.obraId &&
-      h.fecha===p.fecha && h.turno===p.turno
-    ));
-    const repetidos = payload.length - nuevos.length;
-
-    if(!nuevos.length){
-      setNotif({ok:false,texto:"Esas personas ya tenían ese turno asignado ese día. No se creó nada nuevo."});
-      setTimeout(()=>setNotif(null),8000);
-      return;
-    }
-
-    const autorActual = resolverAutorGuardado(ctx?.membresia);
-    const ahoraIso = new Date().toISOString();
-
-    setHorarios(p=>[
-      ...p,
-      ...nuevos.map((item,idx)=>({
-        id:"H" + (Date.now()) + (idx),
-        ...item,
-        creadoPor: ctx?.membresia?.userId || null,
-        creadoPorNombre: autorActual || "Camila Sepúlveda",
-        creadoEn: ahoraIso,
-        modificadoPor: ctx?.membresia?.userId || null,
-        modificadoPorNombre: autorActual || "Camila Sepúlveda",
-        modificadoEn: ahoraIso,
-      }))
-    ]);
-
-    // Los empleados asignados a turnos en esta obra viajan automáticamente al módulo de obras
-    if(form.obraId && setObras){
-      const idsNuevos = [...new Set(payload.map(n=>n.empleadoId).filter(Boolean))];
-      const primeraFecha = [...new Set(payload.map(n=>n.fecha).filter(Boolean))].sort()[0] || null;
-      if(idsNuevos.length > 0){
-        setObras(prevObras => prevObras.map(o => {
-          if(o.id !== form.obraId) return o;
-          const actuales = Array.isArray(o.empleados) ? o.empleados : [];
-          const combinados = [...new Set([...actuales, ...idsNuevos])];
-          const fechaInicio = o.fechaInicio || primeraFecha;
-          return { ...o, empleados: combinados, ...(fechaInicio ? { fechaInicio } : {}) };
-        }));
-      }
-    }
-
-    // Una sola persona: se abre su WhatsApp de una, como siempre. Un grupo:
-    // quedan en la lista de avisos y se mandan de a uno.
-    const ids=[...new Set(nuevos.map(n=>n.empleadoId))];
-    if(ids.length===1){
-      enviarWA(ids[0],form.obraId,form.fecha,nuevos.filter(n=>n.empleadoId===ids[0]));
-    }else{
-      setPorAvisar(ids.map((eid)=>({
-        empleadoId:eid,
-        obraId:form.obraId,
-        fecha:form.fecha,
-        turnos:nuevos.filter(n=>n.empleadoId===eid),
-        enviado:false,
-      })));
-      setNotif({
-        ok:true,
-        texto:`${nuevos.length} turno(s) guardados para ${ids.length} personas.` +
-          (repetidos?` Se omitieron ${repetidos} que ya estaban.`:"") +
-          " Avísales abajo, uno por uno o copiando el horario del día para el grupo.",
-      });
-      setTimeout(()=>setNotif(null),12000);
-    }
-
-    setShowF(false);
-    // La lista de abajo pasa al dia de lo que se acaba de guardar. Antes se
-    // quedaba en el que estaba y, al asignar para mañana, parecia que no se
-    // habia guardado nada.
-    setFechaF(form.fecha);
-    setForm({...FORM_VACIO, obraId:form.obraId, fecha:form.fecha});
-  };
-
-  // Abre el formulario en el dia que se esta mirando -lo normal es armar el
-  // dia que se tiene en pantalla- y lleva la vista hasta el.
-  const [formRef, subirAlFormulario] = useSubirAlFormulario();
-  const abrirFormulario=()=>{
-    if(showF){ setShowF(false); return; }
-    setForm((prev)=>({...prev, fecha:fechaF, fechaHasta:""}));
-    setShowF(true);
-    subirAlFormulario();
-  };
-
   // Copiar el dia anterior: la cuadrilla casi siempre repite. Se busca el
   // ultimo dia con turnos en las dos semanas anteriores al que se esta viendo.
   const diaAnteriorConTurnos = useMemo(()=>{
@@ -463,29 +265,6 @@ export default function Horarios({ctx}){
     setNotif({ok:true,texto:`Se copiaron ${nuevos.length} turno(s) del ${fmtD(diaAnteriorConTurnos)}. Avísales abajo.`});
     setTimeout(()=>setNotif(null),10000);
   };
-
-  const turnosBase = buildTurnos(form);
-  const previewTurnos = buildTurnosPayload(form);
-  const fechasForm = diasDelRango(form.fecha, form.fechaHasta, form.incluirDomingos);
-
-  // Quien ya tiene turno ese dia en OTRA obra. No se bloquea -a veces se
-  // reparte el dia entre dos obras-, pero se avisa antes de guardar.
-  const choques = seleccionados.flatMap((e)=>
-    horarios
-      .filter((h)=>h.empleadoId===e.id && fechasForm.includes(h.fecha) && h.obraId!==form.obraId)
-      .map((h)=>({nombre:e.nombre, fecha:h.fecha, turno:h.turno, obra:obras.find((o)=>o.id===h.obraId)}))
-  );
-
-  // Tareas que ya se usaron en esta obra, las mas recientes primero: casi
-  // siempre se repite la de ayer.
-  const tareasSugeridas = [...new Set(
-    horarios
-      .filter((h)=>h.obraId===form.obraId && String(h.tarea||"").trim())
-      .sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)))
-      .map((h)=>h.tarea)
-  )].slice(0,12);
-  // Con turnos recien guardados sin avisar, lo que toca hacer es avisarles.
-  const avisarEsLoSiguiente = porAvisar.length > 0;
 
   // Los turnos tambien se comparten en un grupo de WhatsApp, y a un grupo no
   // se puede escribir desde el sistema: ni el enlace wa.me ni la API oficial
@@ -619,8 +398,8 @@ export default function Horarios({ctx}){
   // La hoja «Actividades y clientes» se llena ahi mismo, como en Excel. Por
   // debajo son los turnos de siempre: una fila es el grupo de turnos de una
   // obra en el dia que se mira. No abre WhatsApp ni llena la lista de avisos:
-  // lo que sale de la hoja es la imagen para el grupo; el aviso persona por
-  // persona sigue en «Reenviar» y en el formulario.
+  // lo que sale de la hoja es la imagen para el grupo. El aviso persona por
+  // persona solo queda al copiar el dia anterior (ver copiarDiaAnterior).
   const firmaDeAutor=()=>{
     const autor = resolverAutorGuardado(ctx?.membresia) || "Camila Sepúlveda";
     return {por: ctx?.membresia?.userId || null, nombre: autor, en: new Date().toISOString()};
@@ -644,7 +423,7 @@ export default function Horarios({ctx}){
         modificadoPor:f.por, modificadoPorNombre:f.nombre, modificadoEn:f.en,
       })),
     ]);
-    // Igual que con el formulario: quien entra a un turno queda en el equipo
+    // Quien entra a un turno queda en el equipo
     // de la obra y, si la obra aun no tiene fecha de inicio, toma esta fecha.
     if(setObras){
       setObras((prev)=>prev.map((o)=>{
@@ -796,13 +575,12 @@ export default function Horarios({ctx}){
         <NuevoEmpleadoRapido
           ctx={ctx}
           onCerrar={()=>setNuevoEmp(false)}
-          onCreado={(id,info)=>{
+          onCreado={(_id,info)=>{
             setNuevoEmp(false);
-            setForm((prev)=>({...prev,empleadoIds:[...new Set([...prev.empleadoIds,id])]}));
-            window.alert(
+            setNotif({ok:true, texto:
               (info?.reactivado ? `${info.nombre} se reactivó.` : `${info?.nombre} quedó registrado.`) +
-              "\n\nYa está seleccionado para asignarle el turno. En Personal se le completan salario y contrato."
-            );
+              " Ya aparece en «Agregar trabajador» de la planilla. En Personal se le completan salario y contrato."});
+            setTimeout(()=>setNotif(null),10000);
           }}
         />
       )}
@@ -865,14 +643,6 @@ export default function Horarios({ctx}){
                 <Icono nombre="documento" size={14} />
                 <span>Informes</span>
               </button>
-              <button
-                type="button"
-                className={`ui-hor-btn ${showF || avisarEsLoSiguiente ? "ui-hor-btn--secondary" : "ui-hor-btn--primary"}`}
-                onClick={abrirFormulario}
-              >
-                <Icono nombre={showF ? "cerrar" : "mas"} size={14} />
-                <span>{showF ? "Cerrar" : "Asignar turnos"}</span>
-              </button>
             </>
           }
           dia={dia}
@@ -893,200 +663,6 @@ export default function Horarios({ctx}){
           empleados={empleados}
           onCerrar={() => setVerHistorial(false)}
         />
-      )}
-      {showF&&(
-        <Card ajustado style={{...SEPARA,scrollMarginTop:16}} ref={formRef}>
-          <CabeceraCard
-            titulo="Nuevo horario"
-            descripcion="Al guardar se le avisa por WhatsApp a cada persona marcada."
-          />
-          {/* La obra va primero: de ella sale el atajo para marcar al equipo
-              completo, que es lo que evita repetir el formulario por persona. */}
-          <div style={{display:"grid",gridTemplateColumns:isMobile ? "1fr" : "2fr 1fr 1fr 1fr",gap:ESPACIO.md,marginBottom:ESPACIO.sm}}>
-            <CampoDesplegable
-              label="Obra"
-              buscar="Buscar obra"
-              valor={form.obraId}
-              onChange={(obraId)=>setForm({...form,obraId})}
-              opciones={opcionesDeObra(obrasMasNuevasPrimero(obras))}
-            />
-            <Input
-              label="Fecha"
-              type="date"
-              value={form.fecha}
-              onChange={e=>setForm({...form,fecha:e.target.value})}
-            />
-            <Input
-              label="Hasta (opcional)"
-              type="date"
-              value={form.fechaHasta}
-              min={form.fecha}
-              onChange={e=>setForm({...form,fechaHasta:e.target.value})}
-              ayuda={fechasForm.length>1
-                ? `${fechasForm.length} días${form.incluirDomingos?"":", sin domingos"}`
-                : "Para varios días seguidos"}
-            />
-            <Input
-              label="Cantidad (opcional)"
-              value={form.cantidad}
-              onChange={e=>setForm({...form,cantidad:e.target.value})}
-              placeholder="Ej: 10"
-              maxLength={40}
-              ayuda="Sale en la planilla del día"
-            />
-            <Input
-              label="Punto de encuentro (opcional)"
-              value={form.encuentro}
-              onChange={e=>setForm({...form,encuentro:e.target.value})}
-              list="horarios-puntos-encuentro"
-              placeholder="Salida desde la oficina"
-              maxLength={60}
-              ayuda="Vacío = Salida desde la oficina. Cámbialo si llegan directo a la obra."
-            />
-            <datalist id="horarios-puntos-encuentro">
-              <option value="Salida desde la oficina"/>
-              <option value="Llegada a la obra"/>
-            </datalist>
-          </div>
-          {fechasForm.length>1 && (
-            <label style={{display:"inline-flex",alignItems:"center",gap:8,...TIPO.footnote,fontWeight:400,color:"var(--text-secondary)",marginBottom:ESPACIO.md,cursor:"pointer"}}>
-              <input type="checkbox" checked={form.incluirDomingos} onChange={e=>setForm({...form,incluirDomingos:e.target.checked})}/>
-              Incluir domingos
-            </label>
-          )}
-          <div style={{marginBottom:ESPACIO.lg}}/>
-
-          <div style={{marginBottom:ESPACIO.lg}}>
-            <div className="ui-label">¿A quiénes?</div>
-            <SelectorEmpleados
-              empleados={empleados}
-              seleccionados={form.empleadoIds}
-              onCambiar={(ids)=>setForm(prev=>({...prev,empleadoIds:ids}))}
-              idsDeLaObra={idsDeLaObra}
-              nombreObra={obraSel?.proyecto||""}
-            />
-            <div className="ui-help">
-              Todos los marcados reciben el mismo turno, la misma obra y la misma tarea.
-              Si alguno necesita algo distinto, asígnaselo aparte.
-            </div>
-          </div>
-
-          <div style={{display:"grid",gridTemplateColumns:isMobile ? "1fr" : "1fr 1fr",gap:ESPACIO.md,marginBottom:ESPACIO.lg}}>
-            <div style={PANEL}>
-              <div style={{...TIPO.eyebrow,color:"var(--text-tertiary)",marginBottom:ESPACIO.sm}}>Turno 1</div>
-              <div style={{display:"flex",gap:4,flexWrap:"wrap",marginBottom:ESPACIO.sm,marginLeft:-6}}>
-                {JORNADAS.map((j)=>(
-                  <Button key={j.etiqueta} variante="texto" tam="sm"
-                    aria-pressed={form.turno1Inicio===j.inicio && form.turno1Fin===j.fin}
-                    onClick={()=>setForm({...form,turno1Inicio:j.inicio,turno1Fin:j.fin})}>
-                    {j.etiqueta}
-                  </Button>
-                ))}
-              </div>
-              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:ESPACIO.md,marginBottom:ESPACIO.sm}}>
-                <Input label="Desde" type="time" value={form.turno1Inicio} onChange={e=>setForm({...form,turno1Inicio:e.target.value})}/>
-                <Input label="Hasta" type="time" value={form.turno1Fin} onChange={e=>setForm({...form,turno1Fin:e.target.value})}/>
-              </div>
-              <Input
-                label="Tarea del turno 1"
-                value={form.tarea1}
-                onChange={e=>setForm({...form,tarea1:e.target.value})}
-                list="horarios-tareas-sugeridas"
-                placeholder={tareasSugeridas[0] ? `Ej: ${tareasSugeridas[0]}` : "Ej: Instalación anclajes"}
-                ayuda={`Le llega como «${fmtTurno12Local(armarTurno(form.turno1Inicio, form.turno1Fin))}»`}
-              />
-            </div>
-            <div style={PANEL}>
-              <div style={{...TIPO.eyebrow,color:"var(--text-tertiary)",marginBottom:ESPACIO.sm}}>Turno 2 · opcional</div>
-              <div style={{display:"flex",gap:4,flexWrap:"wrap",marginBottom:ESPACIO.sm,marginLeft:-6}}>
-                {JORNADAS.slice(1).map((j)=>(
-                  <Button key={j.etiqueta} variante="texto" tam="sm"
-                    aria-pressed={form.turno2Inicio===j.inicio && form.turno2Fin===j.fin}
-                    onClick={()=>setForm({...form,turno2Inicio:j.inicio,turno2Fin:j.fin})}>
-                    {j.etiqueta}
-                  </Button>
-                ))}
-                {(form.turno2Inicio || form.turno2Fin) && (
-                  <Button variante="texto" tam="sm" onClick={()=>setForm({...form,turno2Inicio:"",turno2Fin:"",tarea2:""})}>
-                    Quitar
-                  </Button>
-                )}
-              </div>
-              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:ESPACIO.md,marginBottom:ESPACIO.sm}}>
-                <Input label="Desde" type="time" value={form.turno2Inicio} onChange={e=>setForm({...form,turno2Inicio:e.target.value})}/>
-                <Input label="Hasta" type="time" value={form.turno2Fin} onChange={e=>setForm({...form,turno2Fin:e.target.value})}/>
-              </div>
-              <Input
-                label="Tarea del turno 2"
-                value={form.tarea2}
-                onChange={e=>setForm({...form,tarea2:e.target.value})}
-                list="horarios-tareas-sugeridas"
-                placeholder="Ej: Entrega, cierre, inspección"
-                ayuda={form.turno2Inicio && form.turno2Fin
-                  ? `Le llega como «${fmtTurno12Local(armarTurno(form.turno2Inicio, form.turno2Fin))}»`
-                  : "Déjalo vacío si no hay segundo turno"}
-              />
-            </div>
-          </div>
-
-          {/* Las tareas que ya se usaron en esta obra salen al escribir. */}
-          <datalist id="horarios-tareas-sugeridas">
-            {tareasSugeridas.map((t)=><option key={t} value={t}/>)}
-          </datalist>
-
-          {choques.length>0&&(
-            <Callout tono="aviso" titulo="Ya tienen turno en otra obra ese día" style={{marginBottom:ESPACIO.lg}}>
-              {choques.slice(0,6).map((c,i)=>(
-                <div key={i}>
-                  <strong>{c.nombre}</strong> · {fmtD(c.fecha)} · {fmtTurno12Local(c.turno) || "sin hora"} en {c.obra?.proyecto || c.obra?.cliente || "otra obra"}
-                </div>
-              ))}
-              {choques.length>6 && <div>y {choques.length-6} más.</div>}
-              <div style={{marginTop:ESPACIO.xs}}>Puedes guardar igual si el día se reparte entre las dos obras.</div>
-            </Callout>
-          )}
-
-          {turnosBase.length>0&&seleccionados.length>0&&obraSel&&(
-            <div style={{...PANEL,marginBottom:ESPACIO.lg}}>
-              <div style={{...TIPO.caption,fontWeight:400,color:"var(--text-tertiary)",marginBottom:ESPACIO.sm}}>
-                Vista previa · le llega igual a {seleccionados.length===1?"la persona":`las ${seleccionados.length} personas`}, con su nombre
-              </div>
-              <div style={{
-                ...TIPO.callout,color:"var(--text-primary)",lineHeight:1.7,
-                background:"var(--surface)",border:"1px solid var(--separator)",
-                borderRadius:10,padding:"12px 14px",
-              }}>
-                <div>Hola <strong>{seleccionados[0].nombre}</strong>, has sido asignado a la obra <strong>{obraSel.proyecto}</strong> del cliente <strong>{obraSel.cliente}</strong>.</div>
-                <div>Lugar: <strong>{direccionVigente(obraSel.id, form.fecha) || `${obraSel.direccion||obraSel.ciudad}, ${obraSel.ciudad}`}</strong></div>
-                <div>
-                  {fechasForm.length>1
-                    ? <>Días: <strong>{fmtD(fechasForm[0])} al {fmtD(fechasForm[fechasForm.length-1])}</strong> ({fechasForm.length} días{form.incluirDomingos?"":", sin domingos"})</>
-                    : <>Fecha: <strong>{fmtD(form.fecha) || form.fecha}</strong></>}
-                </div>
-                <div style={{marginTop:ESPACIO.sm,fontWeight:600}}>Turnos asignados:</div>
-                <ul style={{margin:"6px 0 0 18px",padding:0}}>
-                  {turnosBase.map((item,idx)=><li key={idx}><strong>{fmtTurno12Local(item.turno)}</strong> · {item.tarea}</li>)}
-                </ul>
-                <div style={{marginTop:ESPACIO.sm}}>Por favor confirma tu asistencia. <strong>INGEANCLAJES S.A.S</strong></div>
-              </div>
-              <div style={{...TIPO.caption,fontWeight:400,color:"var(--text-tertiary)",marginTop:ESPACIO.sm}}>
-                Se van a crear <strong>{previewTurnos.length} turno{previewTurnos.length!==1?"s":""}</strong>
-                {seleccionados.length>1 && <> · {seleccionados.map(e=>e.nombre.split(" ")[0]).join(", ")}</>}
-              </div>
-            </div>
-          )}
-          <div style={{display:"flex",gap:ESPACIO.sm,alignItems:"center",flexWrap:"wrap"}}>
-            <Button variante="primary" onClick={guardar} disabled={!previewTurnos.length}>
-              {seleccionados.length>1?`Guardar turnos de ${seleccionados.length} personas`:"Guardar y enviar WhatsApp"}
-            </Button>
-            <Button variante="secondary" onClick={()=>setShowF(false)}>Cancelar</Button>
-            {!previewTurnos.length && (
-              <span style={{...TIPO.caption,fontWeight:400,color:"var(--text-tertiary)"}}>
-                {!seleccionados.length?"Marca al menos a una persona":"Falta la tarea del turno"}
-              </span>
-            )}
-          </div>
-        </Card>
       )}
       {mensajeGrupo!==null&&(
         <Sheet

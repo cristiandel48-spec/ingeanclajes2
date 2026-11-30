@@ -90,6 +90,8 @@ function OpcionesDeObra({ obras }) {
 // el rojo (--accent del tema claro en designTokens) queda de acento.
 const GRAFITO = "#1d1d1f";
 const ROJO_CORPORATIVO = "#E0342A";
+// El mismo rojo, mas oscuro: para texto sobre fondo claro y para el hover.
+const ROJO_OSCURO = "#C42B22";
 // Tipografia Apple: San Francisco donde existe (iPhone, iPad, Mac). En
 // Windows y Android no esta instalada y no se puede distribuir, asi que cae
 // en Inter, que es la mas cercana y ya viene con la aplicacion.
@@ -99,22 +101,24 @@ const ESTILOS_PLANILLA = `
   .hor-shell {
     background: #ffffff;
     color: #1d1d1f;
-    border: 1px solid #d5dcef;
+    border: 1px solid #e5e5ea;
     border-radius: 18px;
     overflow: hidden;
     font-family: ${FUENTE};
     -webkit-font-smoothing: antialiased;
-    box-shadow: 0 1px 2px rgba(16, 24, 64, 0.04), 0 8px 24px rgba(16, 24, 64, 0.05);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.05);
   }
 
-  /* ── Cabecera azul suave de la planilla con acabado Apple ── */
+  /* ── Cabecera grafito con filete rojo: los dos colores del logotipo ──
+     Todo lo que vive dentro (botones, flechas, atajos) va pensado para
+     fondo oscuro: blanco translucido en reposo, blanco pleno al elegirlo. */
   .hor-head {
     display: flex;
     flex-direction: column;
     gap: 12px;
     padding: 16px 20px;
-    background: #dfe6ff;
-    border-bottom: 1px solid #c5d0f0;
+    background: ${GRAFITO};
+    border-bottom: 3px solid ${ROJO_CORPORATIVO};
   }
   .hor-head__top {
     display: flex;
@@ -154,37 +158,38 @@ const ESTILOS_PLANILLA = `
   }
   .ui-hor-btn:active:not(:disabled) { transform: scale(0.975); }
   .ui-hor-btn--ghost {
-    background: rgba(255, 255, 255, 0.72);
-    border: 1px solid #c5d0f0;
-    color: #2a3b8f;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #ffffff;
   }
   .ui-hor-btn--ghost:hover:not(:disabled) {
-    background: #ffffff;
-    border-color: #a8b9ee;
+    background: rgba(255, 255, 255, 0.2);
+    border-color: rgba(255, 255, 255, 0.34);
   }
   .ui-hor-btn--primary {
-    background: #2a3b8f;
-    border: 1px solid #2a3b8f;
+    background: ${ROJO_CORPORATIVO};
+    border: 1px solid ${ROJO_CORPORATIVO};
     color: #ffffff;
-    box-shadow: 0 1px 2px rgba(24, 36, 96, 0.16);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
   }
   .ui-hor-btn--primary:hover:not(:disabled) {
-    background: #213078;
-    border-color: #213078;
+    background: ${ROJO_OSCURO};
+    border-color: ${ROJO_OSCURO};
   }
   .ui-hor-btn--secondary {
     background: #ffffff;
-    border: 1px solid #c5d0f0;
+    border: 1px solid #ffffff;
     color: #1d1d1f;
   }
   .ui-hor-btn--secondary:hover:not(:disabled) {
-    background: #eef2ff;
+    background: #ececf0;
+    border-color: #ececf0;
   }
   .hor-head__punto {
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: #2a3b8f;
+    background: ${ROJO_CORPORATIVO};
     flex: none;
   }
   .hor-head__titulo {
@@ -193,25 +198,25 @@ const ESTILOS_PLANILLA = `
     line-height: 22px;
     font-weight: 700;
     letter-spacing: -0.015em;
-    color: #1d1d1f;
+    color: #ffffff;
   }
   .hor-head__cuenta {
     display: inline-flex;
     align-items: center;
     padding: 3px 10px;
     border-radius: 980px;
-    background: rgba(255, 255, 255, 0.72);
-    color: #2a3b8f;
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
     font-size: 12px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
   .hor-head .ui-seg {
-    background: rgba(255, 255, 255, 0.55);
+    background: rgba(255, 255, 255, 0.12);
   }
   .hor-head .ui-seg__op {
-    color: #46506b;
+    color: rgba(255, 255, 255, 0.76);
   }
   .hor-head .ui-seg__op[aria-selected="true"] {
     background: #ffffff;
@@ -231,8 +236,8 @@ const ESTILOS_PLANILLA = `
     align-items: center;
     gap: 4px;
     padding: 3px;
-    background: rgba(255, 255, 255, 0.86);
-    border: 1px solid #c5d0f0;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.18);
     border-radius: 980px;
     max-width: 100%;
   }
@@ -252,14 +257,14 @@ const ESTILOS_PLANILLA = `
     border: none;
     border-radius: 50%;
     background: transparent;
-    color: #4a5578;
+    color: rgba(255, 255, 255, 0.78);
     cursor: pointer;
     flex: none;
     transition: background var(--transicion-rapida), color var(--transicion-rapida);
   }
   .ui-hor-flecha:hover {
-    background: #eef2ff;
-    color: #1d1d1f;
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
   }
   .ui-hor-chip {
     display: inline-flex;
@@ -271,7 +276,7 @@ const ESTILOS_PLANILLA = `
     border: 1px solid transparent;
     border-radius: 980px;
     background: transparent;
-    color: #46506b;
+    color: rgba(255, 255, 255, 0.78);
     font-family: inherit;
     font-size: 12.5px;
     font-weight: 600;
@@ -279,12 +284,13 @@ const ESTILOS_PLANILLA = `
     transition: background var(--transicion-rapida), color var(--transicion-rapida), box-shadow var(--transicion-rapida);
   }
   .ui-hor-chip:hover {
-    color: #1d1d1f;
+    color: #ffffff;
   }
-  .ui-hor-chip--activo {
+  .ui-hor-chip--activo,
+  .ui-hor-chip--activo:hover {
     background: #ffffff;
-    color: #2a3b8f;
-    box-shadow: 0 1px 2px rgba(16, 24, 64, 0.08);
+    color: #1d1d1f;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
   }
   .hor-nav__seg {
     display: inline-flex;
@@ -292,8 +298,8 @@ const ESTILOS_PLANILLA = `
     gap: 2px;
     padding: 3px;
     border-radius: 980px;
-    background: rgba(255, 255, 255, 0.55);
-    border: 1px solid #c5d0f0;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.18);
   }
 
   /* ── Botones nativos de Hora y Fecha (tactiles en iOS/Android y clic en PC) ── */
@@ -323,52 +329,54 @@ const ESTILOS_PLANILLA = `
   .ui-hor-picker--fecha-head {
     border: 1px solid transparent;
     background: transparent;
-    color: #1d1d1f;
+    color: #ffffff;
     font-size: 13.5px;
     font-weight: 600;
     padding: 4px 10px;
   }
-  .ui-hor-picker--fecha-head svg { color: #2a3b8f; }
+  .ui-hor-picker--fecha-head svg { color: #ffffff; }
   .ui-hor-picker--fecha-head:hover {
-    background: #eef2ff;
+    background: rgba(255, 255, 255, 0.14);
   }
+  /* La hora es el dato que la cuadrilla busca primero: es lo unico de la
+     tabla que lleva el rojo. Lo demas va en grises para no competirle. */
   .ui-hor-picker--hora {
-    background: #eef2ff;
-    color: #2a3b8f;
-    border: 1px solid #c5d0f5;
+    background: #fdeceb;
+    color: ${ROJO_OSCURO};
+    border: 1px solid #f7cfcb;
   }
   .ui-hor-picker--hora:hover {
-    background: #dfe6ff;
-    border-color: #a8b9ee;
+    background: #fbdcd9;
+    border-color: #f0b3ad;
   }
   .ui-hor-picker--hora-vacia {
-    background: #f5f7ff;
-    color: #3a4668;
-    border: 1px solid #cdd7f5;
+    background: #f5f5f7;
+    color: #515154;
+    border: 1px solid #e0e0e5;
   }
   .ui-hor-picker--hora-vacia:hover {
-    background: #e9eeff;
-    color: #2a3b8f;
+    background: #ececf0;
+    color: #1d1d1f;
   }
   .ui-hor-picker--fecha {
     background: #ffffff;
-    color: #2a3b8f;
-    border: 1px solid #cdd7f5;
+    color: #1d1d1f;
+    border: 1px solid #e0e0e5;
   }
   .ui-hor-picker--fecha:hover {
-    background: #eef2ff;
-    border-color: #a8b9ee;
+    background: #f5f5f7;
+    border-color: #c7c7cc;
   }
   .ui-hor-picker--select {
-    background: #f4f6ff;
-    color: #2a3b8f;
-    border: 1px solid #cdd7f5;
+    background: #f5f5f7;
+    color: #1d1d1f;
+    border: 1px solid #e0e0e5;
     min-height: 34px;
     padding: 5px 12px;
   }
   .ui-hor-picker--select:hover {
-    background: #e8eeff;
-    border-color: #a8b9ee;
+    background: #ececf0;
+    border-color: #c7c7cc;
   }
   .ui-hor-picker--bloque {
     width: 100%;
@@ -378,7 +386,7 @@ const ESTILOS_PLANILLA = `
     padding: 8px 14px;
   }
   .ui-hor-picker:focus-within {
-    outline: 2px solid #2a3b8f;
+    outline: 2px solid #1d1d1f;
     outline-offset: 2px;
   }
   .hor-native-overlay {
@@ -397,7 +405,7 @@ const ESTILOS_PLANILLA = `
     z-index: 2;
   }
 
-  /* ── Tabla limpia estilo Apple con azul suave tipo planilla ── */
+  /* ── Tabla limpia estilo Apple, en blanco y grises neutros ── */
   .hor-marco-tabla {
     width: 100%;
     overflow-x: auto;
@@ -412,16 +420,16 @@ const ESTILOS_PLANILLA = `
     font-family: ${FUENTE};
   }
   .hor-tabla th {
-    background: #eef2ff;
-    color: #2c3550;
+    background: #f5f5f7;
+    color: #6e6e73;
     font-weight: 600;
     font-size: 11.5px;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     text-align: left;
     padding: 11px 14px;
-    border-bottom: 1px solid #d5dcef;
-    border-right: 1px solid #d5dcef;
+    border-bottom: 1px solid #e5e5ea;
+    border-right: 1px solid #e5e5ea;
     white-space: nowrap;
   }
   .hor-tabla th:last-child { border-right: none; }
@@ -437,17 +445,17 @@ const ESTILOS_PLANILLA = `
     line-height: 1.5;
     vertical-align: middle;
     padding: 16px 14px;
-    border-bottom: 1px solid #e3e7f2;
-    border-right: 1px solid #e3e7f2;
+    border-bottom: 1px solid #e5e5ea;
+    border-right: 1px solid #e5e5ea;
     overflow-wrap: break-word;
     word-break: normal;
     transition: background var(--transicion-rapida);
   }
   .hor-tabla td:last-child { border-right: none; }
   .hor-tabla tbody tr:last-child td { border-bottom: none; }
-  .hor-tabla tbody tr.hor-fila-datos:nth-child(even) td { background: #fafbff; }
-  .hor-tabla tbody tr.hor-fila-datos:hover td { background: #f3f6ff; }
-  .hor-tabla tbody tr.hor-fila-nueva td { background: #fbfcff; }
+  .hor-tabla tbody tr.hor-fila-datos:nth-child(even) td { background: #fafafa; }
+  .hor-tabla tbody tr.hor-fila-datos:hover td { background: #f5f5f7; }
+  .hor-tabla tbody tr.hor-fila-nueva td { background: #fcfcfd; }
 
   .hor-cliente {
     display: block;
@@ -460,11 +468,11 @@ const ESTILOS_PLANILLA = `
     display: block;
     margin-top: 2px;
     font-size: 12px;
-    color: #667085;
+    color: #86868b;
   }
   .hor-direccion {
     font-size: 13px;
-    color: #475467;
+    color: #515154;
   }
   /* Codigo de la obra bajo el cliente: dice a cual obra viajan los
      trabajadores cuando el cliente tiene varias. Solo en pantalla. */
@@ -473,8 +481,8 @@ const ESTILOS_PLANILLA = `
     margin-top: 5px;
     padding: 1px 7px;
     border-radius: 6px;
-    background: #eef2ff;
-    color: #2a3b8f;
+    background: #f5f5f7;
+    color: #515154;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 11px;
     font-weight: 600;
@@ -486,7 +494,7 @@ const ESTILOS_PLANILLA = `
     padding: 2px 0;
     border: none;
     background: transparent;
-    color: #2a3b8f;
+    color: ${ROJO_OSCURO};
     font: inherit;
     font-size: 12px;
     font-weight: 600;
@@ -502,13 +510,13 @@ const ESTILOS_PLANILLA = `
     letter-spacing: -0.02em;
     color: #1d1d1f;
   }
-  .hor-vacio { color: #b8c0d4; }
+  .hor-vacio { color: #c7c7cc; }
   .hor-sin-datos {
     padding: 22px 16px !important;
     text-align: center !important;
-    color: #667085 !important;
+    color: #86868b !important;
     font-size: 13px !important;
-    background: #fafbff !important;
+    background: #fafafa !important;
   }
 
   /* ── Edicion inline limpia ── */
@@ -524,12 +532,12 @@ const ESTILOS_PLANILLA = `
     transition: background var(--transicion-rapida), border-color var(--transicion-rapida);
   }
   .hor-celda:hover, .hor-celda:focus-visible {
-    background: #f1f4ff;
-    border-color: #c5d0f5;
+    background: #f5f5f7;
+    border-color: #d2d2d7;
   }
   .hor-celda--linea { display: inline-flex; align-items: center; gap: 5px; margin: 0; }
   .hor-celda__ph {
-    color: #98a2b3;
+    color: #a1a1a6;
     font-size: 13px;
     font-weight: 400;
   }
@@ -541,13 +549,13 @@ const ESTILOS_PLANILLA = `
     font-size: 14px;
     color: #1d1d1f;
     background: #ffffff;
-    border: 1.5px solid #2a3b8f;
+    border: 1.5px solid #1d1d1f;
     border-radius: 10px;
     padding: 6px 10px;
     outline: none !important;
-    box-shadow: 0 0 0 3px rgba(42, 59, 143, 0.14) !important;
+    box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.1) !important;
   }
-  .hor-input::placeholder { color: #98a2b3; }
+  .hor-input::placeholder { color: #a1a1a6; }
 
   /* ── Chips de trabajadores ── */
   .hor-trabs-lista {
@@ -562,7 +570,7 @@ const ESTILOS_PLANILLA = `
     gap: 6px;
     padding: 4px 6px 4px 11px;
     border-radius: 980px;
-    background: #eef2ff;
+    background: #f5f5f7;
     color: #1d1d1f;
     font-size: 12.5px;
     font-weight: 500;
@@ -582,7 +590,7 @@ const ESTILOS_PLANILLA = `
     border: none;
     border-radius: 50%;
     background: transparent;
-    color: #6e7894;
+    color: #86868b;
     font-size: 14px;
     line-height: 1;
     cursor: pointer;
@@ -618,7 +626,7 @@ const ESTILOS_PLANILLA = `
   }
   .hor-encuentro-texto {
     font-size: 12px;
-    color: #475467;
+    color: #515154;
   }
   .hor-acciones-fecha {
     display: flex;
@@ -635,19 +643,19 @@ const ESTILOS_PLANILLA = `
     font-weight: 500;
     color: #b54708;
   }
-  .hor-pista--suave { color: #8c96ab; font-weight: 400; }
+  .hor-pista--suave { color: #a1a1a6; font-weight: 400; }
 
-  /* ── Vista Tarjetas Apple para Celular (armonia azul suave) ── */
+  /* ── Vista Tarjetas Apple para Celular (misma paleta neutra) ── */
   .hor-cards {
     display: flex;
     flex-direction: column;
     gap: 12px;
     padding: 12px;
-    background: #f4f6ff;
+    background: #f5f5f7;
   }
   .hor-card {
     background: #ffffff;
-    border: 1px solid #dce3f5;
+    border: 1px solid #e5e5ea;
     border-radius: 16px;
     padding: 14px;
     display: flex;
@@ -656,7 +664,7 @@ const ESTILOS_PLANILLA = `
   }
   .hor-card--nueva {
     background: #ffffff;
-    border: 1px solid #c5d0f0;
+    border: 1px solid #d2d2d7;
   }
   .hor-card__head {
     display: flex;
@@ -669,7 +677,7 @@ const ESTILOS_PLANILLA = `
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: #5b6478;
+    color: #6e6e73;
     margin-bottom: 5px;
   }
   .hor-card__grid2 {
@@ -678,8 +686,8 @@ const ESTILOS_PLANILLA = `
     gap: 10px;
   }
   .hor-card__panel {
-    background: #f6f8ff;
-    border: 1px solid #e1e7f7;
+    background: #fafafa;
+    border: 1px solid #ececf0;
     border-radius: 12px;
     padding: 10px 12px;
     display: flex;
@@ -723,8 +731,8 @@ const ESTILOS_PLANILLA = `
     height: 42px;
     padding: 0 12px;
     border-radius: 12px;
-    border: 1px solid #e3e7f2;
-    background: #f8faff;
+    border: 1px solid #e5e5ea;
+    background: #fafafa;
     color: #1d1d1f;
     font-family: inherit;
     font-size: 16px;
@@ -733,10 +741,10 @@ const ESTILOS_PLANILLA = `
   .hor-card-input:focus {
     outline: none;
     background: #ffffff;
-    border-color: #2a3b8f;
-    box-shadow: 0 0 0 3px rgba(42, 59, 143, 0.14);
+    border-color: #1d1d1f;
+    box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.1);
   }
-  .hor-card-input::placeholder { color: #98a2b3; }
+  .hor-card-input::placeholder { color: #a1a1a6; }
 
   /* ── Pie de acciones de la planilla ── */
   .hor-pie {
@@ -746,8 +754,8 @@ const ESTILOS_PLANILLA = `
     flex-wrap: wrap;
     gap: 10px;
     padding: 12px 18px;
-    background: #f7f9ff;
-    border-top: 1px solid #e3e7f2;
+    background: #fafafa;
+    border-top: 1px solid #e5e5ea;
   }
   .hor-pie__acciones {
     display: flex;
@@ -769,7 +777,7 @@ const ESTILOS_PLANILLA = `
   /* ── La hoja fotografiada para WhatsApp ──
      Es la cara de la empresa en el grupo: cabecera grafito con filete rojo,
      el resto en blanco y grises neutros, y tipografia del sistema Apple. La
-     planilla en pantalla conserva su azul de herramienta de trabajo. */
+     planilla en pantalla usa la misma paleta; aqui se fija para la foto. */
   .hor-shell.hor-planilla--imagen {
     position: absolute;
     left: 0;
@@ -899,15 +907,15 @@ const ESTILOS_PLANILLA = `
     width: 100%;
     overflow: hidden;
     border-radius: 12px;
-    border: 1px solid #d5dcef;
+    border: 1px solid #e5e5ea;
     background: #ffffff;
-    box-shadow: 0 2px 10px rgba(16, 24, 64, 0.06);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
     cursor: zoom-in;
     transition: border-color var(--transicion-rapida), box-shadow var(--transicion-rapida);
   }
   .hor-preview-marco:hover {
-    border-color: #a8b9ee;
-    box-shadow: 0 6px 20px rgba(16, 24, 64, 0.1);
+    border-color: #c7c7cc;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
   }
   .hor-preview-marco__escala {
     position: absolute;
@@ -951,7 +959,7 @@ function CreditoDeLaImagen() {
 
 // html2canvas deja escrito en cada icono el color que tenia en pantalla, y lo
 // hace al clonar: antes de que la copia reciba .hor-planilla--imagen. Sin
-// esto los iconos saldrian con el azul de la pantalla y no con el color de la
+// esto los iconos saldrian con el color que tienen en pantalla y no con el de la
 // imagen. Se borra lo copiado y se fija el color que ya calcula la hoja.
 function repintarIconos(doc, copia) {
   const vista = doc.defaultView;
@@ -2030,7 +2038,7 @@ export default function PlanillaDia({
         <div className="hor-card hor-card--nueva">
           <div className="hor-card__head">
             <div>
-              <div className="hor-card__label" style={{ color: "#2a3b8f", marginBottom: 2 }}>
+              <div className="hor-card__label" style={{ color: ROJO_OSCURO, marginBottom: 2 }}>
                 + Nueva fila en la planilla
               </div>
               <div style={{ fontSize: 12.5, color: "var(--text-tertiary)" }}>
@@ -2581,7 +2589,7 @@ export function VistaPreviaImagenDia({ fecha, dia, obras, empleados }) {
             </>
           }
         >
-          <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch", borderRadius: 12, border: "1px solid #d5dcef" }}>
+          <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch", borderRadius: 12, border: "1px solid #e5e5ea" }}>
             {hojaLimpia(false)}
           </div>
         </Sheet>

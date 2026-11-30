@@ -13,6 +13,7 @@ import Novedades from "./components/Novedades";
 import { novedadesPendientes, marcarNovedadesVistas } from "./lib/novedades";
 import CambiarMiClave from "./components/layout/CambiarMiClave";
 import { borrarCopiasLocales } from "./lib/datosLocales";
+import { olvidarAhoraNoComisiones } from "./lib/avisosModulos";
 import { medirDesfaseReloj, relojDesfasado } from "./lib/relojLocal";
 
 // El enlace de «¿Olvidaste tu contraseña?» abre el sistema con sesion, sin
@@ -413,6 +414,8 @@ export default function SupabaseGate({ children }) {
       try {
         sessionStorage.removeItem("bienvenida_camila_mostrada_sesion");
       } catch { /* sin almacenamiento del navegador: se sigue igual */ }
+      // Un «Ahora no» de la sesion anterior no vale para esta.
+      olvidarAhoraNoComisiones(sessionStorage);
 
       setPassword("");
       await validateAccess(data.user ?? null);
@@ -456,6 +459,7 @@ export default function SupabaseGate({ children }) {
       try {
         sessionStorage.removeItem("bienvenida_camila_mostrada_sesion");
       } catch { /* sin almacenamiento del navegador: se sigue igual */ }
+      olvidarAhoraNoComisiones(sessionStorage);
       setUser(null);
       setPassword("");
       setNovedadesCerradas(false);

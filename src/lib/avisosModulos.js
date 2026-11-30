@@ -20,6 +20,24 @@ export function claveAvisoComisionesDelDia(claveBase, dia) {
   return DIAS_REPETIR_AVISO_COMISIONES.includes(dia) ? `${claveBase}@${dia}` : claveBase;
 }
 
+// «Ahora no» oculta el instructivo de Comisiones durante la sesion, y esa
+// marca vive en el almacen de la pestaña, que no se vacia al cerrar sesion:
+// quien salia y volvia a entrar en la misma pestaña no lo veia mas. Se borra
+// al iniciar y al cerrar sesion para que salga en cada ingreso. Las marcas de
+// «ya lo vi» van en otro almacen y no se tocan.
+export function olvidarAhoraNoComisiones(almacen) {
+  try {
+    const claves = [];
+    for (let i = 0; i < almacen.length; i += 1) {
+      const clave = almacen.key(i);
+      if (clave && clave.startsWith(`${CLAVE_AVISO_COMISIONES}:`)) claves.push(clave);
+    }
+    claves.forEach((clave) => almacen.removeItem(clave));
+  } catch {
+    // Sin almacenamiento del navegador: no hay marca que borrar.
+  }
+}
+
 // El instructivo de Comisiones es solo para dos personas: Camila Sepúlveda,
 // que es quien cobra la comision, y Cristian Flórez, que administra el modulo.
 //

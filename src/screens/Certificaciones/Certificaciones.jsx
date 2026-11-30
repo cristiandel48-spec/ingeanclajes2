@@ -25,7 +25,9 @@ import { Button } from "../../components/ui";
 import { resolverAutorGuardado, normalizarNombrePersona } from "../../lib/autorAuditoria";
 import { useIsMobile } from "../../hooks/useMediaQuery";
 import { obrasMasNuevasPrimero } from "../../lib/identificadores";
-import { confirmar } from "../../lib/dialogos";
+import { avisar, confirmar } from "../../lib/dialogos";
+import { urlFicha } from "../../lib/fichasTecnicas";
+import HojaFichasTecnicas from "./HojaFichasTecnicas";
 import { esCamilaSepulveda } from "../../lib/agendaEspecial";
 import { certificacionRepetida } from "../../lib/duplicados";
 import { AVISO_ACTA_SIN_FIRMAR, motivoActaPendiente } from "../../lib/actaEntrega";
@@ -538,8 +540,15 @@ export default function Certificaciones({ctx}){
   // El certificado se descarga solo, con su nombre, sin pasar por el cuadro
   // de impresion de Chrome. Igual que la cotizacion y el informe.
   const [descargandoPdf, setDescargandoPdf] = useState(false);
+  // Antes de descargar se eligen las fichas tecnicas que van al final.
+  const [hojaFichas, setHojaFichas] = useState(null);
 
-  const descargarPdf = async (c = sel) => {
+  const descargarPdf = (c = sel) => {
+    if (!c || descargandoPdf) return;
+    setHojaFichas(c);
+  };
+
+  const generarPdf = async (c, fichas = []) => {
     if (!c || descargandoPdf) return;
     setDescargandoPdf(true);
     try {
@@ -559,10 +568,14 @@ export default function Certificaciones({ctx}){
       }
       // Con la obra dentro: en una carpeta con veinte certificaciones,
       // «CERT-002» a secas no dice de cual es.
-      await descargarDocumentoPdf(
+      const { faltantes } = await descargarDocumentoPdf(
         nodo,
-        nombreDocumento(c.tipo || "Certificación", [c.numero || c.id, c.lugar, c.cliente])
+        nombreDocumento(c.tipo || "Certificación", [c.numero || c.id, c.lugar, c.cliente]),
+        { anexos: fichas.map((f) => ({ url: urlFicha(f), nombre: f.nombre })) }
       );
+      if (faltantes.length) {
+        avisar(`El PDF se descargó sin ${faltantes.length === 1 ? "una ficha" : "algunas fichas"}\n\nNo se pudo anexar: ${faltantes.join(", ")}. Revisa la conexión e inténtalo otra vez.`);
+      }
     } catch (err) {
       console.error("Error al descargar PDF del certificado:", err);
       alert("No se pudo generar el PDF. Puedes imprimirlo con el botón de Imprimir.");
@@ -1129,6 +1142,20 @@ export default function Certificaciones({ctx}){
           onDescargarPdf={descargarPdf}
           accionesEnBarra
           subtitle="Vista previa completa para revisar, editar e imprimir."
+        />
+      )}
+
+      {hojaFichas && (
+        <HojaFichasTecnicas
+          key={hojaFichas.id}
+          cert={hojaFichas}
+          abierta
+          onCerrar={() => setHojaFichas(null)}
+          onDescargar={(fichas) => {
+            const cert = hojaFichas;
+            setHojaFichas(null);
+            generarPdf(cert, fichas);
+          }}
         />
       )}
     </div>

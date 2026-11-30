@@ -412,8 +412,58 @@ function nombreDeArchivo(nombre) {
 }
 
 /** Genera el PDF y lo descarga automáticamente */
-export async function descargarDocumentoPdf(nodo, nombre) {
-  const { blob, nombre: archivo } = await generarDocumentoPdf(nodo, nombreDeArchivo(nombre));
+/**
+ * Pega al final de un PDF las hojas de otros PDF (las fichas tecnicas de una
+ * certificacion). Se copian tal cual, sin fotografiarlas: siguen nitidas, con
+ * el texto seleccionable, y pesan lo que pesa el archivo original.
+ *
+ * Un anexo que no se pueda bajar o leer no tumba la descarga: se deja por
+ * fuera y se devuelve en `faltantes` para avisar cual fue.
+ *
+ * @param {Blob} blob  El PDF del documento.
+ * @param {Array<{url:string,nombre:string}>} anexos
+ * @returns {Promise<{blob: Blob, faltantes: string[]}>}
+ */
+export async function anexarPdfs(blob, anexos = []) {
+  if (!anexos.length) return { blob, faltantes: [] };
+  const { PDFDocument } = await import("pdf-lib");
+  const final = await PDFDocument.load(await blob.arrayBuffer());
+  const faltantes = [];
+  // Se piden todos a la vez, pero se pegan en el orden de la lista.
+  const archivos = await Promise.all(anexos.map(async (anexo) => {
+    try {
+      const respuesta = await fetch(anexo.url);
+      if (!respuesta.ok) throw new Error(String(respuesta.status));
+      return await respuesta.arrayBuffer();
+    } catch {
+      return null;
+    }
+  }));
+  for (let i = 0; i < anexos.length; i += 1) {
+    try {
+      if (!archivos[i]) throw new Error("sin archivo");
+      // Algunas fichas vienen «protegidas» contra edicion (sin clave para
+      // abrirlas): se pueden copiar igual.
+      const origen = await PDFDocument.load(archivos[i], { ignoreEncryption: true });
+      const hojas = await final.copyPages(origen, origen.getPageIndices());
+      hojas.forEach((hoja) => final.addPage(hoja));
+    } catch (fallo) {
+      console.warn(`No se pudo anexar ${anexos[i].nombre}:`, fallo);
+      faltantes.push(anexos[i].nombre);
+    }
+  }
+  return { blob: new Blob([await final.save()], { type: "application/pdf" }), faltantes };
+}
+
+/**
+ * Genera el PDF del documento en pantalla y lo descarga. Con `anexos`, les
+ * pega al final esos PDF (ver anexarPdfs). Devuelve los anexos que no se
+ * pudieron pegar, para avisar.
+ */
+export async function descargarDocumentoPdf(nodo, nombre, { anexos = [] } = {}) {
+  const generado = await generarDocumentoPdf(nodo, nombreDeArchivo(nombre));
+  const archivo = generado.nombre;
+  const { blob, faltantes } = await anexarPdfs(generado.blob, anexos);
   const url = URL.createObjectURL(blob);
   const enlace = document.createElement("a");
   enlace.href = url;
@@ -422,4 +472,5 @@ export async function descargarDocumentoPdf(nodo, nombre) {
   enlace.click();
   enlace.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
+  return { faltantes };
 }

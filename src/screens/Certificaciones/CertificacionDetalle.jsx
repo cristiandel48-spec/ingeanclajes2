@@ -8,6 +8,9 @@ import { nombreDocumento } from "../../lib/nombreArchivo";
 import { useIsMobile } from "../../hooks/useMediaQuery";
 import Button from "../../components/ui/Button";
 import SegmentedControl from "../../components/ui/SegmentedControl";
+import HojaFichasTecnicas from "./HojaFichasTecnicas";
+import { urlFicha } from "../../lib/fichasTecnicas";
+import { avisar } from "../../lib/dialogos";
 
 export default function CertificacionDetalle({
   cert,
@@ -26,6 +29,7 @@ export default function CertificacionDetalle({
   const [escala, setEscala] = useState(1);
   const [descargando, setDescargando] = useState(false);
   const [previewExpandido, setPreviewExpandido] = useState(false);
+  const [hojaFichas, setHojaFichas] = useState(false);
 
   // Medir ancho para auto-ajuste responsivo
   useEffect(() => {
@@ -64,11 +68,18 @@ export default function CertificacionDetalle({
     printCurrentPz(nombreDocumento(cert?.tipo || "Certificación", [cert?.numero || cert?.id, cert?.lugar, cert?.cliente]));
   };
 
-  const descargarPdf = async () => {
+  // Sin quien la descargue por fuera (Vencimientos), se descarga aqui, con
+  // la misma hoja para elegir las fichas tecnicas que en Certificaciones.
+  const descargarPdf = () => {
     if (typeof onDescargarPdf === "function") {
       onDescargarPdf(cert);
       return;
     }
+    if (descargando) return;
+    setHojaFichas(true);
+  };
+
+  const generarPdf = async (fichas = []) => {
     if (descargando) return;
     setDescargando(true);
     try {
@@ -82,10 +93,14 @@ export default function CertificacionDetalle({
         alert("No se encontró el documento para generar el PDF.");
         return;
       }
-      await descargarDocumentoPdf(
+      const { faltantes } = await descargarDocumentoPdf(
         nodo,
-        nombreDocumento(cert.tipo || "Certificación", [cert.numero || cert.id, cert.lugar, cert.cliente])
+        nombreDocumento(cert.tipo || "Certificación", [cert.numero || cert.id, cert.lugar, cert.cliente]),
+        { anexos: fichas.map((f) => ({ url: urlFicha(f), nombre: f.nombre })) }
       );
+      if (faltantes.length) {
+        avisar(`El PDF se descargó sin ${faltantes.length === 1 ? "una ficha" : "algunas fichas"}\n\nNo se pudo anexar: ${faltantes.join(", ")}. Revisa la conexión e inténtalo otra vez.`);
+      }
     } catch (e) {
       console.error("Error al descargar PDF:", e);
       alert("No se pudo generar el PDF. Puedes imprimirlo con el botón de Imprimir.");
@@ -284,6 +299,15 @@ export default function CertificacionDetalle({
           <CertificacionDocumento cert={cert} />
         </div>
       </div>
+      {hojaFichas && (
+        <HojaFichasTecnicas
+          key={cert.id}
+          cert={cert}
+          abierta
+          onCerrar={() => setHojaFichas(false)}
+          onDescargar={(fichas) => { setHojaFichas(false); generarPdf(fichas); }}
+        />
+      )}
     </div>
   );
 }

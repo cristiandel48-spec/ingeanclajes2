@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
 // El aviso lee la sesion del contexto de la aplicacion; aqui se finge para
@@ -29,6 +29,12 @@ describe("AvisoModuloComisiones", () => {
     sesion = {};
     globalThis.localStorage = almacen();
     globalThis.sessionStorage = almacen();
+    // Un dia cualquiera, fuera de los de repeticion.
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 10, 9, 0, 0));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it("a Camila le explica sus comisiones y que es solo consulta", () => {
@@ -67,5 +73,26 @@ describe("AvisoModuloComisiones", () => {
     expect(pintar(CAMILA)).toBe("");
     // A Cristian, que no lo ha visto, le sigue saliendo.
     expect(pintar(CRISTIAN)).toContain("Hola Cristian");
+  });
+
+  it("el lunes, el martes y el miércoles vuelve a salir aunque ya se haya visto", () => {
+    const yaVisto = `${CLAVE_AVISO_COMISIONES}:camila@prueba.local`;
+    globalThis.localStorage.setItem(yaVisto, "1");
+    for (const [mes, dia] of [[10, 30], [11, 1], [11, 2]]) {
+      vi.setSystemTime(new Date(2026, mes, dia, 8, 0, 0));
+      expect(pintar(CAMILA)).toContain("Hola Camila");
+    }
+    // El jueves ya no: manda otra vez la marca de siempre.
+    vi.setSystemTime(new Date(2026, 11, 3, 8, 0, 0));
+    expect(pintar(CAMILA)).toBe("");
+  });
+
+  it("en un día de repetición sale una sola vez: visto ese día, no insiste", () => {
+    vi.setSystemTime(new Date(2026, 11, 1, 8, 0, 0));
+    globalThis.localStorage.setItem(`${CLAVE_AVISO_COMISIONES}:camila@prueba.local@2026-12-01`, "1");
+    expect(pintar(CAMILA)).toBe("");
+    // Al día siguiente vuelve a salir.
+    vi.setSystemTime(new Date(2026, 11, 2, 8, 0, 0));
+    expect(pintar(CAMILA)).toContain("Hola Camila");
   });
 });

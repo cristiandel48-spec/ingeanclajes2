@@ -6,6 +6,20 @@ export const CLAVE_AVISO_HORARIOS = "ingeanclajes_aviso_horarios_v2";
 export const CLAVE_AVISO_INVENTARIO = "ingeanclajes_aviso_inventario_v2";
 export const CLAVE_AVISO_COMISIONES = "ingeanclajes_aviso_comisiones_v1";
 
+// Dias en que el instructivo de Comisiones vuelve a salir aunque la persona ya
+// lo haya visto: se pidio repetirlo el lunes 30 de noviembre, el martes 1 y el
+// miercoles 2 de diciembre de 2026, para que nadie lo pase por alto en la
+// semana en que arranca la regla. Sale una vez por dia; pasado el miercoles
+// vuelve a lo normal y quien ya lo vio no lo ve mas.
+export const DIAS_REPETIR_AVISO_COMISIONES = ["2026-11-30", "2026-12-01", "2026-12-02"];
+
+// En un dia de repeticion la marca de «ya lo vi» es propia de ese dia: la de
+// dias anteriores no cuenta, y por eso el aviso vuelve a salir.
+export function claveAvisoComisionesDelDia(claveBase, dia) {
+  if (!claveBase) return "";
+  return DIAS_REPETIR_AVISO_COMISIONES.includes(dia) ? `${claveBase}@${dia}` : claveBase;
+}
+
 // El instructivo de Comisiones es solo para dos personas: Camila Sepúlveda,
 // que es quien cobra la comision, y Cristian Flórez, que administra el modulo.
 //

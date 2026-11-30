@@ -3,13 +3,14 @@ import { Icono } from "./ui";
 import { useAppData } from "../context/AppDataContext";
 import {
   CLAVE_AVISO_COMISIONES,
+  claveAvisoComisionesDelDia,
   claveAvisoUsuario,
   guardarMarcaAviso,
   leerMarcaAviso,
   personaDestinoAvisoComisiones,
 } from "../lib/avisosModulos";
 import { REGLA_COMISION, calcularComision, esBeneficiario } from "../lib/comisiones";
-import { fmt, fmtD } from "../lib/format";
+import { fmt, fmtD, today } from "../lib/format";
 import { puedeVer } from "../lib/permisos";
 import { FUENTE } from "../styles/designTokens";
 
@@ -30,6 +31,9 @@ import { FUENTE } from "../styles/designTokens";
  * «Ahora no» lo oculta solo durante la sesion actual (vuelve a salir al volver
  * a entrar). Al terminar el recorrido -«Ir a Comisiones ahora» o «Ya lo vi»-
  * queda marcado como visto en este navegador.
+ *
+ * En los dias de DIAS_REPETIR_AVISO_COMISIONES vuelve a salir una vez por
+ * dia, aunque ya se hubiera marcado como visto.
  */
 
 const COLOR_MODULO = "#0E7C86";
@@ -148,7 +152,10 @@ export default function AvisoModuloComisiones({ onIrAComisiones, pausado = false
   const tieneAcceso = puedeVer(membresia, "comisiones");
   const pasos = esBeneficiario(membresia, authUserEmail) ? PASOS_QUIEN_COBRA : PASOS_QUIEN_ADMINISTRA;
 
-  const clave = claveAvisoUsuario(CLAVE_AVISO_COMISIONES, membresia, authUserEmail, nombre);
+  // La marca permanente y la del dia: son la misma salvo en los dias en que
+  // se pidio repetir el aviso, cuando la del dia es la que decide.
+  const claveBase = claveAvisoUsuario(CLAVE_AVISO_COMISIONES, membresia, authUserEmail, nombre);
+  const clave = claveAvisoComisionesDelDia(claveBase, today());
   const [cerrado, setCerrado] = useState(false);
   const [paso, setPaso] = useState(0);
 
@@ -169,12 +176,18 @@ export default function AvisoModuloComisiones({ onIrAComisiones, pausado = false
     guardarMarcaAviso(sessionStorage, clave);
     setCerrado(true);
   };
-  const noMostrarMas = () => {
+  // Se guardan las dos marcas: la del dia, para que no vuelva a salir hoy, y
+  // la permanente, para que tampoco salga cuando pasen los dias de repeticion.
+  const marcarVisto = () => {
     guardarMarcaAviso(localStorage, clave);
+    guardarMarcaAviso(localStorage, claveBase);
+  };
+  const noMostrarMas = () => {
+    marcarVisto();
     setCerrado(true);
   };
   const irAComisiones = () => {
-    guardarMarcaAviso(localStorage, clave);
+    marcarVisto();
     setCerrado(true);
     onIrAComisiones?.();
   };

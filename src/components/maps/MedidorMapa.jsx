@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { B, SI, ST } from "../../styles/tokens";
 import { loadLeafletAssets, parseLatLngValue, measurementTypeLabel } from "../../lib/maps";
 import { distanciaEnMetros } from "../../lib/mapaEstatico";
+import { moverVertice, tramoEntre, verticesDeTramos } from "../../lib/tramosMapa";
 import {
   datosDeLaVistaGoogle,
   hayClaveGoogle,
@@ -73,6 +74,13 @@ export default function MedidorMapa({
   const [fuente, setFuente] = useState(() => (hayClaveGoogle() ? null : ESRI));
   const [aviso, setAviso] = useState("");
   const capaFotoRef = useRef(null);
+  // Linea en curso al medir: ids de los tramos que lleva (para deshacer), y
+  // lo que se muestra en los botones.
+  const cadenaRef = useRef([]);
+  const [enCurso, setEnCurso] = useState({ punto: false, tramos: 0 });
+  // Lo que exponen las acciones de medicion a los botones y a las esquinas.
+  const clicMedirRef = useRef(null);
+  const accionesMedirRef = useRef(null);
 
   // La lista vacia se memoriza para que sea siempre la misma: si no, cuando la
   // propuesta llega sin mediciones, cada render daria un array nuevo y el
@@ -232,18 +240,25 @@ export default function MedidorMapa({
   // Redibuja los tramos cada vez que cambian, y tambien cuando el mapa termina
   // de cargar: Leaflet llega despues del primer render, y sin esperar a
   // «listo» los tramos guardados no se pintaban al reabrir la cotizacion.
+  // Tambien al entrar o salir de «Medir»: las esquinas se arrastran fuera de
+  // la medicion y, durante ella, un clic en una esquina une la linea a ella.
   useEffect(() => {
     const mapa = mapaRef.current, L = LRef.current;
     if (!mapa || !L) return;
     dibujosRef.current.forEach((d) => mapa.removeLayer(d));
     dibujosRef.current = [];
+    // Las dos lineas (reborde y color) de cada tramo, para moverlas en vivo
+    // mientras se arrastra una esquina.
+    const lineasDe = new Map();
 
     tramos.forEach((seg, i) => {
       if (!seg?.start || !seg?.end) return;
       const puntos = [[seg.start.lat, seg.start.lng], [seg.end.lat, seg.end.lng]];
       // Reborde blanco debajo: sobre una foto aerea el color solo se pierde.
-      dibujosRef.current.push(L.polyline(puntos, { color: "#fff", weight: 8, opacity: .85 }).addTo(mapa));
-      dibujosRef.current.push(L.polyline(puntos, { color: COLOR(seg.tipo), weight: 4 }).addTo(mapa));
+      const borde = L.polyline(puntos, { color: "#fff", weight: 8, opacity: .85, interactive: false }).addTo(mapa);
+      const linea = L.polyline(puntos, { color: COLOR(seg.tipo), weight: 4, interactive: false }).addTo(mapa);
+      lineasDe.set(i, [borde, linea]);
+      dibujosRef.current.push(borde, linea);
       const medio = [(seg.start.lat + seg.end.lat) / 2, (seg.start.lng + seg.end.lng) / 2];
       // El icono mide 0 x 0 y la etiqueta cuelga de el: sin un ancho propio
       // (max-content) el recuadro se encogia a una letra y el texto se salia
@@ -257,58 +272,176 @@ export default function MedidorMapa({
         }),
       }).addTo(mapa));
     });
-  }, [tramos, estado]);
 
-  // Modo medicion: dos clics hacen un tramo.
+    // Esquinas: un circulo blanco en cada una, compartido por los tramos que
+    // la usan.
+    verticesDeTramos(tramos).forEach((v) => {
+      const esquina = L.marker([v.lat, v.lng], {
+        draggable: !midiendo,
+        keyboard: false,
+        zIndexOffset: 500,
+        title: midiendo ? "Clic para seguir la línea desde este punto" : "Arrastra para mover este punto",
+        icon: L.divIcon({
+          className: "",
+          html: `<div style="position:absolute;left:0;top:0;transform:translate(-50%,-50%);width:13px;height:13px;border-radius:50%;background:#fff;border:2.5px solid #1d4ed8;box-shadow:0 1px 4px rgba(0,0,0,.45);cursor:${midiendo ? "crosshair" : "grab"}"></div>`,
+          iconSize: [0, 0],
+        }),
+      });
+      // Midiendo, un clic en la esquina usa sus coordenadas exactas: la linea
+      // nueva queda unida a ella y no a un pixel al lado.
+      esquina.on("click", () => { clicMedirRef.current?.({ lat: v.lat, lng: v.lng }); });
+      esquina.on("drag", () => {
+        const p = esquina.getLatLng();
+        v.usos.forEach(({ i, extremo }) => {
+          (lineasDe.get(i) || []).forEach((capaLinea) => {
+            const [ini, fin] = capaLinea.getLatLngs();
+            capaLinea.setLatLngs(extremo === "start" ? [p, fin] : [ini, p]);
+          });
+        });
+      });
+      esquina.on("dragend", () => {
+        const p = esquina.getLatLng();
+        const { tramos: actuales, onChange: emitir } = ultimoRef.current;
+        emitir(moverVertice(actuales, v, { lat: p.lat, lng: p.lng }));
+      });
+      esquina.addTo(mapa);
+      dibujosRef.current.push(esquina);
+    });
+  }, [tramos, estado, midiendo]);
+
+  // Modo medicion, en linea continua: el primer clic pone el punto de
+  // partida y cada clic siguiente cierra un tramo desde el punto anterior y
+  // sigue desde ahi. Asi una linea con quiebres se mide con un clic por
+  // esquina, en vez de dos clics -y el segundo encima del anterior- por tramo.
   //
   // El manejador lee al vuelo lo ultimo del padre (ultimoRef, arriba). Se
   // engancha UNA vez por sesion de medicion y no depende de
   // onChange ni de los tramos: las dos pantallas que usan el medidor escriben
   // esa funcion dentro del JSX, o sea que llega distinta en cada render. Si el
-  // efecto se rehiciera por eso, su limpieza borraria el primer punto entre
-  // clic y clic y el tramo no se cerraria nunca.
+  // efecto se rehiciera por eso, su limpieza borraria el punto de partida
+  // entre clic y clic y el tramo no se cerraria nunca.
   useEffect(() => {
     const mapa = mapaRef.current, L = LRef.current;
-    if (!mapa || !L) return;
+    if (!mapa || !L || !midiendo) return undefined;
 
-    const limpiarProvisional = () => {
-      provisionalRef.current.forEach((d) => mapa.removeLayer(d));
-      provisionalRef.current = [];
-      primerPuntoRef.current = null;
+    // Linea punteada del ultimo punto al cursor, con los metros que llevaria.
+    let guia = null;
+    let etiquetaGuia = null;
+    const quitarGuia = () => {
+      if (guia) { mapa.removeLayer(guia); guia = null; }
+      if (etiquetaGuia) { mapa.removeLayer(etiquetaGuia); etiquetaGuia = null; }
     };
 
-    const alHacerClic = (e) => {
-      const punto = { lat: e.latlng.lat, lng: e.latlng.lng };
-      if (!primerPuntoRef.current) {
-        primerPuntoRef.current = punto;
+    const ponerPunto = (punto) => {
+      provisionalRef.current.forEach((d) => mapa.removeLayer(d));
+      provisionalRef.current = [];
+      primerPuntoRef.current = punto;
+      if (punto) {
         provisionalRef.current.push(
-          L.circleMarker(e.latlng, { radius: 6, color: "#3B82F6", fillColor: "#fff", fillOpacity: 1, weight: 3 }).addTo(mapa)
+          L.circleMarker([punto.lat, punto.lng], { radius: 7, color: "#3B82F6", fillColor: "#fff", fillOpacity: 1, weight: 3, interactive: false }).addTo(mapa)
         );
-        return;
+      } else {
+        quitarGuia();
       }
+      setEnCurso({ punto: Boolean(punto), tramos: cadenaRef.current.length });
+    };
+
+    // Corta la linea: el siguiente clic empieza una nueva.
+    const cortar = () => {
+      cadenaRef.current = [];
+      ponerPunto(null);
+    };
+
+    const agregarPunto = (punto) => {
       const a = primerPuntoRef.current;
-      const metros = distanciaEnMetros(a, punto);
-      limpiarProvisional();
-      const { tramos: tramosActuales, onChange: emitirTramos, guardarVista: guardarEncuadre } = ultimoRef.current;
-      emitirTramos([...tramosActuales, {
-        id: `m${Date.now()}`,
-        tipo: "LVH",
-        label: `LÍNEA ${tramosActuales.length + 1}`,
-        ml: Number(metros.toFixed(2)),
-        start: a,
-        end: punto,
-      }]);
+      if (!a) { ponerPunto(punto); return; }
+      // Un doble clic, o un clic encima del punto anterior, no es un tramo.
+      if (distanciaEnMetros(a, punto) < 0.05) return;
+      const { tramos: actuales, onChange: emitir, guardarVista: guardarEncuadre } = ultimoRef.current;
+      const nuevo = tramoEntre(a, punto, actuales.length + 1);
+      emitir([...actuales, nuevo]);
+      cadenaRef.current = [...cadenaRef.current, nuevo.id];
+      ponerPunto(punto);
       guardarEncuadre();
     };
 
-    if (midiendo) {
-      mapa.on("click", alHacerClic);
-      if (mapa.getContainer()) mapa.getContainer().style.cursor = "crosshair";
-    }
+    // Deshace el ultimo punto: quita el ultimo tramo de esta linea y vuelve
+    // al punto anterior para seguir desde ahi.
+    const deshacer = () => {
+      const ultimoId = cadenaRef.current[cadenaRef.current.length - 1];
+      if (ultimoId) {
+        const { tramos: actuales, onChange: emitir } = ultimoRef.current;
+        const quitado = actuales.find((t) => t.id === ultimoId);
+        cadenaRef.current = cadenaRef.current.slice(0, -1);
+        emitir(actuales.filter((t) => t.id !== ultimoId));
+        ponerPunto(quitado?.start || null);
+        return;
+      }
+      if (primerPuntoRef.current) ponerPunto(null);
+    };
+
+    const alHacerClic = (e) => agregarPunto({ lat: e.latlng.lat, lng: e.latlng.lng });
+
+    const alMover = (e) => {
+      const a = primerPuntoRef.current;
+      if (!a) { quitarGuia(); return; }
+      const pts = [[a.lat, a.lng], [e.latlng.lat, e.latlng.lng]];
+      const texto = `${distanciaEnMetros(a, e.latlng).toFixed(2)} m`;
+      if (!guia) {
+        guia = L.polyline(pts, { color: "#3B82F6", weight: 3, dashArray: "6 6", interactive: false }).addTo(mapa);
+        etiquetaGuia = L.marker(e.latlng, {
+          interactive: false,
+          icon: L.divIcon({
+            className: "",
+            html: `<div style="position:absolute;left:14px;top:-26px;width:max-content;background:#1d4ed8;color:#fff;border-radius:6px;padding:2px 7px;font:600 11px system-ui;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.3)">${texto}</div>`,
+            iconSize: [0, 0],
+          }),
+        }).addTo(mapa);
+      } else {
+        guia.setLatLngs(pts);
+        etiquetaGuia.setLatLng(e.latlng);
+        const caja = etiquetaGuia.getElement()?.firstElementChild;
+        if (caja) caja.textContent = texto;
+      }
+    };
+
+    // Esc corta la linea; Ctrl+Z deshace el ultimo punto. No se toman si se
+    // esta escribiendo en un campo (el nombre o los metros de un tramo).
+    const alTeclear = (e) => {
+      const enCampo = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || "") || e.target?.isContentEditable;
+      if (enCampo) return;
+      if (e.key === "Escape" && primerPuntoRef.current) {
+        e.preventDefault();
+        e.stopPropagation();
+        cortar();
+      } else if ((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === "z") {
+        e.preventDefault();
+        deshacer();
+      }
+    };
+
+    clicMedirRef.current = agregarPunto;
+    accionesMedirRef.current = { deshacer, cortar };
+    mapa.on("click", alHacerClic);
+    mapa.on("mousemove", alMover);
+    // El doble clic acercaba el mapa y ademas ponia dos puntos encima.
+    mapa.doubleClickZoom.disable();
+    window.addEventListener("keydown", alTeclear, true);
+    if (mapa.getContainer()) mapa.getContainer().style.cursor = "crosshair";
+
     return () => {
       mapa.off("click", alHacerClic);
+      mapa.off("mousemove", alMover);
+      mapa.doubleClickZoom.enable();
+      window.removeEventListener("keydown", alTeclear, true);
       if (mapa.getContainer()) mapa.getContainer().style.cursor = "";
-      limpiarProvisional();
+      clicMedirRef.current = null;
+      accionesMedirRef.current = null;
+      cadenaRef.current = [];
+      provisionalRef.current.forEach((d) => mapa.removeLayer(d));
+      provisionalRef.current = [];
+      primerPuntoRef.current = null;
+      quitarGuia();
     };
   }, [midiendo]);
 
@@ -393,7 +526,7 @@ export default function MedidorMapa({
           {buscando ? "Buscando…" : "Ubicar"}
         </button>
         <button
-          onClick={() => setMidiendo((v) => !v)}
+          onClick={() => { setMidiendo((v) => !v); setEnCurso({ punto: false, tramos: 0 }); }}
           style={{ ...B(midiendo ? "#cc0000" : "#142840"), alignSelf: "flex-end" }}
         >
           {midiendo ? "Terminar medición" : "Medir"}
@@ -407,8 +540,33 @@ export default function MedidorMapa({
       </div>
 
       {midiendo && (
-        <div style={{ background: "#fff7ed", border: "1px solid #fde3c4", color: "#b54708", borderRadius: 8, padding: "8px 12px", fontSize: 12, marginBottom: 8 }}>
-          Haz clic en el <strong>punto de inicio</strong> y luego en el <strong>punto final</strong>. El sistema calcula los metros.
+        <div style={{ background: "#fff7ed", border: "1px solid #fde3c4", color: "#b54708", borderRadius: 8, padding: "8px 12px", fontSize: 12, marginBottom: 8, display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          <span style={{ flex: "1 1 320px" }}>
+            {enCurso.punto
+              ? <>Haz clic en la <strong>siguiente esquina</strong>: cada clic sigue la línea desde el punto anterior. <strong>Esc</strong> corta la línea y <strong>Ctrl+Z</strong> deshace el último punto.</>
+              : <>Haz clic donde <strong>empieza</strong> la línea. Para seguir desde un punto que ya existe, haz clic sobre él.</>}
+          </span>
+          <button
+            type="button"
+            onClick={() => accionesMedirRef.current?.deshacer()}
+            disabled={!enCurso.punto && !enCurso.tramos}
+            style={{ ...B("#ffffff", "#b54708"), padding: "5px 12px", fontSize: 12, opacity: !enCurso.punto && !enCurso.tramos ? 0.5 : 1 }}
+          >
+            Deshacer punto
+          </button>
+          <button
+            type="button"
+            onClick={() => accionesMedirRef.current?.cortar()}
+            disabled={!enCurso.punto}
+            style={{ ...B("#ffffff", "#b54708"), padding: "5px 12px", fontSize: 12, opacity: enCurso.punto ? 1 : 0.5 }}
+          >
+            Cortar línea
+          </button>
+        </div>
+      )}
+      {!midiendo && tramos.some((t) => t?.start && t?.end) && (
+        <div style={{ fontSize: 11.5, color: "#64748b", marginBottom: 6 }}>
+          Para corregir un punto, arrástralo en el mapa: los metros se vuelven a medir solos.
         </div>
       )}
       {error && (

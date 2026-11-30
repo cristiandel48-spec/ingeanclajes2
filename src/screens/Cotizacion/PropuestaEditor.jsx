@@ -288,6 +288,13 @@ export default function PropuestaEditor({
   const siguienteId = (lista) =>
     (Array.isArray(lista) ? lista : []).reduce((max, item) => Math.max(max, Number(item?.id) || 0), 0) + 1;
 
+  // Lo que dibuja la imagen del mapa de cada tramo: sus puntos y su tipo.
+  const trazadoDe = (lista) => JSON.stringify(
+    (Array.isArray(lista) ? lista : [])
+      .filter((t) => t?.start && t?.end)
+      .map((t) => [t.tipo || "LVH", t.start.lat, t.start.lng, t.end.lat, t.end.lng]),
+  );
+
   const medicionActiva = Boolean(p.medicionAutomatica);
   // La imagen del mapa ya no se pide a Google: se compone al medir y se guarda
   // con la propuesta. Aqui solo se lee lo guardado.
@@ -304,6 +311,13 @@ export default function PropuestaEditor({
     const encuadre = encuadrarTramos(mediciones);
     if (!encuadre) {
       onChange({ ...patch, mapImg: null });
+      return;
+    }
+    // La imagen solo dibuja los puntos y el color de cada tramo. Escribir los
+    // metros a mano o cambiar un nombre no la cambia: rehacerla en cada
+    // tecla era bajar otra vez la foto del mapa por cada numero escrito.
+    if (autoMapImg && trazadoDe(mediciones) === trazadoDe(p.geoMediciones)) {
+      onChange(patch);
       return;
     }
     onChange({ ...patch, geoMapView: encuadre });

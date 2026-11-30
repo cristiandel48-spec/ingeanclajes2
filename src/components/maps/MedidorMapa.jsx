@@ -348,6 +348,32 @@ export default function MedidorMapa({
   const actualizarTramo = (i, campo, valor) =>
     onChange(tramos.map((t, j) => (j === i ? { ...t, [campo]: valor } : t)));
 
+  // Metros escritos a mano. Desde arriba una linea vertical mide casi cero, y
+  // a veces lo medido en la foto hay que corregirlo con lo medido en obra.
+  // Mientras se escribe se deja el texto tal cual («12.», vacio) para no
+  // pelear con el cursor; en el resto del sistema se lee con Number(ml || 0).
+  const escribirMetros = (i, texto) => {
+    const limpio = String(texto).replace(",", ".");
+    actualizarTramo(i, "ml", limpio === "" ? "" : Math.max(0, Number(limpio) || 0));
+  };
+
+  // Tramo sin puntos en el mapa: para lo que no se ve desde arriba (una
+  // vertical, una escalera) o lo que se midio en obra. Sale como linea
+  // vertical, que es el caso mas comun, con los metros por escribir.
+  const agregarTramoAMano = () => {
+    onChange([...tramos, {
+      id: `m${Date.now()}`,
+      tipo: "LVV",
+      label: `LÍNEA ${tramos.length + 1}`,
+      ml: "",
+    }]);
+  };
+
+  // Lo que mide en el mapa un tramo con puntos, para ofrecer volver a ese
+  // valor si se escribio otro a mano.
+  const medidoEnMapa = (t) =>
+    t?.start && t?.end ? Number(distanciaEnMetros(t.start, t.end).toFixed(2)) : null;
+
   const totalMetros = tramos.reduce((s, t) => s + Number(t.ml || 0), 0);
 
   return (
@@ -402,29 +428,74 @@ export default function MedidorMapa({
       />
       {estado === "cargando" && <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 6 }}>Cargando el mapa…</div>}
 
-      {tramos.length > 0 && (
-        <div style={{ marginTop: 12 }}>
-          <div style={{ ...ST, marginBottom: 8 }}>
-            Tramos medidos · {tramos.length} · {totalMetros.toFixed(2)} m en total
-          </div>
-          {tramos.map((t, i) => (
-            <div key={t.id || i} style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr 90px 28px", gap: 8, marginBottom: 6, alignItems: "center" }}>
-              <input value={t.label || ""} onChange={(e) => actualizarTramo(i, "label", e.target.value)} placeholder="Nombre del tramo" style={{ ...SI, fontSize: 12 }} />
-              <select value={t.tipo || "LVH"} onChange={(e) => actualizarTramo(i, "tipo", e.target.value)} style={{ ...SI, fontSize: 12 }}>
-                {TIPOS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-              </select>
-              <div style={{ fontSize: 12.5, fontWeight: 600, color: "#1a1a2e", textAlign: "right" }}>
-                {Number(t.ml || 0).toFixed(2)} m
-              </div>
-              <button
-                onClick={() => onChange(tramos.filter((_, j) => j !== i))}
-                title={`Quitar ${t.label || measurementTypeLabel(t.tipo)}`}
-                style={{ background: "#fee2e2", border: "none", color: "#ef4444", borderRadius: 6, cursor: "pointer", fontSize: 14, height: 30 }}
-              >×</button>
+      <div style={{ marginTop: 12 }}>
+        {tramos.length > 0 && (
+          <>
+            <div style={{ ...ST, marginBottom: 8 }}>
+              Tramos medidos · {tramos.length} · {totalMetros.toFixed(2)} m en total
             </div>
-          ))}
-        </div>
-      )}
+            {tramos.map((t, i) => {
+              const enMapa = medidoEnMapa(t);
+              const corregido = enMapa !== null && t.ml !== "" && Math.abs(Number(t.ml || 0) - enMapa) >= 0.01;
+              return (
+                <div key={t.id || i} style={{ marginBottom: 6 }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr 112px 28px", gap: 8, alignItems: "center" }}>
+                    <input value={t.label || ""} onChange={(e) => actualizarTramo(i, "label", e.target.value)} placeholder="Nombre del tramo" style={{ ...SI, fontSize: 12 }} />
+                    <select value={t.tipo || "LVH"} onChange={(e) => actualizarTramo(i, "tipo", e.target.value)} style={{ ...SI, fontSize: 12 }}>
+                      {TIPOS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                    </select>
+                    <div style={{ position: "relative" }}>
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        min="0"
+                        step="0.01"
+                        value={t.ml ?? ""}
+                        onChange={(e) => escribirMetros(i, e.target.value)}
+                        placeholder="0.00"
+                        aria-label={`Metros de ${t.label || `tramo ${i + 1}`}`}
+                        title="Metros del tramo. Se pueden escribir a mano"
+                        style={{ ...SI, fontSize: 12.5, fontWeight: 600, textAlign: "right", paddingRight: 24 }}
+                      />
+                      <span style={{ position: "absolute", right: 9, top: "50%", transform: "translateY(-50%)", fontSize: 12, color: "#64748b", pointerEvents: "none" }}>m</span>
+                    </div>
+                    <button
+                      onClick={() => onChange(tramos.filter((_, j) => j !== i))}
+                      title={`Quitar ${t.label || measurementTypeLabel(t.tipo)}`}
+                      style={{ background: "#fee2e2", border: "none", color: "#ef4444", borderRadius: 6, cursor: "pointer", fontSize: 14, height: 30 }}
+                    >×</button>
+                  </div>
+                  {enMapa === null && (
+                    <div style={{ fontSize: 11, color: "#64748b", marginTop: 3 }}>
+                      Sin mapa: metros escritos a mano.
+                    </div>
+                  )}
+                  {corregido && (
+                    <div style={{ fontSize: 11, color: "#b54708", marginTop: 3 }}>
+                      Corregido a mano · en el mapa mide {enMapa.toFixed(2)} m.{" "}
+                      <button
+                        type="button"
+                        onClick={() => actualizarTramo(i, "ml", enMapa)}
+                        style={{ background: "none", border: "none", padding: 0, color: "#b54708", textDecoration: "underline", cursor: "pointer", fontSize: 11, fontFamily: "inherit" }}
+                      >
+                        Usar lo del mapa
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </>
+        )}
+        <button
+          type="button"
+          onClick={agregarTramoAMano}
+          title="Para lo que no se ve desde arriba, como una línea vertical o una escalera, o lo medido en obra"
+          style={{ ...B("#f1f5f9", "#475569"), marginTop: 4 }}
+        >
+          + Agregar tramo a mano
+        </button>
+      </div>
     </div>
   );
 }

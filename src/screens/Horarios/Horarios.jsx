@@ -3,6 +3,8 @@ import NuevoEmpleadoRapido from "../../components/NuevoEmpleadoRapido";
 import SelectorEmpleados from "../../components/SelectorEmpleados";
 import PlanillaDia, { VistaPreviaImagenDia } from "./PlanillaDia";
 import HistorialPersonal from "./HistorialPersonal";
+import { CampoDesplegable } from "./ListaDesplegable";
+import { opcionesDeObra } from "./opcionesDeLista";
 import {
   Button, Card, Callout, Icono, Input, Lista, ListRow, Sheet,
 } from "../../components/ui";
@@ -901,14 +903,13 @@ export default function Horarios({ctx}){
           {/* La obra va primero: de ella sale el atajo para marcar al equipo
               completo, que es lo que evita repetir el formulario por persona. */}
           <div style={{display:"grid",gridTemplateColumns:isMobile ? "1fr" : "2fr 1fr 1fr 1fr",gap:ESPACIO.md,marginBottom:ESPACIO.sm}}>
-            <Input
+            <CampoDesplegable
               label="Obra"
-              como="select"
-              value={form.obraId}
-              onChange={e=>setForm({...form,obraId:e.target.value})}
-            >
-              {obrasMasNuevasPrimero(obras).map(o=><option key={o.id} value={o.id}>{o.id} · {o.cliente}</option>)}
-            </Input>
+              buscar="Buscar obra"
+              valor={form.obraId}
+              onChange={(obraId)=>setForm({...form,obraId})}
+              opciones={opcionesDeObra(obrasMasNuevasPrimero(obras))}
+            />
             <Input
               label="Fecha"
               type="date"

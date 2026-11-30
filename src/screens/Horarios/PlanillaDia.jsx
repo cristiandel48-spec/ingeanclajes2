@@ -7,7 +7,8 @@ import { today } from "../../lib/format";
 import { obrasMasNuevasPrimero } from "../../lib/identificadores";
 import { normalizarNombrePropio } from "../../lib/normalizarEntrada";
 import { FUENTE } from "../../styles/designTokens";
-import SelectorObra from "./SelectorObra";
+import { PildoraDesplegable } from "./ListaDesplegable";
+import { opcionesDeObra } from "./opcionesDeLista";
 
 // Planilla «Actividades y clientes» del dia: edicion directa en pantalla
 // (tabla limpia estilo Apple en escritorio y tarjetas tactiles en celular) y
@@ -68,20 +69,10 @@ const nombreDeObra = (o) => {
   return proyecto && proyecto.toLowerCase() !== cliente.toLowerCase() ? proyecto : "";
 };
 
-// Las obras para elegir en «Agregar obra» (SelectorObra), una por renglon y en
-// el orden en que llegan: las mas nuevas primero. Un cliente puede tener
-// varias obras, y los trabajadores de la fila viajan a la obra elegida en
-// «Ejecucion de obra»: por eso se elige la obra, con su codigo, y no solo el
-// cliente.
-//
-// Cada renglon lleva solo el nombre de la obra y su codigo. El cliente y la
-// ciudad ya no se muestran -alargaban el renglon y en el telefono lo partian
-// en tres lineas- pero se dejan en `buscar` para poder encontrarla por ellos.
-const opcionesDeObra = (obras) => obras.map((o) => ({
-  id: o.id,
-  nombre: nombreDeObra(o) || limpio(o.cliente) || o.id,
-  buscar: [o.cliente, o.proyecto, o.ciudad, o.direccion].map(limpio).filter(Boolean).join(" "),
-}));
+// En «Agregar obra» se elige la obra, con su codigo, y no solo el cliente: un
+// cliente puede tener varias, y los trabajadores de la fila viajan a la obra
+// elegida en «Ejecucion de obra». Como se arma cada renglon de esa lista esta
+// en opcionesDeLista.js; llegan las mas nuevas primero.
 
 // La imagen que va al grupo de WhatsApp lleva valores fijos, no variables de
 // tema: tiene que salir igual en modo claro y oscuro.
@@ -1180,46 +1171,41 @@ function BotonFecha({ fecha, onCambiar, className, titulo, soloImagen = false, c
   );
 }
 
+// El atajo «Todo el equipo de la obra» de la lista de trabajadores.
+const TODO_EL_EQUIPO = "__equipo";
+
 function AgregarTrabajador({ empleados, yaEstan, equipo, ocupados, onAgregar, fullWidth = false }) {
   const libres = empleados.filter((e) => !yaEstan.includes(e.id));
   if (!libres.length) return null;
   const delEquipo = libres.filter((e) => equipo.includes(e.id));
   const resto = libres.filter((e) => !equipo.includes(e.id));
-  const opcion = (e) => (
-    <option key={e.id} value={e.id}>
-      {limpio(e.nombre)}
-      {e.cargo ? ` · ${e.cargo}` : ""}
-      {ocupados.has(e.id) ? ` — ya en ${ocupados.get(e.id)}` : ""}
-    </option>
-  );
+  // Cada persona: su nombre y, debajo en gris, el cargo y -si ya tiene turno
+  // ese dia en otra obra- donde esta, para no mandarla a dos sitios sin querer.
+  const opcion = (e, grupo) => ({
+    id: e.id,
+    nombre: limpio(e.nombre) || e.id,
+    detalle: [limpio(e.cargo), ocupados.has(e.id) ? `Ya en ${ocupados.get(e.id)}` : ""].filter(Boolean).join(" · "),
+    grupo,
+  });
+  // Con equipo asignado a la obra va primero y aparte del resto; sin equipo
+  // no hace falta ningun titulo: es una sola lista.
+  const opciones = [
+    ...(delEquipo.length > 1
+      ? [{ id: TODO_EL_EQUIPO, nombre: `Todo el equipo de la obra (${delEquipo.length})`, fuerte: true, grupo: "Equipo de la obra" }]
+      : []),
+    ...delEquipo.map((e) => opcion(e, "Equipo de la obra")),
+    ...resto.map((e) => opcion(e, delEquipo.length ? "Resto del personal" : "")),
+  ];
   return (
-    <span
-      className={`ui-hor-picker ui-hor-picker--select${fullWidth ? " ui-hor-picker--bloque" : ""}`}
+    <PildoraDesplegable
+      etiqueta="Agregar trabajador"
+      buscar="Buscar persona"
+      bloque={fullWidth}
+      anchoMinimo={340}
+      opciones={opciones}
+      onElegir={(id) => onAgregar(id === TODO_EL_EQUIPO ? delEquipo.map((x) => x.id) : [id])}
       data-html2canvas-ignore="true"
-    >
-      <Icono nombre="mas" size={13} />
-      <span>Agregar trabajador</span>
-      <Icono nombre="flechaAbajo" size={12} style={{ opacity: 0.6 }} />
-      <select
-        className="hor-native-overlay"
-        aria-label="Agregar trabajador a la fila"
-        value=""
-        onChange={(e) => {
-          const v = e.target.value;
-          if (!v) return;
-          onAgregar(v === "__equipo" ? delEquipo.map((x) => x.id) : [v]);
-        }}
-      >
-        <option value="">＋ Agregar trabajador</option>
-        {delEquipo.length > 1 && (
-          <option value="__equipo">Todo el equipo de la obra ({delEquipo.length})</option>
-        )}
-        {delEquipo.length > 0 && <optgroup label="Equipo de la obra">{delEquipo.map(opcion)}</optgroup>}
-        {resto.length > 0 && (
-          <optgroup label={delEquipo.length ? "Resto del personal" : "Personal"}>{resto.map(opcion)}</optgroup>
-        )}
-      </select>
-    </span>
+    />
   );
 }
 
@@ -1720,7 +1706,9 @@ export default function PlanillaDia({
                       <span className="hor-obra-codigo">{obraNueva.id}</span>
                     </>
                   ) : obrasLibres.length ? (
-                    <SelectorObra
+                    <PildoraDesplegable
+                      etiqueta="Agregar obra"
+                      buscar="Buscar obra"
                       opciones={opcionesDeObra(obrasLibres)}
                       onElegir={(obraId) => cambiarNueva({ obraId })}
                     />
@@ -2056,7 +2044,9 @@ export default function PlanillaDia({
                 </Button>
               </div>
             ) : obrasLibres.length ? (
-              <SelectorObra
+              <PildoraDesplegable
+                etiqueta="Agregar obra"
+                buscar="Buscar obra"
                 bloque
                 opciones={opcionesDeObra(obrasLibres)}
                 onElegir={(obraId) => cambiarNueva({ obraId })}

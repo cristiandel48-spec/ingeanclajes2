@@ -12,6 +12,8 @@ import {
   tituloPeriodoHistorial,
 } from "../../lib/historialPersonal";
 import { obrasMasNuevasPrimero } from "../../lib/identificadores";
+import { CampoDesplegable } from "./ListaDesplegable";
+import { opcionesDeObra, opcionesDePersona } from "./opcionesDeLista";
 
 // Historial de personal en obras: donde estuvo cada persona y que obras hubo
 // cada dia, en el rango que se elija, con descarga en Excel y PDF.
@@ -223,18 +225,20 @@ export default function HistorialPersonal({ horarios = [], obras = [], empleados
           min={rango.desde}
           onChange={(e) => cambiarFecha("hasta", e.target.value)}
         />
-        <Input label="Persona" como="select" value={empleadoId} onChange={(e) => setEmpleadoId(e.target.value)}>
-          <option value="">Todo el personal</option>
-          {personas.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
-        </Input>
-        <Input label="Obra" como="select" value={obraId} onChange={(e) => setObraId(e.target.value)}>
-          <option value="">Todas las obras</option>
-          {listaObras.map((o) => (
-            <option key={o.id} value={o.id}>
-              {[o.id, o.cliente, o.proyecto && o.proyecto !== o.cliente ? o.proyecto : ""].filter(Boolean).join(" · ")}
-            </option>
-          ))}
-        </Input>
+        <CampoDesplegable
+          label="Persona"
+          buscar="Buscar persona"
+          valor={empleadoId}
+          onChange={setEmpleadoId}
+          opciones={[{ id: "", nombre: "Todo el personal" }, ...opcionesDePersona(personas)]}
+        />
+        <CampoDesplegable
+          label="Obra"
+          buscar="Buscar obra"
+          valor={obraId}
+          onChange={setObraId}
+          opciones={[{ id: "", nombre: "Todas las obras" }, ...opcionesDeObra(listaObras)]}
+        />
       </div>
 
       {error && <Callout tono="peligro" style={{ marginBottom: 12 }}>{error}</Callout>}

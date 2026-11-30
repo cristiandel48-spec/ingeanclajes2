@@ -72,7 +72,9 @@ const PASOS = [
   },
 ];
 
-export default function AvisoModuloInventario({ onIrAInventario, pausado = false }) {
+// `onCerrado`: avisa a quien lo monta de que ya no esta en pantalla, para que
+// el siguiente instructivo de la fila (Comisiones) pueda salir.
+export default function AvisoModuloInventario({ onIrAInventario, onCerrado, pausado = false }) {
   const { membresia, authUserEmail } = useAppData();
   const nombre = useMemo(() => personaDestinoAviso(membresia, authUserEmail), [membresia, authUserEmail]);
   const tieneAcceso = puedeVer(membresia, "inventario");
@@ -97,16 +99,19 @@ export default function AvisoModuloInventario({ onIrAInventario, pausado = false
   const ahoraNo = () => {
     guardarMarcaAviso(sessionStorage, clave);
     setCerrado(true);
+    onCerrado?.();
   };
 
   const noMostrarMas = () => {
     guardarMarcaAviso(localStorage, clave);
     setCerrado(true);
+    onCerrado?.();
   };
 
   const irAInventario = () => {
     guardarMarcaAviso(localStorage, clave);
     setCerrado(true);
+    onCerrado?.();
     onIrAInventario?.();
   };
 

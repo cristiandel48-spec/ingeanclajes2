@@ -1,9 +1,23 @@
-import { esUsuarioCamila, esUsuarioCristian } from "./agendaEspecial";
+import { esCamilaSepulveda, esUsuarioCamila, esUsuarioCristian } from "./agendaEspecial";
 import { puedeVer } from "./permisos";
 
 // Claves de persistencia para los avisos de bienvenida de modulos.
 export const CLAVE_AVISO_HORARIOS = "ingeanclajes_aviso_horarios_v2";
 export const CLAVE_AVISO_INVENTARIO = "ingeanclajes_aviso_inventario_v2";
+export const CLAVE_AVISO_COMISIONES = "ingeanclajes_aviso_comisiones_v1";
+
+// El instructivo de Comisiones es solo para dos personas: Camila Sepúlveda,
+// que es quien cobra la comision, y Cristian Flórez, que administra el modulo.
+//
+// A Camila se la reconoce de forma estricta (su correo, o nombre y apellido
+// juntos): con la deteccion amplia de los otros avisos cualquier «Sepúlveda»
+// -el gerente, por ejemplo- recibiria un mensaje que habla de SUS comisiones.
+export function personaDestinoAvisoComisiones(membresia, authUserEmail) {
+  if (!membresia || membresia.activo === false) return null;
+  if (esCamilaSepulveda(membresia, authUserEmail)) return "Camila";
+  if (esUsuarioCristian(membresia, authUserEmail)) return "Cristian";
+  return null;
+}
 
 // Usuarios que reciben el recorrido interactivo al iniciar sesion:
 // Paola Escobar, Richard Buelvas, Camila Sepulveda y Cristian Florez.

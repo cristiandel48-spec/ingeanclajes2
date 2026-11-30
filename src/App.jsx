@@ -4,10 +4,11 @@ import { AppDataProvider, useAppData } from "./context/AppDataContext";
 import AppShell from "./components/layout/AppShell";
 import { AccionesPantallaProvider } from "./context/accionesPantalla";
 import { pantallaInicial, puedeVer } from "./lib/permisos";
-import { CLAVE_AVISO_HORARIOS, avisoModuloPendiente } from "./lib/avisosModulos";
+import { CLAVE_AVISO_HORARIOS, CLAVE_AVISO_INVENTARIO, avisoModuloPendiente } from "./lib/avisosModulos";
 import AvisoInteligenteAgenda from "./components/agenda/AvisoInteligenteAgenda";
 import AvisoFirmaCoordinador from "./components/AvisoFirmaCoordinador";
 import AvisoModuloInventario from "./components/AvisoModuloInventario";
+import AvisoModuloComisiones from "./components/AvisoModuloComisiones";
 import AvisoModuloHorarios from "./components/AvisoModuloHorarios";
 import { ToastProvider } from "./components/ui/Toast";
 import PantallaArranque from "./components/PantallaArranque";
@@ -162,6 +163,7 @@ function AppRoot() {
   const ctx = useAppData();
   const { scr, setScr, membresia, authUserEmail, appBloqueada, esSuperAdminCristian } = ctx;
   const [avisoHorariosCerrado, setAvisoHorariosCerrado] = useState(false);
+  const [avisoInventarioCerrado, setAvisoInventarioCerrado] = useState(false);
 
   // <main> es el mismo para todos los modulos y conservaba el scroll: al ir de
   // un modulo a otro -por ejemplo «Certificar» desde un informe de abajo- el
@@ -201,6 +203,11 @@ function AppRoot() {
   const avisoHorariosActivo =
     !avisoHorariosCerrado &&
     avisoModuloPendiente(CLAVE_AVISO_HORARIOS, "horarios", membresia, authUserEmail);
+  // Los instructivos salen de a uno y en fila: Horarios, Inventario y por
+  // ultimo Comisiones. Cada uno espera a que se cierre el anterior.
+  const avisoInventarioActivo =
+    !avisoInventarioCerrado &&
+    avisoModuloPendiente(CLAVE_AVISO_INVENTARIO, "inventario", membresia, authUserEmail);
 
   return (
     <AppShell scr={destino} onNavigate={setScr}>
@@ -220,6 +227,11 @@ function AppRoot() {
       <AvisoModuloInventario
         pausado={avisoHorariosActivo}
         onIrAInventario={() => setScr("inventario")}
+        onCerrado={() => setAvisoInventarioCerrado(true)}
+      />
+      <AvisoModuloComisiones
+        pausado={avisoHorariosActivo || avisoInventarioActivo}
+        onIrAComisiones={() => setScr("comisiones")}
       />
     </AppShell>
   );

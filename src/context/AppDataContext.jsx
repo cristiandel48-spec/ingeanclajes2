@@ -199,6 +199,11 @@ export function AppDataProvider({ children }) {
   const [catalogoItems, setCatalogoItems] = useState([]);
   // Inventario de bienes propios de la empresa (herramientas, equipos, EPP...).
   const [inventario, setInventario] = useState([]);
+  // Comisiones de venta: una por cotizacion aprobada (lib/comisiones.js).
+  const [comisiones, setComisiones] = useState([]);
+  // La tabla aun no existe en la base (migracion 088 sin aplicar): lo que se
+  // registre no se guarda, y la pantalla tiene que decirlo.
+  const [faltaTablaComisiones, setFaltaTablaComisiones] = useState(false);
   // Rol y modulos de quien tiene la sesion abierta. null mientras carga.
   const [membresia, setMembresia] = useState(null);
   const [nubeLista, setNubeLista] = useState(false);
@@ -216,7 +221,7 @@ export function AppDataProvider({ children }) {
       horarios: setHorarios, certs: setCerts, informes: setInformes, clientes: setClientes,
       proveedores: setProveedores, cuentas: setCuentas, ordenesCompra: setOrdenesCompra,
       cotizaciones: setCotizaciones, agenda: setAgenda, catalogoItems: setCatalogoItems,
-      inventario: setInventario,
+      inventario: setInventario, comisiones: setComisiones,
     };
     // Campo con el que otros registros apuntan a uno de esta entidad.
     const VINCULOS = {
@@ -225,7 +230,7 @@ export function AppDataProvider({ children }) {
     };
     const COLECCIONES_CON_VINCULOS = [
       "obras", "cotizaciones", "informes", "certs", "cuentas", "pagos",
-      "horarios", "agenda", "ordenesCompra", "inventario",
+      "horarios", "agenda", "ordenesCompra", "inventario", "comisiones",
     ];
 
     // Edicion simultanea: otra persona guardo cambios en un registro que esta
@@ -454,6 +459,7 @@ export function AppDataProvider({ children }) {
       empresaConfig: empresaConfigConConexiones,
       catalogoItems,
       inventario,
+      comisiones,
     };
   };
 
@@ -744,6 +750,8 @@ export function AppDataProvider({ children }) {
         }
         if (Array.isArray(cloud.catalogoItems)) setCatalogoItems(cloud.catalogoItems);
         if (Array.isArray(cloud.inventario)) setInventario(cloud.inventario);
+        if (Array.isArray(cloud.comisiones)) setComisiones(cloud.comisiones);
+        setFaltaTablaComisiones((cloud.__tablasFaltantes || []).includes("comisiones"));
         if (Array.isArray(cloud.nominasGeneradasCloud)) {
           setNominasGeneradas(cloud.nominasGeneradasCloud.map(normalizeNominaGeneratedRecord));
         }
@@ -893,6 +901,7 @@ export function AppDataProvider({ children }) {
     empresaConfig,
     catalogoItems,
     inventario,
+    comisiones,
     agenda,
     tareasPersonales,
     documentosEquipo,
@@ -1067,6 +1076,7 @@ export function AppDataProvider({ children }) {
     empresaConfig, setEmpresaConfig,
     catalogoItems, setCatalogoItems,
     inventario, setInventario,
+    comisiones, setComisiones, faltaTablaComisiones,
     membresia,
     authUserEmail,
     nubeLista,

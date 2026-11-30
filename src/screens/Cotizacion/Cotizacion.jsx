@@ -22,6 +22,7 @@ import { B, CD, SI, ST } from "../../styles/tokens";
 import { DEFAULT_COT_FORMA_PAGO, DEFAULT_COT_TIEMPO_EJEC } from "../../data/seed";
 import { buildQuoteProposal, coincideTextoPlantilla, createQuoteProposalId, esPresentacionEstandarDeSistema, esSaludoEstandarDeSistema, esTituloEstandarDeSistema, fotosParaTipo, getQuoteApprovalAccountingSnapshot, getQuoteProposalLabel, getQuoteProposals, getTipoCotizacionLabel, mergeQuoteWithProposal, inferirTipoDesdeTitulo, normalizeProposalItems, normalizeQuoteItems, porcentajeUtilidad, presentacionSugeridaParaTipo, saludoSugeridoParaTipo, tipoCotizacionCanonico, tituloSugeridoParaTipo } from "../../lib/cotizaciones";
 import { fmt, scrollAppToTop, today } from "../../lib/format";
+import { registrarAprobacion, registrarDesaprobacion } from "../../lib/comisiones";
 import { avisoCelular, avisoCorreo, normalizarCorreo, normalizarDocumento, normalizarMayusculas, normalizarNombrePropio, normalizarRazonSocial, normalizarTelefono, normalizarTituloFormal } from "../../lib/normalizarEntrada";
 import { quienRecibeDeCliente } from "../../lib/quienRecibe";
 import { downloadGeneratedFile } from "../../lib/download";
@@ -61,7 +62,7 @@ function obraTieneTrabajo(o, { informes = [], certs = [] } = {}) {
 }
 
 export default function Cotizacion({ctx}){
-  const {cotizaciones,setCotizaciones,obras,setObras,clientes,setClientes,empresaConfig,asegurarDetalle,cotDraft,setCotDraft,intencion,limpiarIntencion}=ctx;
+  const {cotizaciones,setCotizaciones,obras,setObras,clientes,setClientes,setComisiones,empresaConfig,asegurarDetalle,cotDraft,setCotDraft,intencion,limpiarIntencion}=ctx;
   // Lo que cuelga de una obra, para no retirarla si ya tiene documentos.
   const vinculosObra = { informes: ctx.informes || [], certs: ctx.certs || [] };
   const [erroresCliente, setErroresCliente] = useState({});
@@ -1046,6 +1047,15 @@ export default function Cotizacion({ctx}){
       estado:"Aprobada",
       obraId,
     }));
+    // La comision de la venta se causa aqui, con el valor antes de IVA de la
+    // propuesta aprobada y la fecha de hoy. La regla (a quien, cuanto y desde
+    // cuando) esta en lib/comisiones.js.
+    setComisiones?.((prev)=>registrarAprobacion(prev,{
+      cotizacion,
+      base:snapshot.baseIngresoContable,
+      obraId,
+      fecha:today(),
+    }));
     setObraCreada({id:obraId,cliente:cotizacion.cliente,proyecto:cotizacion.obra,correo:"enviando"});
 
     // Confirmacion al cliente, sin preguntar nada: aprobar ya fue la decision.
@@ -1192,6 +1202,9 @@ export default function Cotizacion({ctx}){
       setObras((prev) => prev.filter((o) => !idsObrasABorrar.includes(o.id)));
     }
 
+    // La venta se cayo: su comision se anula si no se habia pagado, o queda
+    // por descontar si ya se pago.
+    setComisiones?.((prev)=>registrarDesaprobacion(prev,cotId,today()));
     setObraCreada(null);
   };
 

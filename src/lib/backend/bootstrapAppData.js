@@ -24,6 +24,7 @@ const ENTITY_TO_STATE = {
   empresa_config: "empresaConfig",
   catalogo_items: "catalogoItems",
   inventario: "inventario",
+  comisiones: "comisiones",
   agenda: "agenda",
   tareas_personales: "tareasPersonales",
   documentos_equipo: "documentosEquipo",
@@ -50,7 +51,7 @@ let entidadesSinPermiso = new Set([
   // Escritura por modulo (migracion 069).
   "obras", "cotizaciones", "clientes", "certificaciones", "informes", "horarios",
   "cuentas", "empleados", "cargos", "agenda", "proveedores", "ordenes_compra",
-  "inventario",
+  "inventario", "comisiones",
 ]);
 
 export function setEntidadesSinPermiso(lista) {

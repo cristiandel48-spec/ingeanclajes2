@@ -53,7 +53,8 @@ export const MODULOS_MINIMOS = ["tareas"];
 //
 // - usuarios: si se pudiera dar, cualquiera con ese modulo se daria el resto.
 // - dashboard: es el resumen economico de la empresa.
-export const MODULOS_SOLO_ADMIN = ["usuarios", "dashboard", "auditoria"];
+// - comisiones: es lo que se le paga a una persona por sus ventas.
+export const MODULOS_SOLO_ADMIN = ["usuarios", "dashboard", "auditoria", "comisiones"];
 
 // Y esto solo lo ve el dueño, ni siquiera los demas administradores.
 // La auditoria estuvo abierta a los administradores; volvio a ser solo del
@@ -207,6 +208,10 @@ export const ENTIDADES_RESTRINGIDAS = {
   asientos_contables: ["contabilidad"],
   nominas_generadas: ["nomina"],
   inventario: ["inventario"],
+  // Migracion 088. La pantalla es solo de administradores (MODULOS_SOLO_ADMIN),
+  // pero la fila la crea quien aprueba la cotizacion: por eso la tabla va con
+  // el modulo de cotizaciones y no con uno propio.
+  comisiones: ["cotizacion"],
 };
 
 // Tablas que todos leen pero solo MODIFICAN quienes tienen alguno de estos
@@ -228,6 +233,7 @@ export const ENTIDADES_ESCRITURA = {
   proveedores: ["pagos"],
   ordenes_compra: ["pagos"],
   inventario: ["inventario"],
+  comisiones: ["cotizacion"],
 };
 
 // Mismo criterio que la base: administrador o contador, modulos sin limitar

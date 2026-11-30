@@ -43,6 +43,7 @@ const pantalla = (cargar) => lazy(() =>
 
 const Dashboard = pantalla(() => import("./screens/Dashboard/Dashboard"));
 const Cotizacion = pantalla(() => import("./screens/Cotizacion/Cotizacion"));
+const Comisiones = pantalla(() => import("./screens/Comisiones/Comisiones"));
 const ClientesDB = pantalla(() => import("./screens/Clientes/ClientesDB"));
 const Catalogo = pantalla(() => import("./screens/Catalogo/Catalogo"));
 const Inventario = pantalla(() => import("./screens/Inventario/Inventario"));
@@ -70,6 +71,7 @@ const SCREENS = {
   tareas: MisTareas,
   agenda: Agenda,
   cotizacion: Cotizacion,
+  comisiones: Comisiones,
   radar: RadarObras,
   clientes: ClientesDB,
   catalogo: Catalogo,

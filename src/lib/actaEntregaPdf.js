@@ -51,7 +51,9 @@ export function repartirConMedidasReales(doc, ventana) {
   }
 }
 
-// `liviano`: la version que se le envia al cliente para firmar, a unos 190 ppp.
+// La que se descarga va en JPEG 0,90 a ~240 ppp, como la certificacion y el
+// informe: en PNG a 336 ppp una sola hoja pesaba 600 KB y tardaba 3 segundos.
+// `liviano`: la version que se le envia al cliente para firmar; queda igual.
 export async function generarActaPdf(acta, { empresaConfig, firmaImg = "", onProgreso, liviano = false, firmaCliente = null } = {}) {
   // El QR de verificacion solo tiene sentido cuando ya esta firmada: antes de
   // eso no hay nada que verificar.
@@ -63,7 +65,7 @@ export async function generarActaPdf(acta, { empresaConfig, firmaImg = "", onPro
     onProgreso,
     ...(liviano
       ? { escala: 2.5, formato: "JPEG", calidad: 0.92 }
-      : { escala: 3.5, formato: "PNG" }),
+      : { escala: 2.5, formato: "JPEG", calidad: 0.9 }),
     antesDeFotografiar: repartirConMedidasReales,
     mensajeError: "No se pudo preparar el acta de entrega.",
     mensajeVacio: "El acta no contiene páginas.",

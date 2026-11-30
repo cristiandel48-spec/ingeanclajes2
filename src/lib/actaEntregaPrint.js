@@ -69,7 +69,9 @@ export function buildActaPrintHtml(acta, { empresaConfig, firmaImg = "", firmaCl
           ${LOGO_INGEANCLAJES ? `<img src="${LOGO_INGEANCLAJES}" alt="Ingeanclajes" style="height:44px;max-width:100%;object-fit:contain;display:inline-block;"/>` : `<div style="font-size:17px;font-weight:800;color:${TINTA};letter-spacing:-0.03em;">INGEANCLAJES</div>`}
         </td>
         <td style="padding:8px 12px;vertical-align:middle;text-align:center;">
-          <div style="font-size:9px;font-weight:600;color:${GRIS};text-transform:uppercase;letter-spacing:0.08em;">Sistema de gestión de seguridad y salud en el trabajo</div>
+          <!-- text-wrap:balance: sin el quedaba «…SALUD EN EL» en un renglon y
+               «TRABAJO» solo en el siguiente. -->
+          <div style="font-size:9px;font-weight:600;color:${GRIS};text-transform:uppercase;letter-spacing:0.08em;text-wrap:balance;">Sistema de gestión de seguridad y salud en el trabajo</div>
           <div style="font-size:14px;font-weight:800;color:${TINTA};letter-spacing:0.01em;text-transform:uppercase;margin-top:3px;line-height:1.25;">Acta de entrega de obra</div>
           <div style="font-size:9px;color:${GRIS};margin-top:4px;">Ingeanclajes S.A.S. · NIT 900.193.965-4 · PBX (604) 448 26 86</div>
         </td>
@@ -137,7 +139,7 @@ export function buildActaPrintHtml(acta, { empresaConfig, firmaImg = "", firmaCl
             ${sistemas.map((s) => `
               <tr>
                 <td style="padding:3px 6px 3px 0;border-top:1px solid ${LINEA_SUAVE};font-variant-numeric:tabular-nums;font-weight:700;color:${TINTA};">${val(s.cantidad)}</td>
-                <td style="padding:3px 6px 3px 0;border-top:1px solid ${LINEA_SUAVE};color:${TINTA};">${val(s.unidad)}</td>
+                <td style="padding:3px 6px 3px 0;border-top:1px solid ${LINEA_SUAVE};color:${TINTA};">${val(String(s.unidad || "").toUpperCase())}</td>
                 <td style="padding:3px 0;border-top:1px solid ${LINEA_SUAVE};color:${TINTA};">${val(s.descripcion)}</td>
               </tr>`).join("")}
           </tbody>
@@ -196,7 +198,9 @@ export function buildActaPrintHtml(acta, { empresaConfig, firmaImg = "", firmaCl
       <tr>
         <td style="width:50%;padding:10px 12px 0 0;vertical-align:top;border-right:1px solid ${LINEA_SUAVE};">
           <div style="font-size:9px;font-weight:700;color:${GRIS};letter-spacing:0.05em;text-transform:uppercase;margin-bottom:3px;">Entrega conforme · Ingeanclajes S.A.S.</div>
-          <div style="height:44px;display:flex;align-items:flex-end;margin-bottom:3px;">
+          <!-- La raya de firma, en las dos columnas: sin ella, el acta impresa
+               para firmar a mano no decia donde firmar. -->
+          <div style="height:44px;display:flex;align-items:flex-end;margin-bottom:4px;border-bottom:1px solid ${TINTA};padding-bottom:2px;">
             ${firmaEntrega ? `<img src="${firmaEntrega}" alt="Firma" style="max-height:42px;max-width:180px;object-fit:contain;"/>` : ""}
           </div>
           <div style="font-weight:800;font-size:10.5px;color:${TINTA};">${valOrRaya(acta?.liderProyecto)}</div>
@@ -213,7 +217,7 @@ export function buildActaPrintHtml(acta, { empresaConfig, firmaImg = "", firmaCl
           <table style="width:100%;border-collapse:collapse;">
             <tr>
               <td style="vertical-align:top;padding:0;">
-                <div style="height:44px;display:flex;align-items:flex-end;margin-bottom:3px;font-size:9px;color:${GRIS};font-style:italic;">
+                <div style="height:44px;display:flex;align-items:flex-end;margin-bottom:4px;border-bottom:1px solid ${TINTA};padding-bottom:2px;font-size:9px;color:${GRIS};font-style:italic;">
                   ${firmaClienteImg
                     ? `<img src="${firmaClienteImg}" alt="Firma del cliente" style="max-height:42px;max-width:170px;object-fit:contain;display:inline-block;font-style:normal;"/>`
                     : `(Firma de recepción a satisfacción)`}
@@ -324,7 +328,7 @@ export function buildActaPrintHtml(acta, { empresaConfig, firmaImg = "", firmaCl
           ${contenido}
         </div>
         <div class="page-footer">
-          <span>Ingeanclajes S.A.S · Acta de entrega ${escapeHtml(numero)} · ${escapeHtml(docCodigo)} (V-${escapeHtml(docVersion)})</span>
+          <span>Ingeanclajes S.A.S. · Acta de entrega ${escapeHtml(numero)} · ${escapeHtml(docCodigo)} (V-${escapeHtml(docVersion)})</span>
           <span data-rol="numeracion">Página 1 de 1</span>
         </div>
       </div>

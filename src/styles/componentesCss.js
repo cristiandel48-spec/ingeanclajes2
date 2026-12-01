@@ -121,6 +121,13 @@ export const componentesCss = `
     @media (max-width: 768px) {
       .ui-btn { --ui-btn-alto: 44px; }
       .ui-btn--sm { --ui-btn-alto: 40px; }
+      /* En la barra de arriba del telefono, los botones que traen icono
+         («+ Nueva cotización», «Imprimir») quedan solo con el icono: con el
+         texto no cabian, se cortaban a la mitad y el titulo del modulo
+         quedaba en «C…». El texto sigue ahi para el lector de pantalla. */
+      .topbar-acciones .ui-btn:has(> svg) {
+        font-size: 0; gap: 0; padding: 0; width: var(--ui-btn-alto); flex-shrink: 0;
+      }
     }
 
     /* ── Campo ───────────────────────────────────────────────────────── */

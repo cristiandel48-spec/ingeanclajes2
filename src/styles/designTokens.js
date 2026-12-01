@@ -30,6 +30,17 @@ export const TIPO = {
 // Toda cifra que se compare en columna lleva esto.
 export const CIFRA = { fontVariantNumeric: "tabular-nums" };
 
+// Un nombre largo (cliente, obra) en hasta dos renglones y no en uno cortado
+// con «…»: en el telefono no se sabia de quien era la tarjeta.
+export const DOS_RENGLONES = {
+  display: "-webkit-box",
+  WebkitLineClamp: 2,
+  WebkitBoxOrient: "vertical",
+  overflow: "hidden",
+  overflowWrap: "anywhere",
+  whiteSpace: "normal",
+};
+
 // -- Espaciado, radios, alturas ----------------------------------------------
 export const ESPACIO = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32, max: 40 };
 

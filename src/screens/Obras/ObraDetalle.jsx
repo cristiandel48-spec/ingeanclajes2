@@ -182,9 +182,12 @@ export default function ObraDetalle({obraId,ctx,onVolver}){
         <Button variante="texto" tam="sm" icono="flechaIzq" onClick={onVolver}>
           Obras
         </Button>
+        {/* Con icono: en el telefono los botones quedan solo con el icono y
+            el titulo de la obra no se corta en «O…». */}
         <Button
           variante="texto"
           tam="sm"
+          icono="documento"
           onClick={irACrearInforme}
           title={tieneActa ? "Crear informe de actividades para esta obra" : textoActaPendiente(oAct, estadosActas)}
         >
@@ -193,6 +196,7 @@ export default function ObraDetalle({obraId,ctx,onVolver}){
         <Button
           variante="oscuro"
           tam="sm"
+          icono="escudo"
           onClick={irACertificar}
           title={tieneActa ? "Crear certificación de calidad para esta obra" : textoActaPendiente(oAct, estadosActas)}
           style={{ marginLeft: 6 }}

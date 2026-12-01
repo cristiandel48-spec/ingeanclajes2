@@ -553,7 +553,9 @@ export default function PanelCoordinadorFirma({
             gap: 12,
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", minWidth: 0, flex: 1 }}>
+          {/* Base de 220px: con base 0 el texto se apretaba al lado del boton
+              en el telefono, una palabra por renglon. Asi el boton baja. */}
+          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", minWidth: 0, flex: "1 1 220px" }}>
             {firmaActual ? (
               <div
                 style={{
@@ -593,7 +595,7 @@ export default function PanelCoordinadorFirma({
               </div>
             )}
 
-            <div style={{ minWidth: 0, flex: 1 }}>
+            <div style={{ minWidth: 0, flex: "1 1 150px" }}>
               <div
                 style={{
                   fontSize: 12.5,

@@ -14,6 +14,7 @@ import { C, boton } from "../../components/listadoEstilos";
 import { colorVencimiento, etiquetaVencimiento } from "../../lib/vencimientos";
 import { fmtD } from "../../lib/format";
 import { normalizarRazonSocial } from "../../lib/normalizarEntrada";
+import { DOS_RENGLONES } from "../../styles/designTokens";
 
 // En que grupo cae cada una. Los mismos cortes que usaba la pantalla.
 const grupoDe = (dias) => {
@@ -102,8 +103,10 @@ function Fila({ c, compacta, acciones, obra }) {
         <span style={{ fontSize: 14, fontWeight: 700, color: C.tinta }}>{cliente}</span>
         <span style={{ fontSize: 11, color: C.tenue }}>{c.numero || c.id}</span>
       </div>
+      {/* En el telefono (compacta) en dos renglones: en uno la fecha del
+          proximo mantenimiento se cortaba y era lo que se venia a buscar. */}
       <div style={{ fontSize: 12, color: C.apagado, marginTop: 1,
-        overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{debajo}</div>
+        ...(compacta ? DOS_RENGLONES : { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }) }}>{debajo}</div>
     </>
   );
 

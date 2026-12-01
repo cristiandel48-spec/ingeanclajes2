@@ -5,6 +5,7 @@ import { listarUsuarios } from "../lib/backend";
 import { normalizarNombrePropio } from "../lib/normalizarEntrada";
 import { ROL_LABEL, sinCuentasSoporte } from "../lib/permisos";
 import { resolverEstadoConexionUsuario } from "../lib/actividadConexiones";
+import { useIsMobile } from "../hooks/useMediaQuery";
 
 // Registro unificado de auditoría y cambios en el sistema.
 // Aplica para Ingreso de usuarios, Obras, Horarios, Cotizaciones, Informes y Certificaciones.
@@ -113,6 +114,7 @@ const ESTILOS_TIPO = {
 };
 
 export default function AuditoriaDocumentos({ ctx }) {
+  const isMobile = useIsMobile();
   const {
     cotizaciones = [],
     informes = [],
@@ -665,6 +667,50 @@ export default function AuditoriaDocumentos({ ctx }) {
         </>
       ) : (
         <>
+          {/* En el telefono, tarjetas: la tabla de siete columnas dejaba el
+              detalle en una columna de una palabra por renglon, cortada por
+              la derecha. */}
+          {isMobile ? (
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {visibles.map((doc) => {
+                const estiloBadge = ESTILOS_TIPO[doc.tipoKey] || ESTILOS_TIPO.cotizacion;
+                const enLinea = doc.tipoKey === "ingreso" && doc.usuarioData?.estaEnLinea;
+                const creador = doc.creadoPorNombre || "no registrado";
+                return (
+                  <div key={doc.id} style={{ border: "1px solid var(--border)", borderRadius: 10, padding: "10px 12px",
+                    background: enLinea ? "rgba(16, 185, 129, 0.05)" : "var(--surface)", fontSize: 12, minWidth: 0 }}>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                      <span style={{ fontWeight: 700, color: enLinea ? "#16a34a" : "var(--text-main)" }}>{doc.codigo}</span>
+                      {tab === "todos" && (
+                        <span style={{ background: estiloBadge.bg, color: estiloBadge.text, border: `1px solid ${estiloBadge.border}`,
+                          borderRadius: 6, padding: "2px 7px", fontSize: 11, fontWeight: 600, whiteSpace: "nowrap" }}>
+                          {doc.tipoDoc}
+                        </span>
+                      )}
+                    </div>
+                    <div style={{ fontWeight: 500, color: "var(--text-main)", marginTop: 4, overflowWrap: "anywhere",
+                      display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                      {doc.referencia}
+                    </div>
+                    {doc.subreferencia && doc.subreferencia !== doc.referencia && (
+                      <div title={doc.subreferencia} style={{ fontSize: 11, color: enLinea ? "#16a34a" : "var(--text-muted)", marginTop: 2, overflowWrap: "anywhere",
+                        display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                        {doc.subreferencia}
+                      </div>
+                    )}
+                    <div style={{ marginTop: 6, color: "var(--text-muted)", fontSize: 11, lineHeight: 1.5 }}>
+                      Lo creó <strong style={{ color: "var(--text-main)", fontWeight: 600 }}>{creador}</strong>
+                      {doc.creadoEn ? ` · ${fechaHora(doc.creadoEn)}` : ""}
+                      <br />
+                      {doc.modificadoPorNombre
+                        ? <>Última edición <strong style={{ color: "var(--text-main)", fontWeight: 600 }}>{doc.modificadoPorNombre}</strong>{doc.modificadoEn ? ` · ${fechaHora(doc.modificadoEn)}` : ""}</>
+                        : "Sin modificaciones"}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
           <div style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12, minWidth: 800 }}>
               <thead>
@@ -740,6 +786,7 @@ export default function AuditoriaDocumentos({ ctx }) {
               </tbody>
             </table>
           </div>
+          )}
 
           {filas.length > 20 && (
             <button

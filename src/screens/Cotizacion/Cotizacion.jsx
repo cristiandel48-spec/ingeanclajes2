@@ -1638,11 +1638,17 @@ export default function Cotizacion({ctx}){
           gap: 10,
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0, minWidth: 0 }}>
+        {/* En el telefono este renglon ocupa todo el ancho y el nombre del
+            cliente es el que cede: antes el total quedaba cortado en «$ 7…»,
+            que es justo lo que se viene a mirar. */}
+        <div style={{ display: "flex", alignItems: "center", gap: isMobile ? 8 : 10, minWidth: 0, flexWrap: "nowrap",
+          flexShrink: isMobile ? 1 : 0, width: isMobile ? "100%" : "auto" }}>
           <Button
             variante="texto"
             tam="sm"
             icono="flechaIzq"
+            soloIcono={isMobile}
+            aria-label="Volver al listado de cotizaciones"
             onClick={salirDelEditor}
             title="Volver al listado de cotizaciones"
           >
@@ -1662,7 +1668,9 @@ export default function Cotizacion({ctx}){
               letterSpacing: "-0.01em",
               color: "var(--text-primary)",
               whiteSpace: "nowrap",
-              maxWidth: isMobile ? "110px" : "220px",
+              maxWidth: isMobile ? "none" : "220px",
+              flex: isMobile ? "1 1 auto" : undefined,
+              minWidth: 0,
               overflow: "hidden",
               textOverflow: "ellipsis",
             }}
@@ -1671,7 +1679,7 @@ export default function Cotizacion({ctx}){
             {cl.nombre ? cl.nombre : "Nuevo cliente"}
           </span>
 
-          <span style={{ fontSize: 14, color: "var(--text-secondary)", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", letterSpacing: "-0.01em" }}>
+          <span style={{ fontSize: 14, color: "var(--text-secondary)", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", letterSpacing: "-0.01em", flexShrink: 0, marginLeft: isMobile ? "auto" : 0 }}>
             {variasPropuestas ? `Desde ${fmt(totalCotizacionCalculado)}` : fmt(totalCotizacionCalculado)}
           </span>
         </div>

@@ -355,6 +355,13 @@ ${componentesCss}
       main [style*="grid-template-columns"]:not(.doc-shell):not(.doc-shell *):not(#pz):not(#pz *):not(.tabla-items):not(.no-collapse-grid):not(.fototeca-grid):not(.calendario-grid):not(.calendario-semana):not(.calendario-dias):not(.grid-2-col) {
         grid-template-columns: 1fr !important;
       }
+      /* Un campo con «grid-column: span 2» dentro de una rejilla ya colapsada a
+         una columna crea una segunda columna invisible: la mitad del formulario
+         quedaba fuera de la pantalla (Tipo, Fecha, NIT en Certificaciones).
+         Aqui ocupa la unica columna que hay. */
+      main [style*="grid-template-columns"]:not(.doc-shell):not(.doc-shell *):not(#pz):not(#pz *):not(.tabla-items):not(.no-collapse-grid):not(.fototeca-grid):not(.calendario-grid):not(.calendario-semana):not(.calendario-dias):not(.grid-2-col) > [style*="grid-column"] {
+        grid-column: 1 / -1 !important;
+      }
 
       /* Rejilla de calendario mensual: exactamente 7 columnas en móvil */
       .calendario-semana,
@@ -374,8 +381,12 @@ ${componentesCss}
         gap: 10px !important;
       }
 
-      /* Permite salto de línea en grupos de botones y formularios sin romper tarjetas ni encabezados */
-      main [style*="display: flex"]:not([data-no-wrap]):not([style*="nowrap"]):not(.no-wrap):not(.doc-shell):not(.doc-shell *):not(#pz):not(#pz *):not(.print-header-root):not(.print-header-root *):not(article > div):not(article [style*="space-between"]) {
+      /* Permite salto de línea en grupos de botones y formularios sin romper tarjetas ni encabezados.
+         No a las columnas (flex-direction: column): ahí el salto de línea vuelve
+         el contenedor «de varias líneas» y cada hijo se estira al ancho de su
+         texto más largo, en vez del de la pantalla. Así se salía del celular el
+         recuadro de «Alertas operativas» del Dashboard, cortado por la derecha. */
+      main [style*="display: flex"]:not([style*="flex-direction: column"]):not([data-no-wrap]):not([style*="nowrap"]):not(.no-wrap):not(.doc-shell):not(.doc-shell *):not(#pz):not(#pz *):not(.print-header-root):not(.print-header-root *):not(article > div):not(article [style*="space-between"]) {
         flex-wrap: wrap;
       }
 

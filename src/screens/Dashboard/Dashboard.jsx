@@ -412,7 +412,7 @@ export default function Dashboard({ ctx, go }) {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: isMobile ? "1fr" : "minmax(0, 1.22fr) minmax(0, 1fr)",
+          gridTemplateColumns: isMobile ? "minmax(0, 1fr)" : "minmax(0, 1.22fr) minmax(0, 1fr)",
           gap: ESPACIO.lg,
           // Arriba los dos: alineado abajo, el saludo bajaba y dejaba un hueco
           // encima cuando las tarjetas eran mas altas.
@@ -452,7 +452,7 @@ export default function Dashboard({ ctx, go }) {
             // Siempre las tres en una fila: si bajaba una a otra fila, la
             // columna crecia y dejaba un hueco encima del saludo. minmax y no
             // 1fr a secas para que no se salgan de la columna.
-            gridTemplateColumns: isMobile ? "1fr 1fr 1fr" : "repeat(3, minmax(0, 1fr))",
+            gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
             gap: ESPACIO.sm,
             minWidth: 0,
           }}
@@ -486,7 +486,7 @@ export default function Dashboard({ ctx, go }) {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: isMobile ? "1fr" : "minmax(0, 1.22fr) minmax(0, 1fr)",
+          gridTemplateColumns: isMobile ? "minmax(0, 1fr)" : "minmax(0, 1.22fr) minmax(0, 1fr)",
           gap: ESPACIO.lg,
           alignItems: "start",
         }}

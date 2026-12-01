@@ -12,6 +12,7 @@ import { normalizarFrase } from "../../lib/normalizarEntrada";
 import { B, SI } from "../../styles/tokens";
 import { agruparCatalogo } from "../../lib/catalogo";
 import { useAppData } from "../../context/AppDataContext";
+import { useIsMobile } from "../../hooks/useMediaQuery";
 import { encuadrarTramos } from "../../lib/maps";
 import { fusionarMediciones } from "../../lib/medicionesAItems";
 import { fmt } from "../../lib/format";
@@ -58,6 +59,7 @@ export default function PropuestaEditor({
   });
   // El catalogo sale de la base; si todavia no hay nada guardado, del codigo.
   const { catalogoItems } = useAppData();
+  const isMobile = useIsMobile();
   const catalogo = useMemo(() => agruparCatalogo(catalogoItems), [catalogoItems]);
   // -1: ninguna categoria elegida (la propuesta esta en «Ninguno» o su tipo
   // todavia no tiene categoria en el catalogo).
@@ -1154,13 +1156,21 @@ export default function PropuestaEditor({
           )}
 
           {/* Tabla de ítems con Data-Grid corporativo */}
-          <div className="tabla-items" style={{ border: "1px solid var(--border, #eaecf0)", borderRadius: 12, overflow: "hidden", marginBottom: 12, background: "var(--surface, #ffffff)" }}>
+          {/* En el telefono la tabla no cabia: se desarmaba en una sola columna
+              con la descripcion cortada. Alli cada item es una tarjeta: la
+              descripcion completa arriba y debajo cantidad, unidad y valor,
+              cada uno con su rotulo porque ya no hay encabezado de columnas. */}
+          <div className={isMobile ? undefined : "tabla-items"} style={{ border: "1px solid var(--border, #eaecf0)", borderRadius: 12, overflow: "hidden", marginBottom: 12, background: "var(--surface, #ffffff)" }}>
+            {!isMobile && (
             <div style={{ display: "grid", gridTemplateColumns: "3fr 0.65fr 0.75fr 1.1fr 1.1fr 32px", background: "var(--surface-subtle, #f8fafc)", color: "var(--text-muted, #475467)", fontSize: 11, fontWeight: 700, textTransform: "uppercase", padding: "10px 12px", letterSpacing: ".05em", borderBottom: "1px solid var(--border, #eaecf0)" }}>
               <span>Descripción</span><span>Cant.</span><span>Unidad</span><span>Valor unit.</span><span style={{ textAlign: "right" }}>Subtotal</span><span />
             </div>
-            {p.items.map((it, idx) => (
-              <div key={it.id} style={{ display: "grid", gridTemplateColumns: "3fr 0.65fr 0.75fr 1.1fr 1.1fr 32px", alignItems: "center", padding: "6px 10px", background: idx % 2 === 0 ? "var(--surface, #ffffff)" : "var(--surface-subtle, #fafbfd)", borderTop: "1px solid var(--border, #f2f4f7)" }}>
-                <input
+            )}
+            {p.items.map((it, idx) => {
+              const Descripcion = isMobile ? "textarea" : "input";
+              const desc = (
+                <Descripcion
+                  rows={isMobile ? 2 : undefined}
                   value={it.desc}
                   onChange={e => setItems(prev => prev.map(item => item.id === it.id ? { ...item, desc: e.target.value.toUpperCase() } : item))}
                   onPaste={e => {
@@ -1185,8 +1195,11 @@ export default function PropuestaEditor({
                   }}
                   placeholder="DESCRIPCIÓN DEL ÍTEM"
                   title="Descripción del ítem (se corrige ortografía y tildes automáticamente)"
-                  style={{ ...SI, fontSize: 12, padding: "5px 8px", textTransform: "uppercase" }}
+                  style={{ ...SI, fontSize: 12, padding: "5px 8px", textTransform: "uppercase",
+                    ...(isMobile ? { resize: "vertical", lineHeight: 1.35, fontFamily: "inherit" } : {}) }}
                 />
+              );
+              const cant = (
                 <input
                   type="number"
                   min="0"
@@ -1194,6 +1207,8 @@ export default function PropuestaEditor({
                   onChange={e => setItems(prev => prev.map(item => item.id === it.id ? { ...item, cant: Math.max(0, parseFloat(e.target.value) || 0) } : item))}
                   style={{ ...SI, fontSize: 12, padding: "5px 8px", textAlign: "center" }}
                 />
+              );
+              const unidad = (
                 <input
                   value={it.unit}
                   onChange={e => setItems(prev => prev.map(item => item.id === it.id ? { ...item, unit: e.target.value.toUpperCase() } : item))}
@@ -1207,6 +1222,8 @@ export default function PropuestaEditor({
                   placeholder="UN"
                   style={{ ...SI, fontSize: 12, padding: "5px 8px", textAlign: "center", textTransform: "uppercase" }}
                 />
+              );
+              const valor = (
                 <input
                   type="text"
                   inputMode="numeric"
@@ -1219,9 +1236,13 @@ export default function PropuestaEditor({
                   placeholder="0"
                   style={{ ...SI, fontSize: 12, padding: "5px 8px", textAlign: "right", fontVariantNumeric: "tabular-nums" }}
                 />
+              );
+              const subtotal = (
                 <div style={{ textAlign: "right", fontSize: 12.5, fontWeight: 700, color: "var(--text-main, #101828)", paddingRight: 6, fontVariantNumeric: "tabular-nums" }}>
                   {fmt(it.cant * it.vu)}
                 </div>
+              );
+              const quitar = (
                 <button
                   type="button"
                   title="Quitar ítem"
@@ -1230,8 +1251,33 @@ export default function PropuestaEditor({
                   onMouseEnter={e => { e.currentTarget.style.color = "#d92d20"; }}
                   onMouseLeave={e => { e.currentTarget.style.color = "#98a2b3"; }}
                 >×</button>
-              </div>
-            ))}
+              );
+              const fondo = idx % 2 === 0 ? "var(--surface, #ffffff)" : "var(--surface-subtle, #fafbfd)";
+              if (isMobile) {
+                const rotulo = { display: "flex", flexDirection: "column", gap: 3, fontSize: 10.5, fontWeight: 700,
+                  color: "var(--text-muted, #475467)", textTransform: "uppercase", letterSpacing: ".04em", minWidth: 0 };
+                return (
+                  <div key={it.id} style={{ display: "flex", flexDirection: "column", gap: 8, padding: "10px 12px",
+                    background: fondo, borderTop: idx ? "1px solid var(--border, #f2f4f7)" : "none" }}>
+                    {desc}
+                    <div className="no-collapse-grid" style={{ display: "grid", gridTemplateColumns: "minmax(0, .8fr) minmax(0, .8fr) minmax(0, 1.4fr)", gap: 6 }}>
+                      <label style={rotulo}>Cant.{cant}</label>
+                      <label style={rotulo}>Unidad{unidad}</label>
+                      <label style={rotulo}>Valor unit.{valor}</label>
+                    </div>
+                    <div data-no-wrap style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                      <span style={{ fontSize: 11, color: "var(--text-muted, #475467)" }}>Subtotal</span>
+                      <span style={{ display: "flex", alignItems: "center", gap: 6 }}>{subtotal}{quitar}</span>
+                    </div>
+                  </div>
+                );
+              }
+              return (
+                <div key={it.id} style={{ display: "grid", gridTemplateColumns: "3fr 0.65fr 0.75fr 1.1fr 1.1fr 32px", alignItems: "center", padding: "6px 10px", background: fondo, borderTop: "1px solid var(--border, #f2f4f7)" }}>
+                  {desc}{cant}{unidad}{valor}{subtotal}{quitar}
+                </div>
+              );
+            })}
             {p.items.length === 0 && (
               <div style={{ padding: "22px 14px", textAlign: "center", fontSize: 12.5, color: "var(--text-subtle, #98a2b3)" }}>
                 Sin ítems en esta propuesta — agrega ítems desde el catálogo o agrega una línea manual abajo.

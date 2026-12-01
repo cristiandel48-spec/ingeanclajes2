@@ -4,6 +4,7 @@ import { useIsMobile, useMediaQuery } from "../../hooks/useMediaQuery";
 import { BarraFija, CABECERA_FIJA, ConmutadorVista, EmptyState, StatusPill } from "../../components/ui";
 import { ESTADO_FIRMA } from "../../lib/firmaRecibido";
 import Icono from "../../components/ui/Icono";
+import { DOS_RENGLONES } from "../../styles/designTokens";
 
 const ORDENES = [
   { key: "recientes", label: "Más recientes", comparar: (a, b) => enMilis(b.fechaInforme) - enMilis(a.fechaInforme) || String(b.id).localeCompare(String(a.id)) },
@@ -70,6 +71,10 @@ export default function ListaInformes({ informes = [], acciones = {}, estadosFir
       return "tabla";
     }
   });
+
+  // En el telefono siempre tarjetas: la lista es una tabla de siete columnas
+  // que ahi se apilaba en desorden y obligaba a correr la pantalla de lado.
+  const vistaEfectiva = isMobile ? "cuadricula" : modoVista;
 
   const cambiarModoVista = (nuevoModo) => {
     setModoVista(nuevoModo);
@@ -284,7 +289,7 @@ export default function ListaInformes({ informes = [], acciones = {}, estadosFir
           </div>
 
           {/* Conmutador Cuadrícula / Lista */}
-          <ConmutadorVista valor={modoVista} onChange={cambiarModoVista} opciones={[{ id: "cuadricula", icono: "cuadricula", titulo: "Ver como tarjetas" }, { id: "tabla", icono: "lista", titulo: "Ver como lista" }]} />
+          {!isMobile && <ConmutadorVista valor={modoVista} onChange={cambiarModoVista} opciones={[{ id: "cuadricula", icono: "cuadricula", titulo: "Ver como tarjetas" }, { id: "tabla", icono: "lista", titulo: "Ver como lista" }]} />}
 
           {/* Selector de Orden */}
           <select
@@ -320,7 +325,7 @@ export default function ListaInformes({ informes = [], acciones = {}, estadosFir
             texto={busqueda ? `No hay ningún informe que coincida con «${busqueda}». Prueba con otro término.` : "Los informes de actividades se generan a partir de los avances de cada obra."}
           />
         </div>
-      ) : modoVista === "cuadricula" ? (
+      ) : vistaEfectiva === "cuadricula" ? (
         <div
           style={{
             display: "grid",
@@ -508,7 +513,7 @@ function TarjetaInformeApple({ informe: inf, acciones, estadoFirma }) {
                 }}
               >
                 <Icono nombre="camara" size={14} />
-                <span>{fotos} fotos</span>
+                <span>{fotos} {fotos === 1 ? "foto" : "fotos"}</span>
               </span>
             ) : (
               <span
@@ -540,25 +545,23 @@ function TarjetaInformeApple({ informe: inf, acciones, estadoFirma }) {
             color: "var(--text-main, #101828)",
             margin: "0 0 3px",
             lineHeight: 1.3,
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
             maxWidth: "100%",
+            ...DOS_RENGLONES,
           }}
         >
           {proyecto}
         </h3>
 
-        {/* Subtítulo: Obra y periodo */}
+        {/* Subtítulo: Obra y periodo. En dos renglones: en uno el periodo
+            quedaba en «al 28 de …» en el telefono. */}
         <div
           style={{
             fontSize: 12,
             color: "var(--text-muted, #667085)",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
             maxWidth: "100%",
             marginBottom: 8,
+            lineHeight: 1.4,
+            ...DOS_RENGLONES,
           }}
         >
           <Icono nombre="ubicacion" size={14} style={{ display: "inline-block", verticalAlign: "-2px", marginRight: 4 }} />{localizacion || "Obra"} · <strong style={{ fontVariantNumeric: "tabular-nums", color: "var(--text-main, #101828)" }}>{inf.obraId || "—"}</strong>
@@ -611,13 +614,14 @@ function TarjetaInformeApple({ informe: inf, acciones, estadoFirma }) {
         </div>
       </div>
 
-      {/* Pie de tarjeta con botones estilo Apple */}
+      {/* Pie de tarjeta con botones estilo Apple. Si no caben junto al
+          cliente -en el telefono el ultimo quedaba pegado al borde- bajan. */}
       <div
-        className="no-wrap"
         style={{
           borderTop: "1px solid var(--border, rgba(0, 0, 0, 0.06))",
           paddingTop: 12,
           display: "flex",
+          flexWrap: "wrap",
           justifyContent: "space-between",
           alignItems: "center",
           gap: 8,
@@ -630,7 +634,7 @@ function TarjetaInformeApple({ informe: inf, acciones, estadoFirma }) {
           {inf.cliente ? inf.cliente : "Informe de actividades"}
         </span>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, minWidth: 0 }} onClick={(e) => e.stopPropagation()}>
           <button
             type="button"
             title="Ver informe completo"

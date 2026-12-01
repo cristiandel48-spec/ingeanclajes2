@@ -7,6 +7,7 @@ import IconoPalomita from "../../components/ui/IconoPalomita";
 import Icono from "../../components/ui/Icono";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { BarraFija, CABECERA_FIJA, ConmutadorVista, EmptyState } from "../../components/ui";
+import { DOS_RENGLONES } from "../../styles/designTokens";
 
 const ORDENES = [
   {
@@ -1018,9 +1019,8 @@ function TarjetaObraApple({
             color: "var(--text-main, #101828)",
             margin: "0 0 2px",
             lineHeight: 1.3,
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
+            // Hasta dos renglones en vez de uno cortado con «…».
+            ...DOS_RENGLONES,
             maxWidth: "100%",
           }}
         >
@@ -1031,9 +1031,7 @@ function TarjetaObraApple({
             style={{
               fontSize: 12,
               color: "var(--text-muted, #667085)",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
+              ...DOS_RENGLONES,
               maxWidth: "100%",
             }}
           >

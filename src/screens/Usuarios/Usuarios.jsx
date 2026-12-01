@@ -279,7 +279,8 @@ export default function Usuarios({ ctx }) {
   useEffect(() => { accionesRef.current = { enviarNovedades, abrirNuevo }; });
   useAccionesPantalla(
     <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
-      <Button variante="texto" tam="sm" disabled={guardando || cargando} onClick={() => accionesRef.current.enviarNovedades()}>
+      {/* Con icono: en el telefono queda solo el sobre y el titulo cabe. */}
+      <Button variante="texto" tam="sm" icono="correo" title="Enviar novedades por correo" disabled={guardando || cargando} onClick={() => accionesRef.current.enviarNovedades()}>
         {guardando ? "Enviando…" : "Enviar novedades por correo"}
       </Button>
       <Button variante="oscuro" tam="sm" icono="mas" onClick={() => accionesRef.current.abrirNuevo()}>

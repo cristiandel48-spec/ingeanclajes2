@@ -665,41 +665,21 @@ export default function Certificaciones({ctx}){
         </Button>
       </div>
     ) : (!sel && !nueva) ? (
+      // Botones del kit con icono: en el telefono quedan solo con el «+» y el
+      // titulo del modulo ya no se corta. Ahi va solo el de certificacion: la
+      // recertificacion se elige en el tipo, dentro del formulario.
       <div style={{ display: "flex", gap: 7, alignItems: "center" }}>
-        <button
-          style={{
-            background: "var(--surface, #ffffff)",
-            color: "var(--text-main, #101828)",
-            border: "1px solid var(--border, rgba(0, 0, 0, 0.12))",
-            borderRadius: 10,
-            padding: "7px 13px",
-            fontSize: 12,
-            fontWeight: 600,
-            cursor: "pointer",
-            fontFamily: "inherit",
-            whiteSpace: "nowrap",
-            boxShadow: "0 1px 2px rgba(0,0,0,0.02)",
-          }}
-          onClick={() => abrirNuevaCertificacion("Recertificación")}
-        >
-          + Recertificación
-        </button>
-        <button
-          style={{
-            ...B("#1d1d1f"),
-            fontSize: 12,
-            padding: "7px 14px",
-            fontWeight: 600,
-            borderRadius: 10,
-            boxShadow: "0 1px 3px rgba(0, 0, 0, 0.12)",
-          }}
-          onClick={() => abrirNuevaCertificacion("Certificación")}
-        >
-          + Certificación
-        </button>
+        {!isMobile && (
+          <Button variante="secondary" tam="sm" icono="mas" onClick={() => abrirNuevaCertificacion("Recertificación")}>
+            Recertificación
+          </Button>
+        )}
+        <Button variante="oscuro" tam="sm" icono="mas" title="Nueva certificación" onClick={() => abrirNuevaCertificacion("Certificación")}>
+          Certificación
+        </Button>
       </div>
     ) : null,
-    [sel, nueva, descargandoPdf]
+    [sel, nueva, descargandoPdf, isMobile]
   );
   useTituloPantalla(sel && !nueva ? `Certificación ${sel.numero || sel.id}` : null);
 

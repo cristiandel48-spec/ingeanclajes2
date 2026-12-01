@@ -12,6 +12,7 @@ import { getQuoteActiveProposal, getTipoCotizacionLabel, resolverTipoCotizacion 
 import { TEXTOS_DOCUMENTO_DEFAULT } from "../../lib/cotizacionTextos";
 import { useMediaQuery, useIsMobile } from "../../hooks/useMediaQuery";
 import { BarraFija, CABECERA_FIJA, ConmutadorVista, EmptyState } from "../../components/ui";
+import { DOS_RENGLONES } from "../../styles/designTokens";
 
 const ORDENES = [
   {
@@ -782,9 +783,9 @@ function TarjetaCotizacionApple({ cotizacion: c, acciones, onInspeccionar }) {
             margin: "0 0 3px",
             lineHeight: 1.3,
             letterSpacing: "-0.01em",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
+            // Hasta dos renglones: en el telefono un nombre largo («PROMOTORA
+            // DE PROYECTOS INMOBILI…») se cortaba en uno y no se sabia de quien era.
+            ...DOS_RENGLONES,
             maxWidth: "100%",
           }}
         >
@@ -797,9 +798,7 @@ function TarjetaCotizacionApple({ cotizacion: c, acciones, onInspeccionar }) {
             fontWeight: 400,
             color: "var(--text-muted, #475467)",
             lineHeight: 1.4,
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
+            ...DOS_RENGLONES,
             maxWidth: "100%",
           }}
         >
@@ -810,12 +809,14 @@ function TarjetaCotizacionApple({ cotizacion: c, acciones, onInspeccionar }) {
       </div>
 
       {/* Pie de la tarjeta: Total y Botones de acción */}
+      {/* Si los botones no caben junto al total -en el telefono no cabian y
+          los ultimos quedaban por fuera de la tarjeta- bajan a otro renglon. */}
       <div
-        className="no-wrap"
         style={{
           borderTop: "1px solid var(--border, rgba(0, 0, 0, 0.06))",
           paddingTop: 12,
           display: "flex",
+          flexWrap: "wrap",
           justifyContent: "space-between",
           alignItems: "center",
           gap: 8,
@@ -847,7 +848,7 @@ function TarjetaCotizacionApple({ cotizacion: c, acciones, onInspeccionar }) {
           </div>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 5, flexShrink: 0 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 5, minWidth: 0 }}>
           <button
             type="button"
             title="Ver el documento de la cotización"

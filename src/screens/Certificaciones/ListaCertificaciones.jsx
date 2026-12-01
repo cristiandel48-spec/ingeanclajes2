@@ -96,6 +96,10 @@ export default function ListaCertificaciones({ certs = [], acciones = {} }) {
     }
   });
 
+  // En el telefono siempre tarjetas: la lista es una tabla ancha que ahi se
+  // apilaba en desorden y obligaba a correr la pantalla de lado.
+  const vistaEfectiva = isMobile ? "cuadricula" : modoVista;
+
   const cambiarModoVista = (nuevoModo) => {
     setModoVista(nuevoModo);
     try {
@@ -377,7 +381,7 @@ export default function ListaCertificaciones({ certs = [], acciones = {} }) {
           </select>
 
           {/* Conmutador Cuadrícula / Lista */}
-          <ConmutadorVista valor={modoVista} onChange={cambiarModoVista} opciones={[{ id: "cuadricula", icono: "cuadricula", titulo: "Ver como tarjetas" }, { id: "tabla", icono: "lista", titulo: "Ver como lista" }]} />
+          {!isMobile && <ConmutadorVista valor={modoVista} onChange={cambiarModoVista} opciones={[{ id: "cuadricula", icono: "cuadricula", titulo: "Ver como tarjetas" }, { id: "tabla", icono: "lista", titulo: "Ver como lista" }]} />}
         </div>
       </div>
       </BarraFija>
@@ -391,7 +395,7 @@ export default function ListaCertificaciones({ certs = [], acciones = {} }) {
             texto={busqueda ? `No hay ninguna certificación que coincida con «${busqueda}». Prueba con otro término.` : "Las certificaciones de calidad se emiten una vez finalizadas las obras y aprobados los informes técnicos."}
           />
         </div>
-      ) : modoVista === "cuadricula" ? (
+      ) : vistaEfectiva === "cuadricula" ? (
         <div
           style={{
             display: "grid",

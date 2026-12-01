@@ -14,6 +14,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { normalizarRazonSocial } from "../../lib/normalizarEntrada";
 import { useIsMobile } from "../../hooks/useMediaQuery";
 import { BarraFija, Button, CABECERA_FIJA, Icono, StatusPill } from "../../components/ui";
+import { DOS_RENGLONES } from "../../styles/designTokens";
 
 const ORDENES = [
   { key: "nombre",   label: "Nombre A–Z",    comparar: (a, b) => String(a.nombre || "").localeCompare(String(b.nombre || ""), "es") },
@@ -252,7 +253,11 @@ function FilaCliente({ c, acciones, compacta }) {
     c.certificacionesTotal ? `${c.certificacionesTotal} cert` : "",
   ].filter(Boolean).join(" · ");
 
-  const texto2 = { fontSize: 12, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
+  // En el telefono (compacta) los textos van en varios renglones: en uno solo
+  // un nombre largo estiraba la fila fuera de la tarjeta y tapaba «Editar».
+  const texto2 = compacta
+    ? { fontSize: 12, color: "var(--text-secondary)", overflowWrap: "anywhere" }
+    : { fontSize: 12, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
   const accionesFila = (
     <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 2 }} onClick={(e) => e.stopPropagation()}>
       <Button variante="texto" tam="sm" onClick={() => acciones.editar?.(c)}>Editar</Button>
@@ -281,10 +286,14 @@ function FilaCliente({ c, acciones, compacta }) {
         background: encima ? "var(--surface-subtle, #f5f5f7)" : "transparent",
         cursor: "pointer",
         fontSize: 13,
+        minWidth: 0,
       }}
     >
       <div style={{ minWidth: 0, paddingRight: 10 }}>
-        <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+        <div style={{
+          fontSize: 13, fontWeight: 600, color: "var(--text-primary)",
+          ...(compacta ? DOS_RENGLONES : { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }),
+        }}>
           {nombre}
         </div>
         {donde && <div style={{ ...texto2, fontSize: 12, marginTop: 1 }}>{donde}</div>}

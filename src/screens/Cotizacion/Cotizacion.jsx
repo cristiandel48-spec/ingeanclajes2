@@ -12,6 +12,7 @@ import PropuestaEditor from "./PropuestaEditor";
 import TituloPaso from "./TituloPaso";
 import SelectorCiudadColombia from "../../components/SelectorCiudadColombia";
 import { useMediaQuery, useIsMobile } from "../../hooks/useMediaQuery";
+import { useOcultarAlBajar } from "../../hooks/useOcultarAlBajar";
 import { useSubirAlFormulario } from "../../hooks/useSubirAlFormulario";
 import { TEXTOS_DOCUMENTO_DEFAULT, getTextosDocumento } from "../../lib/cotizacionTextos";
 import LBL from "../../components/ui/LBL";
@@ -83,6 +84,9 @@ export default function Cotizacion({ctx}){
   const [verDocumento,setVerDocumento]=useState(false);
   const cabeEnDosColumnas=useMediaQuery("(min-width: 1250px)");
   const isMobile = useIsMobile();
+  // En el telefono, al bajar por el formulario, la barra del editor deja solo
+  // el renglon del total y Guardar; al subir vuelven Armar y Documento.
+  const barraCompacta = useOcultarAlBajar(isMobile);
   // Aviso posterior a aprobar: explica que se creo y que sigue.
   const [obraCreada,setObraCreada]=useState(null);
   const [editCot,setEditCot]=useState(null);
@@ -1631,11 +1635,12 @@ export default function Cotizacion({ctx}){
           WebkitBackdropFilter: "saturate(180%) blur(20px)",
           borderRadius: 14,
           border: "1px solid var(--separator)",
-          padding: isMobile ? "6px 8px 8px" : "6px 10px 8px 4px",
+          padding: isMobile ? (barraCompacta ? "6px 8px" : "6px 8px 8px") : "6px 10px 8px 4px",
           marginBottom: 16,
           display: "flex",
           flexDirection: "column",
-          gap: 6,
+          gap: barraCompacta ? 0 : 6,
+          transition: "padding .2s ease, gap .2s ease",
         }}
       >
         {/* El nombre del cliente es el que cede: antes el total quedaba
@@ -1696,10 +1701,14 @@ export default function Cotizacion({ctx}){
           </Button>
         </div>
 
-        <div style={{
+        <div aria-hidden={barraCompacta || undefined} inert={barraCompacta || undefined} style={{
           display: "flex", alignItems: "center", flexWrap: "wrap",
-          gap: isMobile ? 6 : 18, paddingTop: 6, paddingLeft: isMobile ? 0 : 6,
-          borderTop: "1px solid var(--separator)",
+          gap: isMobile ? 6 : 18, paddingTop: barraCompacta ? 0 : 6, paddingLeft: isMobile ? 0 : 6,
+          borderTop: barraCompacta ? "0 solid transparent" : "1px solid var(--separator)",
+          // Se pliega con altura y opacidad, no con display:none, para que no
+          // salte de golpe.
+          maxHeight: barraCompacta ? 0 : 220, opacity: barraCompacta ? 0 : 1, overflow: "hidden",
+          transition: "max-height .22s ease, opacity .18s ease, padding .22s ease",
         }}>
           {(!usandoPlantilla || !dictando || !importando) && (
           <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>

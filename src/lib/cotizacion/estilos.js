@@ -107,6 +107,10 @@ export const CSS_COTIZACION = `
       .doc-copy { font-size: var(--texto); line-height:1.65; color:var(--tinta); max-width:160mm; margin:0 auto 3mm;
                   text-align: justify; text-justify: inter-word; hyphens: auto; }
       .doc-copy strong { color:var(--tinta) !important; font-weight:800; }
+      /* En la hoja de la propuesta el texto va al margen, como su titulo, las
+         fotos y el mapa: centrado en una columna mas angosta quedaba con una
+         sangria que parecia un error. */
+      .doc-copy.a-margen { max-width:none; margin-left:0; margin-right:0; }
 
       .cover {
         padding-top: 8mm;

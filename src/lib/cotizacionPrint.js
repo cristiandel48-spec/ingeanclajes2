@@ -142,11 +142,13 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
 
   const money = (n) => fmt(Number(n || 0));
   const numberFmt = (n) => Number(n || 0).toLocaleString("es-CO");
+  // Cantidades con coma decimal, como se escriben en Colombia («22,36»).
+  const fmtCantidad = (n) => Number(n || 0).toLocaleString("es-CO", { maximumFractionDigits: 2 });
   const formatFechaComercial = (value) => {
     if (!value) return "";
 
     if (value instanceof Date && !Number.isNaN(value.getTime())) {
-      return `${value.getDate()} DE ${monthNamesEs[value.getMonth()]} DEL ${value.getFullYear()}`;
+      return `${value.getDate()} DE ${monthNamesEs[value.getMonth()]} DE ${value.getFullYear()}`;
     }
 
     const raw = String(value || "").trim();
@@ -178,7 +180,7 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
     }
 
     if (Number.isFinite(day) && Number.isFinite(month) && Number.isFinite(year) && monthNamesEs[month]) {
-      return `${day} DE ${monthNamesEs[month]} DEL ${year}`;
+      return `${day} DE ${monthNamesEs[month]} DE ${year}`;
     }
 
     return raw.toUpperCase();
@@ -293,7 +295,7 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
                   ? escapeHtml(customNombre)
                   : (itemDescLimpio ? `PROPUESTA ${letra}: ${escapeHtml(itemDescLimpio)}` : `PROPUESTA ${letra}`);
                 const qtyNumber = Number(item?.cant || 0);
-                const qty = Number.isInteger(qtyNumber) ? numberFmt(qtyNumber) : qtyNumber.toFixed(2).replace(/\.00$/, "");
+                const qty = fmtCantidad(qtyNumber);
                 const unit = escapeHtml(normalizeProposalMeasureUnit(item?.unit || item?.unidad || "UND"));
                 const vu = money(item?.vu || 0);
 
@@ -317,7 +319,7 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
                 const itemsRows = items.map((it) => {
                   const itDesc = escapeHtml(corregirOrtografiaLocal(String(it?.desc || it?.descripcion || it?.nombre || "")).trim().toUpperCase());
                   const itQtyNumber = Number(it?.cant || 0);
-                  const itQty = Number.isInteger(itQtyNumber) ? numberFmt(itQtyNumber) : itQtyNumber.toFixed(2).replace(/\.00$/, "");
+                  const itQty = fmtCantidad(itQtyNumber);
                   const itUnit = escapeHtml(normalizeProposalMeasureUnit(it?.unit || it?.unidad || "UND"));
                   const itVu = money(it?.vu || 0);
                   const itSub = money(Number(it?.cant || 0) * Number(it?.vu || 0));
@@ -658,7 +660,7 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
       // y en la tabla salen impecables con ortografía correcta.
       const desc = escapeHtml(corregirOrtografiaLocal(String(item?.desc || `ITEM ${idx + 1}`)).toUpperCase());
       const qtyNumber = Number(item?.cant || 0);
-      const qty = Number.isInteger(qtyNumber) ? String(qtyNumber) : qtyNumber.toFixed(2).replace(/\.00$/, "");
+      const qty = fmtCantidad(qtyNumber);
       const unit = escapeHtml(item?.unit || "UND");
       const value = money(item?.vu || 0);
       const subtotal = money((Number(item?.cant || 0) * Number(item?.vu || 0)));
@@ -852,7 +854,7 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
     const mapH = hasMap ? altoMapaMm(propuesta) + 10 : 0;
     const mapaEnCabecera = Boolean(mapaHtml) && filasFotosExtra.length === 0;
     const notaContinuaHtml = !plan.juntoAlTexto
-      ? `<p class="doc-copy"><em>El detalle de precios continúa en la página siguiente.</em></p>`
+      ? `<p class="doc-copy a-margen"><em>El detalle de precios continúa en la página siguiente.</em></p>`
       : "";
     const notaEnCabecera = filasFotosExtra.length === 0 && (mapaEnCabecera || !mapaHtml);
 
@@ -869,18 +871,18 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
       ${hasClientReq ? `
         <div class="content-block">
           <div class="card-label block-label">Necesidad del cliente</div>
-          <p class="doc-copy">${escapeHtml(propuesta.requerimientoCliente)}</p>
+          <p class="doc-copy a-margen">${escapeHtml(propuesta.requerimientoCliente)}</p>
         </div>
       ` : ""}
       ${hasScope ? `
         <div class="content-block">
           <div class="card-label block-label">Alcance de esta propuesta</div>
-          <p class="doc-copy">${escapeHtml(propuesta.alcancePropuesta)}</p>
+          <p class="doc-copy a-margen">${escapeHtml(propuesta.alcancePropuesta)}</p>
         </div>
       ` : ""}
       ${hasNarrative ? `
         <div class="content-block">
-          <p class="doc-copy">${escapeHtml(propuesta.narrative)}</p>
+          <p class="doc-copy a-margen">${escapeHtml(propuesta.narrative)}</p>
         </div>
       ` : ""}
       ${primeraFilaFotosHtml}
@@ -1264,7 +1266,7 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
         </div>
       </div>
       <div>
-        <div class="card-label block-label">Cordialmente</div>
+        <div class="card-label block-label">Cordialmente,</div>
         <div class="sig-space">${firmaImg ? `<img class="sig-img" src="${escapeHtml(firmaImg)}" alt=""/>` : ""}</div>
         <div class="sig-name">${escapeHtml(textos.firmaNombre)}</div>
         <div class="sig-role">${escapeHtml(textos.firmaCargo)}</div>

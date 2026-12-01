@@ -222,6 +222,10 @@
       .doc-copy { font-size: var(--texto); line-height:1.65; color:var(--tinta); max-width:160mm; margin:0 auto 3mm;
                   text-align: justify; text-justify: inter-word; hyphens: auto; }
       .doc-copy strong { color:var(--tinta) !important; font-weight:800; }
+      /* En la hoja de la propuesta el texto va al margen, como su titulo, las
+         fotos y el mapa: centrado en una columna mas angosta quedaba con una
+         sangria que parecia un error. */
+      .doc-copy.a-margen { max-width:none; margin-left:0; margin-right:0; }
 
       .cover {
         padding-top: 8mm;
@@ -832,7 +836,7 @@
             </div>
             <div class="meta-cell">
               <div class="meta-label">Emisión</div>
-              <div class="meta-value">20 DE OCTUBRE DEL 2026</div>
+              <div class="meta-value">20 DE OCTUBRE DE 2026</div>
             </div>
             <div class="meta-cell">
               <div class="meta-label">Validez</div>
@@ -845,7 +849,7 @@
           </div>
           <div class="cover-foot">
             <span>Documento confidencial &middot; Uso exclusivo del destinatario</span>
-            <span>ENVIGADO, 20 DE OCTUBRE DEL 2026</span>
+            <span>ENVIGADO, 20 DE OCTUBRE DE 2026</span>
           </div>
         </div>
         
@@ -1450,7 +1454,7 @@
         </div>
       </div>
       <div>
-        <div class="card-label block-label">Cordialmente</div>
+        <div class="card-label block-label">Cordialmente,</div>
         <div class="sig-space"><img class="sig-img" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" alt=""/></div>
         <div class="sig-name">Ing. Jhon Jaime Sepúlveda Londoño</div>
         <div class="sig-role">Gerente General</div>

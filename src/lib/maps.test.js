@@ -9,7 +9,7 @@ describe("nombreDelTramo", () => {
   });
   it("el texto de la propuesta usa los mismos nombres", () => {
     expect(buildMeasurementNarrative([{ label: "LÍNEA 1", ml: 12.5, tipo: "LVH" }, { label: "Escalera", ml: 6, tipo: "ESC" }]))
-      .toBe("Tramo 1 de 12.50 ML, Escalera de 6.00 ML");
+      .toBe("Tramo 1 de 12,50 ML, Escalera de 6,00 ML");
   });
 });
 

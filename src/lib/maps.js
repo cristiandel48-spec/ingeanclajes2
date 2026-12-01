@@ -120,7 +120,8 @@ export function buildStaticMapLabelData(segments, center, zoom, width, height){
       angle,
       color: seg.tipo === "CON" ? "#EAB308" : seg.tipo === "LVV" ? "#22C55E" : seg.tipo === "ESC" ? "#F97316" : "#2563EB",
       title: nombreDelTramo(seg, idx),
-      value: `${Number(seg.ml || 0).toFixed(2)} m`,
+      // Con coma decimal, como se escribe en Colombia: «22,37 m».
+      value: `${Number(seg.ml || 0).toFixed(2).replace(".", ",")} m`,
     };
   }).filter(Boolean);
 }
@@ -200,7 +201,7 @@ export function measurementUnitFromType(tipo){
 
 export function buildMeasurementNarrative(list=[]){
   if(!Array.isArray(list) || !list.length) return "";
-  return list.map((seg,idx)=>`${nombreDelTramo(seg, idx)} de ${Number(seg.ml||0).toFixed(2)} ${measurementUnitFromType(seg.tipo)}`).join(', ');
+  return list.map((seg,idx)=>`${nombreDelTramo(seg, idx)} de ${Number(seg.ml||0).toFixed(2).replace(".", ",")} ${measurementUnitFromType(seg.tipo)}`).join(', ');
 }
 
 export function measurementsToQuoteItems(list=[]){

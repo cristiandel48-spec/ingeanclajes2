@@ -5,6 +5,9 @@ import { puedeVer } from "./permisos";
 export const CLAVE_AVISO_HORARIOS = "ingeanclajes_aviso_horarios_v2";
 export const CLAVE_AVISO_INVENTARIO = "ingeanclajes_aviso_inventario_v2";
 export const CLAVE_AVISO_COMISIONES = "ingeanclajes_aviso_comisiones_v1";
+// Las novedades de una tanda. Para anunciar otra, se cambia la clave y el
+// contenido de AvisoNovedades: quien vio esta, vuelve a ver la nueva.
+export const CLAVE_AVISO_NOVEDADES = "ingeanclajes_aviso_novedades_2026_11";
 
 // Dias en que el instructivo de Comisiones vuelve a salir aunque la persona ya
 // lo haya visto: se pidio repetirlo el lunes 30 de noviembre, el martes 1 y el
@@ -25,17 +28,39 @@ export function claveAvisoComisionesDelDia(claveBase, dia) {
 // quien salia y volvia a entrar en la misma pestaña no lo veia mas. Se borra
 // al iniciar y al cerrar sesion para que salga en cada ingreso. Las marcas de
 // «ya lo vi» van en otro almacen y no se tocan.
+// Lo mismo vale para el aviso de novedades.
 export function olvidarAhoraNoComisiones(almacen) {
   try {
+    const prefijos = [`${CLAVE_AVISO_COMISIONES}:`, `${CLAVE_AVISO_NOVEDADES}:`];
     const claves = [];
     for (let i = 0; i < almacen.length; i += 1) {
       const clave = almacen.key(i);
-      if (clave && clave.startsWith(`${CLAVE_AVISO_COMISIONES}:`)) claves.push(clave);
+      if (clave && prefijos.some((p) => clave.startsWith(p))) claves.push(clave);
     }
     claves.forEach((clave) => almacen.removeItem(clave));
   } catch {
     // Sin almacenamiento del navegador: no hay marca que borrar.
   }
+}
+
+// ¿Le falta ver el instructivo de Comisiones hoy? Para que el de novedades
+// espere a que se cierre: salen de a uno.
+export function avisoComisionesPendiente(membresia, authUserEmail, hoy) {
+  const nombre = personaDestinoAvisoComisiones(membresia, authUserEmail);
+  if (!nombre || !puedeVer(membresia, "comisiones")) return false;
+  const clave = claveAvisoComisionesDelDia(claveAvisoUsuario(CLAVE_AVISO_COMISIONES, membresia, authUserEmail, nombre), hoy);
+  return !leerMarcaAviso(localStorage, clave) && !leerMarcaAviso(sessionStorage, clave);
+}
+
+// El aviso de novedades: Paola Escobar, Richard Buelvas, Camila Sepúlveda y
+// Cristian Flórez, los mismos de los recorridos de Horarios e Inventario.
+// A Camila se la reconoce de forma estricta, como en Comisiones: con la
+// deteccion amplia, al gerente -tambien Sepúlveda- le saldria «Hola Camila».
+export function personaDestinoAvisoNovedades(membresia, authUserEmail) {
+  if (!membresia || membresia.activo === false) return null;
+  if (esCamilaSepulveda(membresia, authUserEmail)) return "Camila";
+  const nombre = personaDestinoAviso(membresia, authUserEmail);
+  return nombre === "Camila" ? null : nombre;
 }
 
 // El instructivo de Comisiones es solo para dos personas: Camila Sepúlveda,

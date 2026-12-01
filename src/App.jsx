@@ -4,7 +4,9 @@ import { AppDataProvider, useAppData } from "./context/AppDataContext";
 import AppShell from "./components/layout/AppShell";
 import { AccionesPantallaProvider } from "./context/accionesPantalla";
 import { pantallaInicial, puedeVer } from "./lib/permisos";
-import { CLAVE_AVISO_HORARIOS, CLAVE_AVISO_INVENTARIO, avisoModuloPendiente } from "./lib/avisosModulos";
+import { CLAVE_AVISO_HORARIOS, CLAVE_AVISO_INVENTARIO, avisoComisionesPendiente, avisoModuloPendiente } from "./lib/avisosModulos";
+import { today } from "./lib/format";
+import AvisoNovedades from "./components/AvisoNovedades";
 import AvisoInteligenteAgenda from "./components/agenda/AvisoInteligenteAgenda";
 import AvisoFirmaCoordinador from "./components/AvisoFirmaCoordinador";
 import AvisoModuloInventario from "./components/AvisoModuloInventario";
@@ -164,6 +166,7 @@ function AppRoot() {
   const { scr, setScr, membresia, authUserEmail, appBloqueada, esSuperAdminCristian } = ctx;
   const [avisoHorariosCerrado, setAvisoHorariosCerrado] = useState(false);
   const [avisoInventarioCerrado, setAvisoInventarioCerrado] = useState(false);
+  const [avisoComisionesCerrado, setAvisoComisionesCerrado] = useState(false);
 
   // <main> es el mismo para todos los modulos y conservaba el scroll: al ir de
   // un modulo a otro -por ejemplo «Certificar» desde un informe de abajo- el
@@ -203,11 +206,15 @@ function AppRoot() {
   const avisoHorariosActivo =
     !avisoHorariosCerrado &&
     avisoModuloPendiente(CLAVE_AVISO_HORARIOS, "horarios", membresia, authUserEmail);
-  // Los instructivos salen de a uno y en fila: Horarios, Inventario y por
-  // ultimo Comisiones. Cada uno espera a que se cierre el anterior.
+  // Los instructivos salen de a uno y en fila: Horarios, Inventario,
+  // Comisiones y por ultimo las novedades. Cada uno espera a que se cierre el
+  // anterior.
   const avisoInventarioActivo =
     !avisoInventarioCerrado &&
     avisoModuloPendiente(CLAVE_AVISO_INVENTARIO, "inventario", membresia, authUserEmail);
+  const avisoComisionesActivo =
+    !avisoComisionesCerrado &&
+    avisoComisionesPendiente(membresia, authUserEmail, today());
 
   return (
     <AppShell scr={destino} onNavigate={setScr}>
@@ -232,6 +239,10 @@ function AppRoot() {
       <AvisoModuloComisiones
         pausado={avisoHorariosActivo || avisoInventarioActivo}
         onIrAComisiones={() => setScr("comisiones")}
+        onCerrado={() => setAvisoComisionesCerrado(true)}
+      />
+      <AvisoNovedades
+        pausado={avisoHorariosActivo || avisoInventarioActivo || avisoComisionesActivo}
       />
     </AppShell>
   );

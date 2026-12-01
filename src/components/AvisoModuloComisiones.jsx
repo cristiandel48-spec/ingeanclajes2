@@ -143,7 +143,7 @@ const PASOS_QUIEN_ADMINISTRA = [
   },
 ];
 
-export default function AvisoModuloComisiones({ onIrAComisiones, pausado = false }) {
+export default function AvisoModuloComisiones({ onIrAComisiones, onCerrado, pausado = false }) {
   const { membresia, authUserEmail } = useAppData();
   const nombre = useMemo(
     () => personaDestinoAvisoComisiones(membresia, authUserEmail),
@@ -172,9 +172,11 @@ export default function AvisoModuloComisiones({ onIrAComisiones, pausado = false
   const actual = pasos[paso];
   const esUltimo = paso === pasos.length - 1;
 
+  // `onCerrado` le avisa a la app que ya puede salir el siguiente aviso.
   const ahoraNo = () => {
     guardarMarcaAviso(sessionStorage, clave);
     setCerrado(true);
+    onCerrado?.();
   };
   // Se guardan las dos marcas: la del dia, para que no vuelva a salir hoy, y
   // la permanente, para que tampoco salga cuando pasen los dias de repeticion.
@@ -185,10 +187,12 @@ export default function AvisoModuloComisiones({ onIrAComisiones, pausado = false
   const noMostrarMas = () => {
     marcarVisto();
     setCerrado(true);
+    onCerrado?.();
   };
   const irAComisiones = () => {
     marcarVisto();
     setCerrado(true);
+    onCerrado?.();
     onIrAComisiones?.();
   };
 

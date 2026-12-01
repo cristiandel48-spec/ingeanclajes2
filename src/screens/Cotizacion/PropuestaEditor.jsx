@@ -4,7 +4,7 @@ import BotonDictado from "../../components/ui/BotonDictado";
 import MedidorMapa from "../../components/maps/MedidorMapa";
 import { imagenDelMapa } from "../../lib/mapaEstatico";
 import LBL from "../../components/ui/LBL";
-import { Icono } from "../../components/ui";
+import { Button, Icono } from "../../components/ui";
 import ZonaArchivos from "../../components/ZonaArchivos";
 import { corregirOrtografiaLocal } from "../../lib/correctorTexto";
 import { leerImagenComprimida, rotarImagen90 } from "../../lib/imagenes";
@@ -20,6 +20,7 @@ import { DEFAULT_COT_INCLUYE } from "../../data/seed";
 import { TIPO_MANUAL, TIPO_CAMIONERA, calcularTotales, fotoDefaultDeTipo, fotosParaTipo, isFotoPuntoAnclajeDefault, getTipoCotizacionLabel, tipoCotizacionCanonico } from "../../lib/cotizaciones";
 import { avisar, confirmar } from "../../lib/dialogos";
 import PanelCosteoInterno from "./PanelCosteoInterno";
+import TituloPaso from "./TituloPaso";
 
 // Indice de la categoria del catalogo que corresponde al tipo, o -1 si no
 // tiene. Solo la que significa lo mismo: antes se buscaba «la mas parecida»
@@ -531,9 +532,11 @@ export default function PropuestaEditor({
           </div>
         )}
 
-        {/* 3. Fotos */}
+        {/* Paso 3: fotos y medicion. Los rotulos y sus botones van a la
+            izquierda, juntos, como en el resto del editor. */}
+        <TituloPaso numero={3} style={{ paddingTop: 16, borderTop: "1px solid var(--border, #eaecf0)" }}>Fotos y medición</TituloPaso>
         <div style={{marginBottom:18}}>
-          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10,gap:8,flexWrap:"wrap"}}>
+          <div style={{display:"flex",justifyContent:"flex-start",alignItems:"center",marginBottom:10,gap:12,flexWrap:"wrap"}}>
             <span style={{fontSize:12,fontWeight:600,color:"var(--text-main, #1a1a2e)"}}>Fotos de la propuesta</span>
             <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}>
               {fotoDefaultDeTipo("puntos_anclaje") && tipoCanon === "puntos_anclaje" && !fotos.some(isFotoPuntoAnclajeDefault) && (
@@ -807,7 +810,7 @@ export default function PropuestaEditor({
               se pasaba por alto. Ahora, sin medicion, el centro de la seccion
               es una tarjeta grande para empezar; con medicion, el titulo
               muestra el estado y desactivar queda como un enlace discreto. */}
-          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10,gap:8,flexWrap:"wrap"}}>
+          <div style={{display:"flex",justifyContent:"flex-start",alignItems:"center",marginBottom:10,gap:12,flexWrap:"wrap"}}>
             <span style={{display:"inline-flex",alignItems:"center",gap:8,flexWrap:"wrap",fontSize:12,fontWeight:600,color:"var(--text-main, #1a1a2e)"}}>
               Medición sobre foto satelital
               {medicionActiva && (
@@ -954,7 +957,7 @@ export default function PropuestaEditor({
               type="button"
               onClick={() => set("medicionAutomatica", true)}
               style={{
-                width: "100%", display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap",
+                width: "100%", display: "flex", alignItems: "flex-start", gap: 16, flexWrap: "wrap",
                 textAlign: "left", fontFamily: "inherit", cursor: "pointer",
                 background: "var(--surface, #ffffff)", border: "1.5px solid #142840", borderRadius: 14,
                 padding: "16px 18px", color: "var(--text-main, #101828)",
@@ -963,14 +966,16 @@ export default function PropuestaEditor({
               <span style={{width:48,height:48,borderRadius:12,background:"#142840",color:"#ffffff",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
                 <Icono nombre="ubicacion" size={24} />
               </span>
+              {/* El boton va debajo del texto, a la izquierda: en la esquina
+                  derecha se veia perdido, lejos de lo que explica. */}
               <span style={{flex:"1 1 220px",minWidth:0}}>
                 <span style={{display:"block",fontSize:14.5,fontWeight:700}}>Mide la cubierta sobre la foto de Google</span>
                 <span style={{display:"block",fontSize:12.5,lineHeight:1.5,color:"var(--text-muted, #64748b)",marginTop:2}}>
                   Busca la dirección, marca un clic por esquina y los metros pasan a la cotización con «Jalar mediciones».
                 </span>
-              </span>
-              <span style={{background:"#142840",color:"#ffffff",borderRadius:999,padding:"10px 20px",fontSize:13.5,fontWeight:600,whiteSpace:"nowrap"}}>
-                Empezar a medir
+                <span style={{display:"inline-block",marginTop:10,background:"#142840",color:"#ffffff",borderRadius:999,padding:"9px 20px",fontSize:13.5,fontWeight:600,whiteSpace:"nowrap"}}>
+                  Empezar a medir
+                </span>
               </span>
             </button>
           )}
@@ -978,12 +983,36 @@ export default function PropuestaEditor({
 
         {/* 4. Detalle económico */}
         <div style={{marginBottom:18}}>
-          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
-            <span style={{fontSize:12,fontWeight:600,color:"var(--text-main, #1a1a2e)"}}>Detalle económico</span>
-            <div style={{display:"flex",gap:8}}>
+          {/* Titulo y botones juntos a la izquierda: en la esquina derecha los
+              botones quedaban lejos del titulo y se veian perdidos. Mismo
+              estilo y orden de uso: catalogo, mediciones, ortografia. */}
+          <div style={{marginBottom:12}}>
+            <TituloPaso numero={4} style={{ paddingTop: 16, borderTop: "1px solid var(--border, #eaecf0)", marginBottom: 10 }}>Detalle económico</TituloPaso>
+            <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center",justifyContent:"flex-start"}}>
+              <Button
+                variante="secondary"
+                tam="sm"
+                icono={showDB ? "cerrar" : "lista"}
+                aria-pressed={showDB}
+                onClick={()=>setShowDB(!showDB)}
+                title="Muestra los servicios del catálogo para agregarlos con un clic"
+              >
+                {showDB ? "Cerrar catálogo" : "Catálogo"}
+              </Button>
+              <Button
+                variante="secondary"
+                tam="sm"
+                icono="ubicacion"
+                onClick={jalarMediciones}
+                title="Agrega al detalle una línea por cada tramo medido en el mapa, con el precio del catálogo"
+              >
+                Jalar mediciones
+              </Button>
               {p.items.length > 0 && (
-                <button
-                  type="button"
+                <Button
+                  variante="secondary"
+                  tam="sm"
+                  icono="lapiz"
                   title="Corrige automáticamente la ortografía y tildes de todas las descripciones de los ítems de esta propuesta"
                   onClick={() => {
                     setItems(prev => prev.map(item => ({
@@ -991,55 +1020,10 @@ export default function PropuestaEditor({
                       desc: corregirOrtografiaLocal(item.desc || "").toUpperCase(),
                     })));
                   }}
-                  style={{
-                    background: "var(--surface-subtle, #f2f4f7)",
-                    color: "var(--text-main, #101828)",
-                    border: "1px solid var(--border, #eaecf0)",
-                    borderRadius: 8,
-                    fontSize: 11.5,
-                    fontWeight: 600,
-                    padding: "5px 12px",
-                    cursor: "pointer",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 4,
-                  }}
                 >
-                  <span>✨</span>
-                  <span>Corregir ortografía</span>
-                </button>
+                  Corregir ortografía
+                </Button>
               )}
-              <button
-                onClick={jalarMediciones}
-                title="Agrega al detalle una línea por cada tramo medido en el mapa, con el precio del catálogo"
-                style={{
-                  background: "var(--surface-subtle, #f2f4f7)",
-                  color: "var(--text-main, #101828)",
-                  border: "1px solid var(--border, #eaecf0)",
-                  borderRadius: 8,
-                  fontSize: 11.5,
-                  fontWeight: 600,
-                  padding: "5px 12px",
-                  cursor: "pointer",
-                }}
-              >
-                Jalar mediciones
-              </button>
-              <button
-                onClick={()=>setShowDB(!showDB)}
-                style={{
-                  background: showDB ? "#FFFAEB" : "var(--surface-subtle, #f2f4f7)",
-                  color: showDB ? "#B54708" : "var(--text-muted, #475467)",
-                  border: showDB ? "1px solid rgba(181, 71, 8, 0.35)" : "1px solid var(--border, #eaecf0)",
-                  borderRadius: 8,
-                  fontSize: 11.5,
-                  fontWeight: 600,
-                  padding: "5px 12px",
-                  cursor: "pointer",
-                }}
-              >
-                {showDB ? "Cerrar catálogo" : "Catálogo"}
-              </button>
             </div>
           </div>
 
@@ -1292,6 +1276,9 @@ export default function PropuestaEditor({
           >
             + Agregar ítem manual
           </button>
+
+          {/* Paso 5: total y condiciones (regimen, totales, forma de pago...). */}
+          <TituloPaso numero={5} style={{ paddingTop: 16, borderTop: "1px solid var(--border, #eaecf0)" }}>Total y condiciones</TituloPaso>
 
           {/* Selector de Régimen AIU / IVA Pleno */}
           <div style={{

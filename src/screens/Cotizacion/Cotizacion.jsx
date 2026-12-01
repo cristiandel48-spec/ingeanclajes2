@@ -9,6 +9,7 @@ import DocumentoEnVivo from "./DocumentoEnVivo";
 import ListaCotizaciones from "./ListaCotizaciones";
 import EnviarCotizacion from "./EnviarCotizacion";
 import PropuestaEditor from "./PropuestaEditor";
+import TituloPaso from "./TituloPaso";
 import SelectorCiudadColombia from "../../components/SelectorCiudadColombia";
 import { useMediaQuery, useIsMobile } from "../../hooks/useMediaQuery";
 import { useSubirAlFormulario } from "../../hooks/useSubirAlFormulario";
@@ -1616,9 +1617,10 @@ export default function Cotizacion({ctx}){
           llevaba al lado ya estan arriba en la barra. Queda solo este
           renglon, que dice lo unico que no se sabe de memoria: si es nueva o
           cual se esta editando. */}
-      {/* Barra del editor al estilo de la de apple.com: a la izquierda que
-          cotizacion es y cuanto suma, a la derecha las acciones como texto
-          suelto, sin cajas ni emoji, y solo Guardar como pildora oscura. */}
+      {/* Barra del editor en dos renglones. Arriba, que cotizacion es, cuanto
+          suma y Guardar. Abajo, las acciones agrupadas con su rotulo («Armar»,
+          «Documento») y a la izquierda: en un solo renglon a la derecha eran
+          siete botones sueltos que se veian perdidos. */}
       <div
         style={{
           position: "sticky",
@@ -1629,20 +1631,16 @@ export default function Cotizacion({ctx}){
           WebkitBackdropFilter: "saturate(180%) blur(20px)",
           borderRadius: 14,
           border: "1px solid var(--separator)",
-          padding: isMobile ? "6px 8px" : "6px 8px 6px 4px",
+          padding: isMobile ? "6px 8px 8px" : "6px 10px 8px 4px",
           marginBottom: 16,
           display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: isMobile ? "wrap" : "nowrap",
-          gap: 10,
+          flexDirection: "column",
+          gap: 6,
         }}
       >
-        {/* En el telefono este renglon ocupa todo el ancho y el nombre del
-            cliente es el que cede: antes el total quedaba cortado en «$ 7…»,
-            que es justo lo que se viene a mirar. */}
-        <div style={{ display: "flex", alignItems: "center", gap: isMobile ? 8 : 10, minWidth: 0, flexWrap: "nowrap",
-          flexShrink: isMobile ? 1 : 0, width: isMobile ? "100%" : "auto" }}>
+        {/* El nombre del cliente es el que cede: antes el total quedaba
+            cortado en «$ 7…» en el telefono, y es lo que se viene a mirar. */}
+        <div style={{ display: "flex", alignItems: "center", gap: isMobile ? 8 : 10, minWidth: 0, flexWrap: "nowrap", width: "100%" }}>
           <Button
             variante="texto"
             tam="sm"
@@ -1661,6 +1659,9 @@ export default function Cotizacion({ctx}){
             {cot || "Borrador"}
           </span>
 
+          {/* En el telefono, con Guardar en este renglon, el nombre quedaba en
+              «CON…»: alli no se muestra, ya esta en el paso 1. */}
+          {!isMobile && (
           <span
             style={{
               fontSize: 14,
@@ -1668,8 +1669,8 @@ export default function Cotizacion({ctx}){
               letterSpacing: "-0.01em",
               color: "var(--text-primary)",
               whiteSpace: "nowrap",
-              maxWidth: isMobile ? "none" : "220px",
-              flex: isMobile ? "1 1 auto" : undefined,
+              maxWidth: "420px",
+              flex: "0 1 auto",
               minWidth: 0,
               overflow: "hidden",
               textOverflow: "ellipsis",
@@ -1678,21 +1679,34 @@ export default function Cotizacion({ctx}){
           >
             {cl.nombre ? cl.nombre : "Nuevo cliente"}
           </span>
+          )}
 
-          <span style={{ fontSize: 14, color: "var(--text-secondary)", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", letterSpacing: "-0.01em", flexShrink: 0, marginLeft: isMobile ? "auto" : 0 }}>
+          <span style={{ fontSize: isMobile ? 14 : 15, fontWeight: 600, color: "var(--text-primary)", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", letterSpacing: "-0.01em", flexShrink: 0, marginLeft: "auto" }}>
             {variasPropuestas ? `Desde ${fmt(totalCotizacionCalculado)}` : fmt(totalCotizacionCalculado)}
           </span>
+
+          <Button
+            variante="oscuro"
+            tam="sm"
+            style={{ flexShrink: 0 }}
+            onClick={() => guardarRef.current()}
+            title="Guarda los cambios de la cotización"
+          >
+            Guardar
+          </Button>
         </div>
 
         <div style={{
-          display: "flex", alignItems: "center", gap: 2, flexShrink: 0,
-          // En el telefono no caben en un renglon: bajan en vez de salirse.
-          flexWrap: isMobile ? "wrap" : "nowrap",
-          width: isMobile ? "100%" : "auto",
+          display: "flex", alignItems: "center", flexWrap: "wrap",
+          gap: isMobile ? 6 : 18, paddingTop: 6, paddingLeft: isMobile ? 0 : 6,
+          borderTop: "1px solid var(--separator)",
         }}>
+          {(!usandoPlantilla || !dictando || !importando) && (
+          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+          <span style={{ fontSize: 12, color: "var(--text-tertiary)", marginRight: 2 }}>Armar:</span>
           {!usandoPlantilla && (
             <Button
-              variante="texto"
+              variante="secondary"
               tam="sm"
               onClick={() => { setUsandoPlantilla(true); if (!cabeEnDosColumnas) setVerDocumento(false); scrollAppToTop(); }}
               title="Elegir el tipo de trabajo, dar las medidas y armar los ítems con el catálogo"
@@ -1702,14 +1716,14 @@ export default function Cotizacion({ctx}){
           )}
 
           {!dictando && (
-            <Button variante="texto" tam="sm" onClick={() => { setDictando(true); if (!cabeEnDosColumnas) setVerDocumento(false); }} title="Armar la cotización hablando">
+            <Button variante="secondary" tam="sm" onClick={() => { setDictando(true); if (!cabeEnDosColumnas) setVerDocumento(false); }} title="Armar la cotización hablando">
               Dictar
             </Button>
           )}
 
           {!importando && (
             <Button
-              variante="texto"
+              variante="secondary"
               tam="sm"
               // En pantalla angosta el documento tapa el formulario: con «Ver
               // documento» abierto, el panel se abria oculto y parecia que el
@@ -1720,19 +1734,24 @@ export default function Cotizacion({ctx}){
               Importar
             </Button>
           )}
+          </div>
+          )}
 
+          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+          <span style={{ fontSize: 12, color: "var(--text-tertiary)", marginRight: 2 }}>Documento:</span>
           <Button
-            variante="texto"
+            variante="secondary"
             tam="sm"
+            icono="ojo"
             aria-pressed={verDocumento}
             onClick={() => setVerDocumento((v) => !v)}
             title="Muestra el documento completo tal como se imprimirá, mientras editas"
           >
-            {isMobile ? "Documento" : verDocumento ? "Ocultar documento" : "Ver documento"}
+            {verDocumento ? "Ocultar" : "Ver"}
           </Button>
 
           <Button
-            variante="texto"
+            variante="secondary"
             tam="sm"
             icono="imprimir"
             onClick={() => {
@@ -1747,24 +1766,16 @@ export default function Cotizacion({ctx}){
           </Button>
 
           <Button
-            variante="texto"
+            variante="secondary"
             tam="sm"
+            icono="descargar"
             disabled={Boolean(bajandoPdf)}
             onClick={descargarPdfDesdeEditor}
             title="Descarga el documento de la cotización en formato PDF directamente"
           >
             {bajandoPdf === "editor" ? "Generando…" : "PDF"}
           </Button>
-
-          <Button
-            variante="oscuro"
-            tam="sm"
-            style={{ marginLeft: "auto" }}
-            onClick={() => guardarRef.current()}
-            title="Guarda los cambios de la cotización"
-          >
-            Guardar
-          </Button>
+          </div>
         </div>
       </div>
 
@@ -1805,19 +1816,16 @@ export default function Cotizacion({ctx}){
         </div>
       )}
 
-      {/* Identificación */}
+      {/* Paso 1: datos de la cotizacion y del cliente en una sola tarjeta.
+          Eran dos («Portada · Identificacion» y «Portada · Cliente») para
+          llenar lo mismo: la portada. */}
       <div style={{...CD,marginBottom:14}}>
-        <div style={ST}>Portada · Identificación</div>
-        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:12}}>
+        <TituloPaso numero={1}>Datos y cliente</TituloPaso>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:12,marginBottom:12}}>
           <div><LBL>N° Cotización</LBL><input value={cot} onChange={e=>setCot(e.target.value)} style={SI}/></div>
           <div><LBL>Fecha</LBL><input type="date" value={fecha} onChange={e=>setFecha(e.target.value)} style={SI}/></div>
           <div><LBL>Válida (días)</LBL><input type="number" value={val} onChange={e=>setVal(Number(e.target.value))} style={SI}/></div>
         </div>
-      </div>
-
-      {/* Cliente */}
-      <div style={{...CD,marginBottom:14}}>
-        <div style={ST}>Portada · Cliente</div>
 
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
           {/* La razon social va en mayuscula, no como nombre propio: es como
@@ -1887,7 +1895,7 @@ export default function Cotizacion({ctx}){
       </div>
 
       <div style={{...CD,marginBottom:14}}>
-        <div style={ST}>01 · Carta de presentación</div>
+        <TituloPaso numero={2}>Tipo de trabajo y carta</TituloPaso>
         {(() => {
           const primeraPropuesta = propuestasSnapshot[0];
           const tipoActual = tipoCotizacionCanonico(primeraPropuesta?.tipoCotizacion || "linea_vida");
@@ -2165,7 +2173,7 @@ export default function Cotizacion({ctx}){
           en que se imprimen. */}
       <div style={{...CD,marginBottom:14,border:"1px solid var(--border, #eaecf0)"}}>
         <div style={{display:"flex",alignItems:"center",gap:14,flexWrap:"wrap"}}>
-          <div style={{...ST,marginBottom:0,borderBottom:"none",paddingBottom:0}}>03 · Propuestas</div>
+          <div style={{...ST,marginBottom:0,borderBottom:"none",paddingBottom:0}}>Propuestas</div>
           <div style={{width:1,height:20,background:"var(--separator)"}} />
           <div style={{display:"flex",gap:8}}>
             <button

@@ -39,17 +39,21 @@ describe("sistemasDeCertificacion", () => {
 });
 
 describe("fichasParaCertificacion", () => {
-  it("puntos de anclaje: ficha, ENERPAC y tornillería", () => {
-    expect(marcadas({ tipoSistema: SISTEMA_PA })).toEqual([
-      "punto-de-anclaje", "equipo-enerpac", "arandela-plana", "tuerca-hexagonal", "varilla-roscada",
+  // La tornilleria (arandela, tuerca, varilla) son hojas de un proveedor con
+  // frases de tienda: no se marcan solas, se agregan a mano si las piden.
+  it("puntos de anclaje: ficha y ENERPAC, sin la tornillería", () => {
+    expect(marcadas({ tipoSistema: SISTEMA_PA })).toEqual(["punto-de-anclaje", "equipo-enerpac"]);
+  });
+
+  it("línea horizontal: soportes (los dos intermedios), tensor y carro, sin la tornillería", () => {
+    expect(marcadas({ tipoSistema: SISTEMA_LVH })).toEqual([
+      "soporte-lateral", "soporte-intermedio", "soporte-intermedio-pitillo", "tensor", "carro-deslizador",
     ]);
   });
 
-  it("línea horizontal: soportes (los dos intermedios), tensor, carro y tornillería", () => {
-    expect(marcadas({ tipoSistema: SISTEMA_LVH })).toEqual([
-      "soporte-lateral", "soporte-intermedio", "soporte-intermedio-pitillo", "tensor", "carro-deslizador",
-      "arandela-plana", "tuerca-hexagonal", "varilla-roscada",
-    ]);
+  it("la tornillería sigue en la lista para agregarla a mano", () => {
+    const todas = fichasParaCertificacion({ tipoSistema: SISTEMA_LVH }, "2026-12-01").map((f) => f.id);
+    expect(todas).toEqual(expect.arrayContaining(["arandela-plana", "tuerca-hexagonal", "varilla-roscada"]));
   });
 
   it("vertical y escalera", () => {

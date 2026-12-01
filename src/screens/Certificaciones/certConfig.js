@@ -424,7 +424,7 @@ export const buildCertForm = (overrides={})=>{
     normativa: formatoEscalera
       ? (overrides.normativa || "ANSI ASC A14.5-2017 & Resolución 4272 de 2021")
       : (overrides.normativa || "Resolución 4272 de 2021"),
-    ingeniero: "ING. JHON JAIME SEPULVEDA LONDOÑO",
+    ingeniero: "ING. JHON JAIME SEPÚLVEDA LONDOÑO",
     cargo: overrides.cargo || "Gerente General",
     matricula: "MP. 05256-409949",
     // Este campo es el que alimenta las alertas de Vencimientos y del

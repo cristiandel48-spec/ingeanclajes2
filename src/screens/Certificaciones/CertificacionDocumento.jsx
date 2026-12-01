@@ -47,7 +47,7 @@ function generarFranjaSeguridad(ancho = 44, alto = 1056) {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
 
-  const texto = "INGEANCLAJES S.A.S · PROTOCOLO OFICIAL DE SEGURIDAD · RES. 4272/2021 & ANSI Z359";
+  const texto = "INGEANCLAJES S.A.S. · PROTOCOLO OFICIAL DE SEGURIDAD · RES. 4272/2021 & ANSI Z359";
   if ("letterSpacing" in ctx) {
     ctx.letterSpacing = "2.8px";
     ctx.fillText(texto, 0, 0);
@@ -244,7 +244,7 @@ function CertificacionEstandarDocumento({ cert, empresaConfig }) {
 
         {/* Emisor Oficial */}
         <div style={{ textAlign: "center", fontWeight: 900, fontSize: 15, color: "#0f172a", letterSpacing: 1, marginBottom: 6 }}>
-          INGEANCLAJES S.A.S
+          INGEANCLAJES S.A.S.
         </div>
 
         {/* Texto del Sistema Certificado */}
@@ -456,7 +456,7 @@ function CertificacionEstandarDocumento({ cert, empresaConfig }) {
           }}
         >
           <div>Calle 38 sur # 36 - 48, Envigado · PBX (604) 448 26 86 · Cel. 315 288 9541</div>
-          <div style={{ fontWeight: 700, color: "#0f172a" }}>INGEANCLAJES S.A.S · NIT 900.193.965-4</div>
+          <div style={{ fontWeight: 700, color: "#0f172a" }}>INGEANCLAJES S.A.S. · NIT 900.193.965-4</div>
           <div>Página 1 de 1</div>
         </div>
 

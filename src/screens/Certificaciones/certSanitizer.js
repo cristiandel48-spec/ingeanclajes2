@@ -334,6 +334,9 @@ export function sanitizarCertificado(cert, { clientes = [], obras = [] } = {}) {
     ...cert,
     direccion: direccionFinal,
     sistema: sistemaFinal,
+    // El formulario lo traia sin tilde («SEPULVEDA») y asi quedo guardado en
+    // las certificaciones de antes; en la cotizacion sale «Sepúlveda».
+    ...(cert.ingeniero ? { ingeniero: String(cert.ingeniero).replace(/SEPULVEDA/g, "SEPÚLVEDA").replace(/Sepulveda/g, "Sepúlveda") } : {}),
   };
 }
 

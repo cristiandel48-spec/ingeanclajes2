@@ -207,13 +207,37 @@ function repaginarSecciones(secciones, { altoUtil, ventana }) {
     banner.style.display = (soloEncabezado || vacia) ? "flex" : "none";
   };
 
+  // ¿En la hoja no hay mas contenido que este bloque? Entonces moverlo no
+  // arregla nada.
+  const esElUnicoContenido = (bloque) =>
+    [...caja.children].filter((h) => h.getAttribute?.("data-rol") === "contenido" && h !== bloque).length === 0;
+
   const pendientes = [...bloques];
   while (pendientes.length) {
     const bloque = pendientes.shift();
     const esPrimeraHoja = nuevas.length === 1;
     actualizarBannerCont(bloque, caja, esPrimeraHoja);
     caja.appendChild(bloque);
-    if (altoDe(caja) <= altoUtil) continue;
+    if (altoDe(caja) <= altoUtil) {
+      // Un bloque marcado `data-con-siguiente` (la actividad del informe) no
+      // se queda al pie de la hoja si lo que le sigue -su primera fila de
+      // fotos- ya no cabe detras: pasan juntos a la hoja siguiente.
+      const siguiente = pendientes[0];
+      if (bloque.dataset?.conSiguiente === "1" && siguiente && !esElUnicoContenido(bloque)) {
+        actualizarBannerCont(siguiente, caja, esPrimeraHoja);
+        caja.appendChild(siguiente);
+        const caben = altoDe(caja) <= altoUtil;
+        caja.removeChild(siguiente);
+        if (!caben) {
+          caja.removeChild(bloque);
+          caja = abrirHoja(false);
+          actualizarBannerCont(bloque, caja, false);
+          caja.appendChild(bloque);
+          movidos += 1;
+        }
+      }
+      continue;
+    }
 
     const eraElUnico = caja.children.length === 1 || (!esPrimeraHoja && caja.children.length === 2 && caja.children[0]?.getAttribute?.("data-rol") === "encabezado");
     caja.removeChild(bloque);

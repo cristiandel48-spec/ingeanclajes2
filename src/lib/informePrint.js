@@ -319,7 +319,18 @@ export function buildInformePrintHtml(informe, { empresaConfig, firmaImg = "", f
       <table style="width:100%;border-collapse:collapse;margin-top:6px;border-top:1px solid ${LINEA_SUAVE};">
         <tr>
           <td style="padding:5.5px 10px 0 0;font-size:10px;color:${TINTA};vertical-align:top;line-height:1.45;">
-            <strong style="color:${TINTA};">✓ Conforme:</strong> ${(act.observaciones || "").trim() ? escapeHtml(act.observaciones) : "Ejecutado a conformidad sin novedades reportadas."}
+            ${(() => {
+              // Con observaciones no se antepone «✓ Conforme»: casi siempre
+              // cuentan una novedad («la losa presento una fisura...») y el
+              // chulo la hacia leer como si todo hubiera salido bien. Si lo
+              // escrito es solo «sin novedades», sigue siendo conforme.
+              const obs = (act.observaciones || "").trim();
+              if (!obs) return `<strong style="color:${TINTA};">✓ Conforme:</strong> Ejecutado a conformidad sin novedades reportadas.`;
+              if (/^(sin novedad(es)?( reportadas?)?|ninguna|ninguno|conforme|ok|n\/a)\.?$/i.test(obs)) {
+                return `<strong style="color:${TINTA};">✓ Conforme:</strong> ${escapeHtml(obs)}`;
+              }
+              return `<strong style="color:${TINTA};">Observaciones:</strong> ${escapeHtml(obs)}`;
+            })()}
           </td>
           <td style="padding:5.5px 0 0;width:1%;white-space:nowrap;vertical-align:top;text-align:right;">
             <span style="display:inline-block;background:${GRAFITO};border:1px solid ${GRAFITO};border-radius:999px;padding:2px 8px;font-size:9px;font-weight:800;color:#ffffff;letter-spacing:0.03em;">
@@ -448,12 +459,18 @@ export function buildInformePrintHtml(informe, { empresaConfig, firmaImg = "", f
   let pIdx = 0;
   let alturaActual = 0;
 
-  const marcar = (html, rol) => `<div data-rol="${rol}">${html}</div>`;
+  // `conSiguiente`: el bloque no se queda al final de una hoja si el que le
+  // sigue no cabe con el (ver repaginarHojas).
+  const marcar = (html, rol, { conSiguiente = false } = {}) =>
+    `<div data-rol="${rol}"${conSiguiente ? ' data-con-siguiente="1"' : ""}>${html}</div>`;
 
+  // Bloques de contenido puestos en la hoja actual.
+  let contenidosEnHoja = 0;
   const nuevaPagina = () => {
     pIdx += 1;
     paginas[pIdx] = [marcar(renderHeaderSecundario(), "encabezado")];
     alturaActual = ALTO_HEADER_SECUNDARIO;
+    contenidosEnHoja = 0;
   };
 
   const getLimiteActual = () => MAX_ALTO_PAGINA;
@@ -473,20 +490,24 @@ export function buildInformePrintHtml(informe, { empresaConfig, firmaImg = "", f
       filas.push(fotos.slice(i, i + 2));
     }
 
-    // La tabla de la actividad se evalua por separado de las fotos: asi nunca
-    // queda media pagina 1 en blanco cuando la actividad cabe perfectamente y
-    // solo las fotos necesitan empezar en la pagina 2.
+    // La actividad viaja con su primera fila de fotos: si las dos no caben al
+    // final de la hoja, pasan juntas a la siguiente. Antes la actividad se
+    // quedaba sola al pie de una hoja y todas sus evidencias en la otra.
+    // Salvo que sea lo primero de la hoja: mandarla a la siguiente dejaria
+    // esta en blanco (la hoja 1 con mucho personal, por ejemplo).
     const altoAct = calcularAltoActividad(act);
-    if (alturaActual + altoAct > getLimiteActual()) {
+    const altoPrimeraFila = ALTO_BANNER_FOTOS + ALTO_FILA_FOTOS;
+    const altoJuntos = altoAct + (filas.length > 0 && contenidosEnHoja > 0 ? altoPrimeraFila : 0);
+    if (alturaActual + altoJuntos > getLimiteActual()) {
       nuevaPagina();
     }
-    paginas[pIdx].push(marcar(renderTablaActividad(act, actIdx), "contenido"));
+    contenidosEnHoja += 1;
+    paginas[pIdx].push(marcar(renderTablaActividad(act, actIdx), "contenido", { conSiguiente: filas.length > 0 }));
     alturaActual += altoAct;
 
     if (filas.length > 0) {
       // El rotulo inicial de evidencias SIEMPRE viaja junto a su primera fila
       // de fotos para que nunca quede huerfano al final de una hoja.
-      const altoPrimeraFila = ALTO_BANNER_FOTOS + ALTO_FILA_FOTOS;
       if (alturaActual + altoPrimeraFila > getLimiteActual()) {
         nuevaPagina();
       }
@@ -495,6 +516,7 @@ export function buildInformePrintHtml(informe, { empresaConfig, firmaImg = "", f
         "contenido"
       ));
       alturaActual += altoPrimeraFila;
+      contenidosEnHoja += 1;
 
       // Filas restantes: cada una lleva embebido su rotulo "(cont.)" marcado
       // con data-banner-cont="1". repaginarHojas lo muestra solo si esa fila
@@ -512,6 +534,7 @@ export function buildInformePrintHtml(informe, { empresaConfig, firmaImg = "", f
           "contenido"
         ));
         alturaActual += ALTO_FILA_FOTOS + (inicioDeHoja ? ALTO_BANNER_FOTOS : 0);
+        contenidosEnHoja += 1;
       });
     }
   });
@@ -544,7 +567,7 @@ export function buildInformePrintHtml(informe, { empresaConfig, firmaImg = "", f
           ${bloques.join("\n")}
         </div>
         <div class="page-footer">
-          <span><strong style="color:${TINTA};">Ingeanclajes S.A.S.</strong> · Documento Técnico Oficial SGC · ${escapeHtml(docCodigo)} (V-${escapeHtml(docVersion)})</span>
+          <span><strong style="color:${TINTA};">Ingeanclajes S.A.S.</strong> · Documento Técnico Oficial SGC · ${escapeHtml(docCodigo)} · Versión ${escapeHtml(docVersion)}</span>
           <span data-rol="numeracion" style="font-weight:700;color:${TINTA};">Página ${idx + 1} de ${totalHojas}</span>
         </div>
       </div>

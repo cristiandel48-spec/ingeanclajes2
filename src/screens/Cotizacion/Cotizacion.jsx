@@ -1775,7 +1775,6 @@ export default function Cotizacion({ctx}){
         <PlantillaCotizacion
           onAplicar={aplicarPlantilla}
           onCerrar={()=>setUsandoPlantilla(false)}
-          hayItems={Boolean(propuestaActiva?.items?.length)}
         />
       )}
 
@@ -1836,9 +1835,6 @@ export default function Cotizacion({ctx}){
               }));
               setErroresCliente({});
             }}
-            ayuda={clientesConocidos.length
-              ? `Toca el campo o la flecha ▼ para desplegar los ${clientesConocidos.length} clientes existentes y autocompletar sus datos.`
-              : "Va en la portada del documento, en mayúscula."}
           />
           <CampoTexto
             label="NIT / Cédula"
@@ -1851,14 +1847,12 @@ export default function Cotizacion({ctx}){
             normalizar={normalizarDocumento}
             placeholder="900123456-7 o cédula"
             spellCheck={false}
-            ayuda="Opcional. Viaja a la ficha del cliente y al comprobante contable."
           />
           <CampoTexto label="Contacto" valor={cl.contacto} onChange={v=>setCl({...cl,contacto:v})}
             normalizar={normalizarNombrePropio} autoCapitalize="words"/>
           <CampoTexto label="Correo del contacto" valor={cl.contactoEmail} onChange={v=>setCl({...cl,contactoEmail:v})}
             normalizar={normalizarCorreo} revisar={avisoCorreo} type="email" placeholder="isabel@empresa.com"
-            inputMode="email" autoCapitalize="off" spellCheck={false}
-            ayuda="A esta dirección se envía la cotización."/>
+            inputMode="email" autoCapitalize="off" spellCheck={false}/>
           <CampoTexto label="Obra" valor={cl.obra} onChange={v=>setCl({...cl,obra:v})}
             normalizar={normalizarMayusculas} autoCapitalize="characters"/>
           <CampoTexto label="Teléfono" valor={cl.telefono} onChange={v=>setCl({...cl,telefono:v})}
@@ -1867,7 +1861,6 @@ export default function Cotizacion({ctx}){
             label="Ciudad / Ubicación"
             valor={cl.ciudad}
             onChange={(v)=>setCl({...cl,ciudad:v})}
-            ayuda="Inicia en Antioquia. Selecciona el municipio y se completa automáticamente."
           />
           <CampoTexto
             label="Dirección de la obra"
@@ -1881,7 +1874,6 @@ export default function Cotizacion({ctx}){
             normalizar={normalizarMayusculas}
             placeholder="Ej: CALLE 10 # 43E-20"
             autoCapitalize="characters"
-            ayuda="Obligatorio. Viaja a la ficha del cliente y a la obra cuando se apruebe."
           />
         </div>
       </div>
@@ -1910,12 +1902,9 @@ export default function Cotizacion({ctx}){
                 border: "1px solid var(--border, #e2e8f0)",
               }}
             >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
+              <div style={{ marginBottom: 8 }}>
                 <span style={{ fontSize: 12, fontWeight: 700, color: "var(--text-main, #1e293b)" }}>
                   Tipo de sistema {propuestasSnapshot.length > 1 ? "(Propuesta A)" : "de la cotización"}
-                </span>
-                <span style={{ fontSize: 11, color: "var(--text-tertiary)" }}>
-                  Elígelo primero: actualiza automáticamente el título, la frase de apertura, las definiciones y las fichas del PDF
                 </span>
               </div>
 
@@ -2114,9 +2103,6 @@ export default function Cotizacion({ctx}){
               </div>
             );
           })()}
-          <div style={{fontSize:11,color:"var(--text-quaternary)",marginTop:4}}>
-            El título grande de la primera hoja. Cámbialo según el trabajo (se formatea automáticamente con mayúsculas iniciales por palabra). Sale centrado en la portada; si es largo, la hoja lo reparte solo en varias líneas.
-          </div>
         </div>
         <div style={{marginBottom:14}}>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}><LBL>Frase de apertura</LBL><BotonCorregir valor={textosDocumento.saludo} onChange={(v)=>setTexto("saludo",v)} compacto/></div>
@@ -2154,7 +2140,6 @@ export default function Cotizacion({ctx}){
               </div>
             );
           })()}
-          <div style={{fontSize:11,color:"var(--text-quaternary)",marginTop:4}}>Cambia automáticamente según el tipo de sistema mientras no la edites a mano. Se imprime después de &quot;Cordial saludo, [cliente]&quot;; si la obra tiene nombre, se agrega al final. No hace falta el punto final.</div>
         </div>
         {/* Se oculta de la visual «Presentación de la empresa»: el valor se
             conserva en textosDocumento.presentacion y se sigue imprimiendo en
@@ -2213,9 +2198,6 @@ export default function Cotizacion({ctx}){
               Duplicar activa
             </button>
           </div>
-        </div>
-        <div style={{fontSize:11,color:"var(--text-tertiary)",marginTop:8}}>
-          Se imprimen en este mismo orden. Cada una lleva sus propios ítems, fotos, medición y condiciones.
         </div>
       </div>
 

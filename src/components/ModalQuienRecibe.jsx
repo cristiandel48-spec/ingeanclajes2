@@ -73,7 +73,6 @@ export default function ModalQuienRecibe({ obra, sugerido = null, motivo = "", o
           onChange={(e) => setEmail(e.target.value)}
           onBlur={() => setEmail((v) => normalizarCorreo(v))}
           placeholder="residente@constructora.com"
-          ayuda="A este correo le llega el enlace para firmar y el código para confirmar que es él."
           error={tocado && !correoValido(correo) ? (avisoCorreo(correo) || "Escribe el correo de quien recibe.") : ""}
         />
         <Input
@@ -82,7 +81,6 @@ export default function ModalQuienRecibe({ obra, sugerido = null, motivo = "", o
           onChange={(e) => setCargo(e.target.value)}
           onBlur={() => setCargo((v) => normalizarMayusculas(v))}
           placeholder="RESIDENTE DE OBRA"
-          ayuda="Sale debajo de su nombre en el acta de entrega, donde firma el recibido."
         />
         <Input
           label="Celular"
@@ -92,7 +90,6 @@ export default function ModalQuienRecibe({ obra, sugerido = null, motivo = "", o
           onChange={(e) => setTelefono(e.target.value)}
           onBlur={() => setTelefono((v) => normalizarTelefono(v))}
           placeholder="3001234567"
-          ayuda="Para enviarle la firma también por WhatsApp."
           error={tocado && telefono ? avisoCelular(telefono) : ""}
         />
       </div>

@@ -268,10 +268,6 @@ export default function ImportarCotizacion({ onAplicar, onCerrar, clientes = [] 
             <div style={{ padding: "12px 14px", display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
               <button onClick={aplicar} style={B("#4ade80", "#0f2d1a")}>Usar estos datos</button>
               <button onClick={limpiar} style={{ ...B("var(--btn-cancelar-bg, #f1f5f9)", "var(--btn-cancelar-txt, #475569)"), fontSize: 12 }}>Descartar</button>
-              <div style={{ fontSize: 11, color: "var(--warning)", flex: "1 1 200px", lineHeight: 1.5 }}>
-                <strong>Revisa las cantidades</strong> antes de aplicar. Al aplicar solo se rellenan
-                los campos vacíos y se agregan los ítems; nada se guarda todavía.
-              </div>
             </div>
           </div>
         </div>

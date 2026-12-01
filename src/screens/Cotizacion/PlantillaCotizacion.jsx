@@ -20,7 +20,7 @@ import { CIFRA, TIPO } from "../../styles/designTokens";
 // cantidades y precios, y solo al pulsar «Agregar a la cotización» entran. La
 // logica y las reglas de cantidad estan en lib/plantillasCotizacion.js.
 
-export default function PlantillaCotizacion({ onAplicar, onCerrar, hayItems = false }) {
+export default function PlantillaCotizacion({ onAplicar, onCerrar }) {
   const { catalogoItems } = useAppData();
   const catalogo = useMemo(() => agruparCatalogo(catalogoItems), [catalogoItems]);
 
@@ -45,9 +45,6 @@ export default function PlantillaCotizacion({ onAplicar, onCerrar, hayItems = fa
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, marginBottom: 14 }}>
         <div style={{ minWidth: 0 }}>
           <div style={{ ...TIPO.title2, color: "var(--text-primary)" }}>Armar con plantilla</div>
-          <div style={{ ...TIPO.callout, color: "var(--text-tertiary)", marginTop: 2 }}>
-            Elige el tipo de trabajo y da las medidas. Los precios salen del catálogo.
-          </div>
         </div>
         <Button variante="tertiary" tam="sm" soloIcono icono="cerrar" onClick={onCerrar}
           aria-label="Cerrar plantilla" title="Cerrar" style={{ color: "var(--text-tertiary)" }} />
@@ -76,14 +73,7 @@ export default function PlantillaCotizacion({ onAplicar, onCerrar, hayItems = fa
                   onChange={(e) => cambiar(campo.id, e.target.checked)}
                   style={{ width: 18, height: 18, marginTop: 1, accentColor: "var(--accent)", flexShrink: 0 }}
                 />
-                <span>
-                  <span style={{ ...TIPO.body, color: "var(--text-primary)" }}>{campo.label}</span>
-                  {campo.ayuda && (
-                    <span style={{ ...TIPO.footnote, fontWeight: 400, display: "block", color: "var(--text-tertiary)", marginTop: 2 }}>
-                      {campo.ayuda}
-                    </span>
-                  )}
-                </span>
+                <span style={{ ...TIPO.body, color: "var(--text-primary)" }}>{campo.label}</span>
               </label>
             );
           }
@@ -101,7 +91,6 @@ export default function PlantillaCotizacion({ onAplicar, onCerrar, hayItems = fa
               id={id}
               label={campo.unidad ? `${campo.label} (${campo.unidad})` : campo.label}
               obligatorio={campo.obligatorio}
-              ayuda={campo.ayuda}
               inputMode="decimal"
               value={actuales[campo.id] ?? ""}
               onChange={(e) => cambiar(campo.id, e.target.value)}
@@ -160,11 +149,6 @@ export default function PlantillaCotizacion({ onAplicar, onCerrar, hayItems = fa
           Agregar a la cotización
         </Button>
         <Button variante="secondary" onClick={onCerrar}>Cancelar</Button>
-        <span style={{ ...TIPO.footnote, fontWeight: 400, color: "var(--text-tertiary)", flex: "1 1 220px" }}>
-          {hayItems
-            ? "Se suman a los ítems que ya tiene la propuesta. Cambia también el tipo de sistema y, si está vacía, la descripción."
-            : "Cambia el tipo de sistema y, si está vacía, la descripción. Nada se envía al cliente."}
-        </span>
       </div>
     </Card>
   );

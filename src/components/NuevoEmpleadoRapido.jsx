@@ -207,24 +207,15 @@ export default function NuevoEmpleadoRapido({ ctx, onCreado, onCerrar, obraId = 
             {cargosDisponibles.map((cargo) => <option key={cargo} value={cargo}>{cargo}</option>)}
             <option value={CARGO_NUEVO}>+ Crear un cargo nuevo…</option>
           </select>
-          {form.cargo === CARGO_NUEVO ? (
-            <>
-              <input
-                value={cargoNuevo}
-                onChange={(e) => setCargoNuevo(e.target.value)}
-                onBlur={(e) => setCargoNuevo(normalizarFrase(e.target.value))}
-                placeholder="Ej: Ayudante de instalación"
-                autoFocus
-                style={{ ...SI, marginTop: 6 }}
-              />
-              <div style={{ fontSize: 10.5, color: "var(--text-muted)", marginTop: 3 }}>
-                Queda disponible para los demás. Si ya existe con otra escritura, se usa el que hay.
-              </div>
-            </>
-          ) : (
-            <div style={{ fontSize: 10.5, color: "var(--text-muted)", marginTop: 3 }}>
-              Sale impreso en la tabla de personal del informe.
-            </div>
+          {form.cargo === CARGO_NUEVO && (
+            <input
+              value={cargoNuevo}
+              onChange={(e) => setCargoNuevo(e.target.value)}
+              onBlur={(e) => setCargoNuevo(normalizarFrase(e.target.value))}
+              placeholder="Ej: Ayudante de instalación"
+              autoFocus
+              style={{ ...SI, marginTop: 6 }}
+            />
           )}
         </div>
         <CampoTexto
@@ -232,14 +223,12 @@ export default function NuevoEmpleadoRapido({ ctx, onCreado, onCerrar, obraId = 
           onChange={(v) => setForm({ ...form, cedula: v })}
           normalizar={normalizarDocumento} revisar={avisoCedula}
           placeholder="1032456781" inputMode="numeric" spellCheck={false}
-          ayuda="Identifica a la persona: evita que quede registrada dos veces."
         />
         <CampoTexto
           label="Celular *" valor={form.tel}
           onChange={(v) => setForm({ ...form, tel: v })}
           normalizar={normalizarTelefono} revisar={avisoCelular}
           placeholder="3001234567" inputMode="tel" spellCheck={false}
-          ayuda="A este número le llegan los turnos por WhatsApp."
         />
       </div>
 

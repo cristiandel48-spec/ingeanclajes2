@@ -4,6 +4,7 @@ import BotonDictado from "../../components/ui/BotonDictado";
 import MedidorMapa from "../../components/maps/MedidorMapa";
 import { imagenDelMapa } from "../../lib/mapaEstatico";
 import LBL from "../../components/ui/LBL";
+import { Icono } from "../../components/ui";
 import ZonaArchivos from "../../components/ZonaArchivos";
 import { corregirOrtografiaLocal } from "../../lib/correctorTexto";
 import { leerImagenComprimida, rotarImagen90 } from "../../lib/imagenes";
@@ -296,6 +297,12 @@ export default function PropuestaEditor({
   );
 
   const medicionActiva = Boolean(p.medicionAutomatica);
+  // Lo que se lleva medido, para el titulo de la seccion: «Activa · 4 tramos · 151,98 m».
+  const tramosMedidos = Array.isArray(p.geoMediciones) ? p.geoMediciones : [];
+  const metrosMedidos = tramosMedidos.reduce((s, t) => s + Number(t?.ml || 0), 0);
+  const resumenMedicion = tramosMedidos.length
+    ? `Activa · ${tramosMedidos.length} tramo${tramosMedidos.length === 1 ? "" : "s"} · ${metrosMedidos.toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m`
+    : "Activa · sin tramos todavía";
   // La imagen del mapa ya no se pide a Google: se compone al medir y se guarda
   // con la propuesta. Aqui solo se lee lo guardado.
   const autoMapImg = p.mapImg || "";
@@ -420,11 +427,8 @@ export default function PropuestaEditor({
 
         {/* Título o nombre de la propuesta */}
         <div style={{ marginBottom: 18 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-            <LBL style={{ margin: 0 }}>Nombre o identificación de la propuesta</LBL>
-            <span style={{ fontSize: 11, color: "var(--text-muted, #86868b)" }}>
-              Saldrá en la tabla resumen del documento. Si lo dejas como «Propuesta ${String.fromCharCode(65 + indice)}», toma automáticamente los ítems cotizados.
-            </span>
+          <div style={{ marginBottom: 6 }}>
+            <LBL style={{ margin: 0 }}>Nombre de la propuesta</LBL>
           </div>
           <input
             type="text"
@@ -437,11 +441,8 @@ export default function PropuestaEditor({
 
         {/* 1. Tipo de trabajo / propuesta */}
         <div style={{ marginBottom: 18 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+          <div style={{ marginBottom: 6 }}>
             <LBL style={{ margin: 0 }}>Tipo de trabajo / sistema</LBL>
-            <span style={{ fontSize: 11, color: "var(--text-muted, #86868b)" }}>
-              Elige el sistema, o «Ninguno» si no es de ninguno. Pulsar el marcado lo desmarca.
-            </span>
           </div>
           <div style={{ display: "flex", gap: 8, maxWidth: "100%", flexWrap: "wrap" }}>
             {tiposTrabajo.map((tipo) => {
@@ -536,7 +537,6 @@ export default function PropuestaEditor({
                   <span>+ Foto oficial punto de anclaje</span>
                 </button>
               )}
-              <span style={{fontSize:10,color:"var(--text-subtle, #94a3b8)"}}>Se imprimen en el PDF</span>
             </div>
           </div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill, minmax(280px, 1fr))",gap:12}}>
@@ -779,83 +779,35 @@ export default function PropuestaEditor({
         </div>
 
         <div style={{marginBottom:18}}>
+          {/* El boton de activar era una pildora gris en la esquina derecha y
+              se pasaba por alto. Ahora, sin medicion, el centro de la seccion
+              es una tarjeta grande para empezar; con medicion, el titulo
+              muestra el estado y desactivar queda como un enlace discreto. */}
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10,gap:8,flexWrap:"wrap"}}>
-            <span style={{fontSize:12,fontWeight:600,color:"var(--text-main, #1a1a2e)"}}>Medición sobre foto satelital</span>
-            <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+            <span style={{display:"inline-flex",alignItems:"center",gap:8,flexWrap:"wrap",fontSize:12,fontWeight:600,color:"var(--text-main, #1a1a2e)"}}>
+              Medición sobre foto satelital
+              {medicionActiva && (
+                <span style={{fontSize:11,fontWeight:600,background:"#ECFDF3",color:"#027A48",border:"1px solid rgba(2, 122, 72, 0.2)",borderRadius:999,padding:"2px 9px"}}>
+                  {resumenMedicion}
+                </span>
+              )}
+            </span>
+            {medicionActiva && (
               <button
                 type="button"
                 onClick={async () => {
-                  if (medicionActiva) {
-                    if (autoMapImg && (await confirmar("¿Quitar también la foto satelital de la cotización?\n\nAsí no aparecerá en el PDF."))) {
-                      onChange({ medicionAutomatica: false, mapImg: null });
-                      return;
-                    }
-                    set("medicionAutomatica", false);
-                  } else {
-                    set("medicionAutomatica", true);
+                  if (autoMapImg && (await confirmar("¿Quitar también la foto satelital de la cotización?\n\nAsí no aparecerá en el PDF."))) {
+                    onChange({ medicionAutomatica: false, mapImg: null });
+                    return;
                   }
+                  set("medicionAutomatica", false);
                 }}
-                style={{
-                  background: medicionActiva ? "#ECFDF3" : "var(--surface-subtle, #f2f4f7)",
-                  color: medicionActiva ? "#027A48" : "var(--text-main, #101828)",
-                  border: medicionActiva ? "1px solid rgba(2, 122, 72, 0.25)" : "1px solid var(--border, #eaecf0)",
-                  borderRadius: 8,
-                  fontSize: 11.5,
-                  fontWeight: 600,
-                  padding: "5px 12px",
-                  cursor: "pointer",
-                }}
+                title="Quita el mapa de esta propuesta. Los tramos medidos se conservan si la vuelves a activar."
+                style={{background:"none",border:"none",padding:"4px 2px",fontSize:12,fontWeight:600,color:"var(--text-muted, #64748b)",cursor:"pointer",fontFamily:"inherit"}}
               >
-                {medicionActiva ? "Desactivar medición" : "Activar medición"}
+                × Quitar medición
               </button>
-              {autoMapImg && (
-                <>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      if (await confirmar("¿Quitar la imagen satelital de esta propuesta?\n\nYa no se imprimirá en el PDF ni en la cotización.")) {
-                        onChange({ mapImg: null });
-                      }
-                    }}
-                    title="Quitar la imagen satelital para que no aparezca en la cotización"
-                    style={{
-                      background: "#fee2e2",
-                      color: "#b42318",
-                      border: "1px solid #fecdca",
-                      borderRadius: 8,
-                      fontSize: 11.5,
-                      fontWeight: 700,
-                      padding: "5px 12px",
-                      cursor: "pointer",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 4,
-                    }}
-                  >
-                    Quitar imagen satelital
-                  </button>
-                  <button
-                    type="button"
-                    onClick={()=>setFotos((prev)=>[...prev,{id:Date.now()+Math.random(),src:autoMapImg,label:"Mapa satelital"}])}
-                    style={{
-                      background: "#FFFAEB",
-                      color: "#B54708",
-                      border: "1px solid rgba(181, 71, 8, 0.25)",
-                      borderRadius: 8,
-                      fontSize: 11.5,
-                      fontWeight: 600,
-                      padding: "5px 12px",
-                      cursor: "pointer",
-                    }}
-                  >
-                    Agregar mapa como foto
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-          <div style={{fontSize:11,color:"#64748b",marginBottom:10}}>
-            El mapa y los tramos medidos pertenecen solo a esta propuesta.
+            )}
           </div>
 
           {/* Tarjeta de imagen satelital guardada con opción directa para quitarla */}
@@ -891,35 +843,51 @@ export default function PropuestaEditor({
                       En el PDF
                     </span>
                   </div>
-                  <div style={{ fontSize: 11, color: "var(--text-muted, #64748b)", marginTop: 2 }}>
-                    Esta imagen se imprime en la cotización bajo «Medición satelital».
-                  </div>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={async () => {
-                  if (await confirmar("¿Quitar la imagen satelital de esta propuesta?\n\nYa no se imprimirá en el PDF ni en la cotización.")) {
-                    onChange({ mapImg: null });
-                  }
-                }}
-                style={{
-                  background: "#fee2e2",
-                  color: "#b42318",
-                  border: "1px solid #fecdca",
-                  borderRadius: 8,
-                  fontSize: 11.5,
-                  fontWeight: 700,
-                  padding: "6px 14px",
-                  cursor: "pointer",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                }}
-              >
-                <span>🗑️</span>
-                <span>Quitar imagen satelital</span>
-              </button>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  onClick={()=>setFotos((prev)=>[...prev,{id:Date.now()+Math.random(),src:autoMapImg,label:"Mapa satelital"}])}
+                  title="Agrega esta imagen también a las fotos de la propuesta"
+                  style={{
+                    background: "#FFFAEB",
+                    color: "#B54708",
+                    border: "1px solid rgba(181, 71, 8, 0.25)",
+                    borderRadius: 8,
+                    fontSize: 11.5,
+                    fontWeight: 600,
+                    padding: "6px 14px",
+                    cursor: "pointer",
+                  }}
+                >
+                  Agregar mapa como foto
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (await confirmar("¿Quitar la imagen satelital de esta propuesta?\n\nYa no se imprimirá en el PDF ni en la cotización.")) {
+                      onChange({ mapImg: null });
+                    }
+                  }}
+                  style={{
+                    background: "#fee2e2",
+                    color: "#b42318",
+                    border: "1px solid #fecdca",
+                    borderRadius: 8,
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                    padding: "6px 14px",
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                  }}
+                >
+                  <span>🗑️</span>
+                  <span>Quitar imagen satelital</span>
+                </button>
+              </div>
             </div>
           )}
           {medicionActiva && !mapaHabilitado ? (
@@ -941,9 +909,7 @@ export default function PropuestaEditor({
                 }}
               >
                 Abrir su mapa
-              </button>
-              <div style={{marginTop:6,fontSize:10.5,color:"var(--text-subtle, #94a3b8)"}}>Se muestra un mapa a la vez para no cargar la pantalla.</div>
-            </div>
+              </button>            </div>
           ) : medicionActiva ? (
             <div style={{background:"var(--surface-subtle, #f8fafc)",border:"1px solid var(--border, #e2e8f0)",borderRadius:12,padding:14}}>
               {/* Con tramos, la vista guardada es el encuadre de la imagen y
@@ -959,9 +925,30 @@ export default function PropuestaEditor({
               />
             </div>
           ) : (
-            <div style={{background:"var(--surface-subtle, #f8fafc)",border:"1px dashed var(--border, #cbd5e1)",borderRadius:12,padding:"18px 16px",fontSize:12,color:"var(--text-muted, #64748b)",textAlign:"center"}}>
-              Activa la medición si esta propuesta necesita mapa satelital o tramos medidos sobre el terreno.
-            </div>
+            // Toda la tarjeta es el boton: se toca en cualquier parte.
+            <button
+              type="button"
+              onClick={() => set("medicionAutomatica", true)}
+              style={{
+                width: "100%", display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap",
+                textAlign: "left", fontFamily: "inherit", cursor: "pointer",
+                background: "var(--surface, #ffffff)", border: "1.5px solid #142840", borderRadius: 14,
+                padding: "16px 18px", color: "var(--text-main, #101828)",
+              }}
+            >
+              <span style={{width:48,height:48,borderRadius:12,background:"#142840",color:"#ffffff",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
+                <Icono nombre="ubicacion" size={24} />
+              </span>
+              <span style={{flex:"1 1 220px",minWidth:0}}>
+                <span style={{display:"block",fontSize:14.5,fontWeight:700}}>Mide la cubierta sobre la foto de Google</span>
+                <span style={{display:"block",fontSize:12.5,lineHeight:1.5,color:"var(--text-muted, #64748b)",marginTop:2}}>
+                  Busca la dirección, marca un clic por esquina y los metros pasan a la cotización con «Jalar mediciones».
+                </span>
+              </span>
+              <span style={{background:"#142840",color:"#ffffff",borderRadius:999,padding:"10px 20px",fontSize:13.5,fontWeight:600,whiteSpace:"nowrap"}}>
+                Empezar a medir
+              </span>
+            </button>
           )}
         </div>
 
@@ -1265,11 +1252,6 @@ export default function PropuestaEditor({
                   {sinAiu ? "IVA Pleno (19%)" : "Con AIU (IVA s/ Utilidad)"}
                 </span>
               </div>
-              <div style={{ fontSize: 11, color: "var(--text-muted, #667085)", marginTop: 2 }}>
-                {sinAiu
-                  ? "El IVA 19% se calcula sobre el subtotal directo. No incluye discriminación de AIU."
-                  : "Esquema estándar de obra civil: Administración, Imprevistos y Utilidad (IVA 19% sobre Utilidad)."}
-              </div>
             </div>
 
             <div style={{ display: "inline-flex", background: "var(--surface, #ffffff)", border: "1px solid var(--border, #eaecf0)", borderRadius: 8, padding: 2 }}>
@@ -1330,33 +1312,14 @@ export default function PropuestaEditor({
               background: "var(--surface-subtle, #fbfbfd)",
               borderTop: "1px solid var(--border, rgba(0,0,0,0.08))",
             }}>
-              <div>
-                <span style={{ fontSize: 13, fontWeight: 800, color: "var(--text-main, #1d1d1f)", letterSpacing: ".02em" }}>VALOR TOTAL PROPUESTA</span>
-                <div style={{ fontSize: 11, color: "var(--text-subtle, #86868b)" }}>Moneda legal colombiana (COP)</div>
-              </div>
+              <span style={{ fontSize: 13, fontWeight: 800, color: "var(--text-main, #1d1d1f)", letterSpacing: ".02em" }}>VALOR TOTAL PROPUESTA</span>
               <span style={{ fontSize: 20, fontWeight: 800, color: "var(--text-main, #1d1d1f)", fontVariantNumeric: "tabular-nums" }}>{fmt(tot)}</span>
-            </div>
-            <div style={{
-              padding: "7px 16px",
-              fontSize: 11,
-              color: sinAiu ? "#027a48" : "var(--text-muted, #6e6e73)",
-              textAlign: "center",
-              background: sinAiu ? "rgba(52, 199, 89, 0.08)" : "var(--surface-subtle, #f5f5f7)",
-              fontWeight: 500,
-              borderTop: "1px solid var(--border, rgba(0,0,0,0.05))",
-            }}>
-              {sinAiu ? "✓ Régimen de IVA Pleno (19%) calculado sobre el subtotal" : "✓ Régimen estándar de obra civil: IVA (19%) calculado sobre la Utilidad"}
             </div>
           </div>
 
-          {!sinAiu ? (
-            <div style={{marginTop:12,display:"grid",gridTemplateColumns:"120px 1fr",gap:12,alignItems:"end"}}>
-              <div><LBL>Utilidad %</LBL><input type="number" min="0" value={p.util} onChange={e=>set("util", Math.max(0, Number(e.target.value) || 0))} style={SI}/></div>
-              <div style={{fontSize:11,color:"var(--text-muted, #64748b)",paddingBottom:10}}>Ajusta el porcentaje de utilidad para recalcular el total</div>
-            </div>
-          ) : (
-            <div style={{marginTop:10,padding:"8px 12px",background:"var(--surface-subtle, #f8fafc)",border:"1px dashed var(--border, #cbd5e1)",borderRadius:8,fontSize:11,color:"var(--text-muted, #64748b)"}}>
-              ✓ Esta propuesta está configurada con <strong>IVA Pleno (19%)</strong>. No aplica porcentaje de utilidad ni saldrá ningún campo de AIU en la impresión del documento.
+          {!sinAiu && (
+            <div style={{marginTop:12,width:120}}>
+              <LBL>Utilidad %</LBL><input type="number" min="0" value={p.util} onChange={e=>set("util", Math.max(0, Number(e.target.value) || 0))} style={SI}/>
             </div>
           )}
 
@@ -1372,10 +1335,9 @@ export default function PropuestaEditor({
         </div>
 
         {/* 5. Condiciones comerciales. Son datos de la propuesta, pero en el
-            documento se imprimen en el cierre; se avisa para que no confunda. */}
+            documento se imprimen en el cierre. */}
         <div style={{paddingTop:12,borderTop:"1px solid var(--border, #f1f5f9)",marginTop:4}}>
-          <div style={{fontSize:11,fontWeight:700,color:"var(--text-main, #1a1a2e)",marginBottom:2}}>Condiciones comerciales</div>
-          <div style={{fontSize:10.5,color:"var(--text-subtle, #94a3b8)",marginBottom:10}}>Pertenecen a esta propuesta, pero en el documento salen al final, en el cierre.</div>
+          <div style={{fontSize:11,fontWeight:700,color:"var(--text-main, #1a1a2e)",marginBottom:10}}>Condiciones comerciales</div>
         </div>
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
           <div>
@@ -1407,12 +1369,7 @@ export default function PropuestaEditor({
         {/* 6. Esta cotización incluye */}
         <div style={{ marginTop: 14 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6, flexWrap: "wrap", gap: 6 }}>
-            <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
-              <LBL>Esta cotización incluye</LBL>
-              <span style={{ fontSize: 10.5, color: "var(--text-subtle, #94a3b8)" }}>
-                Un renglón por cada viñeta en el documento oficial
-              </span>
-            </div>
+            <LBL>Esta cotización incluye</LBL>
             <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
               <button
                 type="button"
@@ -1450,9 +1407,6 @@ export default function PropuestaEditor({
               whiteSpace: "pre-wrap",
             }}
           />
-          <div style={{ fontSize: 10.5, color: "var(--text-subtle, #94a3b8)", marginTop: 4 }}>
-            Cada línea escrita aquí sale como una viñeta con guion en la sección «ESTA COTIZACIÓN INCLUYE» al final de la cotización y en el PDF oficial.
-          </div>
         </div>
 
       {/* Modal / Lightbox de visualización de fotos en alta resolución nativa */}

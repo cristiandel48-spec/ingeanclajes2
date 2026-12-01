@@ -521,11 +521,6 @@ export default function FototecaObra({ obra, ctx = {} }) {
               ▶
             </button>
           </div>
-
-          {/* Pie de foto en visor */}
-          <div style={{ color: "var(--text-quaternary)", fontSize: 12, textAlign: "center" }}>
-            Usa las flechas del teclado (◀ ▶) para cambiar de foto o Esc para salir.
-          </div>
         </div>
       )}
     </div>

@@ -140,11 +140,13 @@ export default function SelectorCiudadColombia({
         </div>
       )}
 
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 4 }}>
-        <div style={{ fontSize: 10.5, color: "#94a3b8", lineHeight: 1.3 }}>
-          {ayuda || (valor ? `Ubicación: ${valor}` : "Inicia en Antioquia. Selecciona el municipio y se completa solo.")}
+      {/* La ayuda sale solo si la pantalla la pide: en Cotizaciones se
+          limpiaron los textos de ayuda bajo los campos. */}
+      {ayuda && (
+        <div style={{ fontSize: 10.5, color: "#94a3b8", lineHeight: 1.3, marginTop: 4 }}>
+          {ayuda}
         </div>
-      </div>
+      )}
     </div>
   );
 }

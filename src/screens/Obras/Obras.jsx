@@ -240,9 +240,6 @@ export default function Obras({ctx}){
               <div style={{ fontSize: 16, fontWeight: 600, color: "var(--text-main, #101828)", letterSpacing: "-0.01em" }}>
                 Registrar Nueva Obra
               </div>
-              <div style={{ fontSize: 12, color: "var(--text-muted, #667085)", marginTop: 2 }}>
-                Ingresa los datos del proyecto y vincula una cotización comercial si corresponde.
-              </div>
             </div>
             <span
               style={{
@@ -282,7 +279,6 @@ export default function Obras({ctx}){
                 recibeNombre: nob.recibeNombre || c.contacto || "",
                 recibeEmail: nob.recibeEmail || c.email || "",
               })}
-              ayuda="Toca o escribe para elegir un cliente existente y evitar duplicados."
             />
             <CampoTexto label="Teléfono" valor={nob.tel} onChange={v=>setNob({...nob,tel:v})}
               normalizar={normalizarTelefono} revisar={avisoCelular} placeholder="3001234567" inputMode="tel" spellCheck={false}/>
@@ -295,11 +291,10 @@ export default function Obras({ctx}){
             <CampoTexto label="Quién recibe los informes" valor={nob.recibeNombre} onChange={v=>setNob({...nob,recibeNombre:v})}
               normalizar={normalizarNombrePropio} placeholder="Residente o interventor de la obra" autoComplete="off"/>
             <CampoTexto label="Correo de quien recibe" valor={nob.recibeEmail} onChange={v=>setNob({...nob,recibeEmail:v})}
-              normalizar={normalizarCorreo} revisar={avisoCorreo} placeholder="residente@constructora.com" inputMode="email" spellCheck={false}
-              ayuda="A este correo llegan los informes para firma de recibido. Se pide antes del primer registro de bitácora."/>            <div>
+              normalizar={normalizarCorreo} revisar={avisoCorreo} placeholder="residente@constructora.com" inputMode="email" spellCheck={false}/>
+            <div>
               <LBL>Fecha inicio</LBL>
               <input type="date" value={nob.fechaInicio} onChange={e=>setNob({...nob,fechaInicio:e.target.value})} style={SI}/>
-              <div style={{fontSize:11,color:"var(--text-subtle, #94a3b8)",marginTop:3}}>La fecha real en que empezaron.</div>
             </div>
             <div>
               <LBL>Fecha fin estimada</LBL>
@@ -325,7 +320,6 @@ export default function Obras({ctx}){
                     Sin esto se podia crear una segunda obra para la misma. */}
                 {cotizaciones.filter(c=>!c.obraId && !obras.some(o=>o?.cotizacionId && (String(o.cotizacionId)===String(c.id) || (c.numero && String(o.cotizacionId)===String(c.numero))))).map(c=><option key={c.id} value={c.id}>{c.numero} · {c.cliente} {c.total ? `($${c.total.toLocaleString()})` : ""}</option>)}
               </select>
-              <div style={{fontSize:11,color:"var(--text-subtle, #94a3b8)",marginTop:3}}>Si la vinculas, toma el valor total de la cotización y esa pasa a estado «Aprobada».</div>
             </div>
           </div>
 

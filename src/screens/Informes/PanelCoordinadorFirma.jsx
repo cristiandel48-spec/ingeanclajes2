@@ -370,14 +370,9 @@ export default function PanelCoordinadorFirma({
       {inputArchivoOculto}
 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
-        <div>
-          <h2 style={{ fontSize: 14.5, fontWeight: 600, letterSpacing: "-0.01em", lineHeight: 1.3, color: "var(--text-primary)", margin: 0 }}>
-            Coordinador de obra / Coordinador SST
-          </h2>
-          <div style={{ fontSize: 11.5, color: "var(--text-tertiary)", lineHeight: 1.5, marginTop: 3 }}>
-            Encargado del personal en sitio. Sube su firma en JPEG una sola vez y cada informe con ese coordinador se firmará automáticamente.
-          </div>
-        </div>
+        <h2 style={{ fontSize: 14.5, fontWeight: 600, letterSpacing: "-0.01em", lineHeight: 1.3, color: "var(--text-primary)", margin: 0 }}>
+          Coordinador de obra / Coordinador SST
+        </h2>
         {coordinador?.nombre && (
           <Button variante="texto" tam="sm" onClick={() => seleccionarOpcion(null)}>
             Quitar coordinador
@@ -609,11 +604,6 @@ export default function PanelCoordinadorFirma({
                 {firmaActual
                   ? `Firma automática activa para ${coordinador.nombre}`
                   : `Sube la firma escaneada de ${coordinador.nombre} (PDF o JPEG)`}
-              </div>
-              <div style={{ fontSize: 11.5, color: "var(--text-secondary, #475467)", marginTop: 2, lineHeight: 1.4 }}>
-                {firmaActual
-                  ? "Quedó guardada en el sistema: cada vez que pongas a este coordinador en un informe, se firmará solo."
-                  : "Se sube una sola vez en PDF escaneado, JPEG o PNG. Recortamos los márgenes blancos automáticamente y se firmará solo en todos sus informes."}
               </div>
             </div>
           </div>

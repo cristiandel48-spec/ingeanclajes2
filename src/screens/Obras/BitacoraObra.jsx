@@ -433,9 +433,8 @@ export default function BitacoraObra({ obra, setObras, bloqueada = false, cargan
               />
             </div>
 
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+            <div style={{ marginBottom: 8 }}>
               <LBL>Fotos del avance</LBL>
-              <span style={{ fontSize: 11, color: "var(--text-muted, #86868b)" }}>Se imprimen en el informe</span>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 140px), 1fr))", gap: 10, alignItems: "start", width: "100%", boxSizing: "border-box" }}>
               {(registro.fotos || []).map((foto, fi) => (
@@ -527,7 +526,7 @@ export default function BitacoraObra({ obra, setObras, bloqueada = false, cargan
 
       {registros.length > 0 && (
         <div style={{ background: "var(--surface-subtle, #fbfbfd)", border: "1px solid var(--border, #e5e5ea)", borderRadius: 10, padding: "10px 14px", fontSize: 12, color: "var(--text-muted, #6e6e73)" }}>
-          Los cambios se guardan solos automáticamente. {resumen.sinFotos > 0
+          {resumen.sinFotos > 0
             ? `Atención: ${resumen.sinFotos} registro(s) no tienen ninguna foto adjunta.`
             : "Todos los registros cuentan con soporte fotográfico completo."}
         </div>

@@ -1087,9 +1087,6 @@ export default function Informes({ctx}){
             <h1 style={{margin:0,fontSize:18,fontWeight:700,letterSpacing:"-0.015em",lineHeight:1.25,color:"var(--text-primary)"}}>
               {editId ? "Editar informe" : "Nuevo informe"}
             </h1>
-            <div style={{fontSize:12,color:"var(--text-tertiary)",marginTop:3}}>
-              Informe de actividades en obra, con lo registrado en la bitácora.
-            </div>
           </div>
 
           {/* Datos generales */}
@@ -1159,10 +1156,7 @@ export default function Informes({ctx}){
             const formatoInvalido = Boolean(emailEscrito) && !correoValido(emailEscrito);
             return (
               <section id="informe-quien-recibe" style={BLOQUE}>
-                <h2 style={{...TITULO_BLOQUE,marginBottom:6}}>Quién recibe el informe</h2>
-                <div style={{...NOTA,marginBottom:12}}>
-                  A este correo se envía el informe cuando desees solicitar la firma electrónica de recibido del cliente. Es opcional al guardar y queda sincronizado con la obra.
-                </div>
+                <h2 style={{...TITULO_BLOQUE,marginBottom:16}}>Quién recibe el informe</h2>
                 <div style={{display:"grid",gridTemplateColumns:isMobile?"1fr":"1fr 1fr",gap:14}}>
                   <div><LBL>Nombre de quien recibe</LBL>
                     <input value={r.nombre} onChange={e=>setForm(p=>({...p,recibeNombre:e.target.value,recibeEmail:p.recibeEmail ?? r.email}))}
@@ -1225,10 +1219,7 @@ export default function Informes({ctx}){
           {/* Personal */}
           <section style={BLOQUE}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:10,flexWrap:"wrap",gap:8}}>
-              <div>
-                <h2 style={TITULO_BLOQUE}>Personal en obra</h2>
-                <div style={{...NOTA,marginTop:4}}>Se carga solo con el personal asignado a la obra.</div>
-              </div>
+              <h2 style={TITULO_BLOQUE}>Personal en obra</h2>
               <Button
                 variante="texto"
                 tam="sm"
@@ -1330,18 +1321,14 @@ export default function Informes({ctx}){
                 </Button>
               </div>
             </div>
-            <div style={{...NOTA,marginBottom:4}}>
-              Salen de lo que se registró en la obra, en la pestaña «Avance diario». Aquí las
-              puedes retocar antes de imprimir sin dañar el registro original de la obra.
-              {avancesTotalesObra.length>avancesDisponibles.length && (
-                <div style={{color:"var(--warning-text, #b54708)",marginTop:5}}>
-                  Ojo: la obra tiene <strong>{avancesTotalesObra.length}</strong> avance(s) en total,
-                  pero solo <strong>{avancesDisponibles.length}</strong> caen entre el
-                  {" "}{fmtD(form.periodoInicio)} y el {fmtD(form.periodoFin)}. Amplía el período de
-                  arriba si quieres incluirlos todos.
-                </div>
-              )}
-            </div>
+            {avancesTotalesObra.length>avancesDisponibles.length && (
+              <div style={{...NOTA,color:"var(--warning-text, #b54708)",marginBottom:4}}>
+                Ojo: la obra tiene <strong>{avancesTotalesObra.length}</strong> avance(s) en total,
+                pero solo <strong>{avancesDisponibles.length}</strong> caen entre el
+                {" "}{fmtD(form.periodoInicio)} y el {fmtD(form.periodoFin)}. Amplía el período de
+                arriba si quieres incluirlos todos.
+              </div>
+            )}
             {form.actividades.map((act,ai)=>(
               <div key={ai} style={{borderTop:"1px solid var(--separator)",paddingTop:22,marginTop:22}}>
                 <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
@@ -1404,12 +1391,6 @@ export default function Informes({ctx}){
                         placeholder="Escribe el nombre de la actividad"
                         style={{...CAMPO,marginTop:6}}/>
                     )}
-
-                    <div style={{fontSize:10.5,color:"var(--text-muted, #64748b)",marginTop:4}}>
-                      {escribiendoTitulo.includes(ai) || (act.titulo && !buscarPlantillaActividad(act.titulo))
-                        ? "Escrito a mano: los textos de abajo no se tocan."
-                        : "Al elegir uno se completan los textos de abajo."}
-                    </div>
                   </div>
                   <div><LBL>Fecha de ejecución</LBL><input type="date" value={act.fecha||""} onChange={e=>updActividad(ai,"fecha",e.target.value)} style={CAMPO}/></div>
                 </div>
@@ -1423,9 +1404,8 @@ export default function Informes({ctx}){
                 <div style={{marginBottom:10}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}><LBL>Descripción</LBL><BotonCorregir valor={act.descripcion} onChange={(v)=>updActividad(ai,"descripcion",v)} compacto/></div><textarea value={act.descripcion} onChange={e=>updActividad(ai,"descripcion",e.target.value)} onBlur={e=>{const v=normalizarParrafos(e.target.value);if(v!==act.descripcion)updActividad(ai,"descripcion",v);}} rows={10} placeholder="Descripción del proceso ejecutado..." spellCheck lang="es" style={{...CAMPO,resize:"vertical",minHeight:200,lineHeight:1.5,fontSize:13}}/></div>
                 <div style={{marginBottom:12}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}><LBL>Observaciones</LBL><BotonCorregir valor={act.observaciones} onChange={(v)=>updActividad(ai,"observaciones",v)} compacto/></div><input value={act.observaciones} onChange={e=>updActividad(ai,"observaciones",e.target.value)} onBlur={e=>{const v=normalizarFrase(e.target.value);if(v!==act.observaciones)updActividad(ai,"observaciones",v);}} placeholder="Ej: 1 Línea de vida horizontal de 119 metros" spellCheck lang="es" style={CAMPO}/></div>
                 {/* Fotos de esta actividad */}
-                <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8,marginTop:12}}>
+                <div style={{display:"flex",alignItems:"center",marginBottom:8,marginTop:12}}>
                   <LBL>Registro fotográfico</LBL>
-                  <span style={{fontSize:10.5,color:"var(--text-subtle, #94a3b8)"}}>Se imprimen en el informe</span>
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 12, alignItems: "start" }}>
                   {(act.fotos || []).map((ft, fi) => (

@@ -804,11 +804,6 @@ export default function Certificaciones({ctx}){
                     </option>
                   ))}
                 </select>
-                <div style={{fontSize:11,color:"var(--text-subtle, #94a3b8)",marginTop:3,lineHeight:1.45}}>
-                  Esta obra tiene {informesDeObra(form.obraId).length} informes. Elige uno y el
-                  certificado toma su sede, su fecha y lo que se hizo ahí. Haz una certificación
-                  por cada informe.
-                </div>
               </div>
             )}
 
@@ -865,13 +860,11 @@ export default function Certificaciones({ctx}){
               <LBL>Próximo mantenimiento</LBL>
               <input type="date" value={form.proxMant}
                 onChange={e=>setForm({...form,proxMant:e.target.value,proxMantAuto:false})} style={SI}/>
-              <div style={{fontSize:11,color:form.proxMant?"var(--text-tertiary)":"var(--warning-text)",marginTop:3,lineHeight:1.4}}>
-                {form.proxMant
-                  ? (form.proxMantAuto!==false
-                      ? "Propuesto a un año de la fecha. Cámbialo si aplica otro plazo."
-                      : "Fecha puesta a mano.")
-                  : "Sin esta fecha la certificación no aparece en Vencimientos ni en las alertas."}
-              </div>
+              {!form.proxMant && (
+                <div style={{fontSize:11,color:"var(--warning-text)",marginTop:3,lineHeight:1.4}}>
+                  Sin esta fecha la certificación no aparece en Vencimientos ni en las alertas.
+                </div>
+              )}
             </div>
           </div>
 
@@ -881,12 +874,7 @@ export default function Certificaciones({ctx}){
             if (!itemsCot.length) return null;
             return (
               <div style={{ marginBottom: 12 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: 6 }}>
-                  <LBL>Certificar por actividad o sistema individual</LBL>
-                  <span style={{ fontSize: 11, color: "var(--text-tertiary)" }}>
-                    Haz una certificación por cada sistema
-                  </span>
-                </div>
+                <LBL>Certificar por actividad o sistema individual</LBL>
                 <select
                   value={actividadSeleccionadaKey}
                   onChange={(e) => {
@@ -990,10 +978,6 @@ export default function Certificaciones({ctx}){
               placeholder={proyectoDeObra(form.obraId) || "El cuarto de ascensores · La cubierta del bloque 2…"}
               style={SI}
             />
-            <div style={{fontSize:11,color:"var(--text-tertiary)",marginTop:4,lineHeight:1.45}}>
-              Sale en el certificado: «instalados en la obra <strong style={{color:"var(--text-secondary)"}}>{(form.lugar||proyectoDeObra(form.obraId)||"…").toUpperCase()}</strong>».
-              Vacío toma el nombre del proyecto del informe.
-            </div>
           </div>
 
           <div style={{marginBottom:14}}>
@@ -1044,18 +1028,10 @@ export default function Certificaciones({ctx}){
               spellCheck lang="es"
               style={{...SI,resize:"vertical"}}
             />
-            <div style={{fontSize:11,color:"var(--text-tertiary)",marginTop:4}}>
-              {form.sistemaAuto===false
-                ? "Editado a mano · Usa «Rehacer» si quieres volver a la redacción automática."
-                : "Se actualiza automáticamente con lo que elijas arriba."}
-            </div>
           </div>
 
           <div style={{marginBottom:18}}>
-            <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:8,flexWrap:"wrap",gap:6}}>
-              <LBL>Elementos y componentes utilizados ({form.elementos.length})</LBL>
-              <span style={{fontSize:11,color:"var(--text-tertiary)"}}>Componentes verificados en el sistema</span>
-            </div>
+            <LBL>Elementos y componentes utilizados ({form.elementos.length})</LBL>
 
             <div style={{display:"flex",flexDirection:"column",marginBottom:12}}>
               {form.elementos.map((el,i)=>(
@@ -1178,7 +1154,6 @@ export default function Certificaciones({ctx}){
           onImprimir={imprimir}
           onDescargarPdf={descargarPdf}
           accionesEnBarra
-          subtitle="Vista previa completa para revisar, editar e imprimir."
         />
       )}
 

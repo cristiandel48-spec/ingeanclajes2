@@ -244,9 +244,6 @@ export default function EnviarCotizacion({ cotizacion, firmaImg = "", onCerrar, 
         />
         {estado && <Callout tono="info">{estado}</Callout>}
         {error && <Callout tono="peligro">{error}</Callout>}
-        <div style={{ fontSize: 12, color: "var(--text-tertiary)", lineHeight: 1.5 }}>
-          El PDF se arma en el momento y puede tardar unos segundos si la cotización trae fotos.
-        </div>
       </div>
     </Sheet>
   );

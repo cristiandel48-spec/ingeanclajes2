@@ -502,16 +502,10 @@ export default function ObraDetalle({obraId,ctx,onVolver}){
               <div style={{ marginTop: 4, fontSize: 14, color: "var(--text-primary)" }}>
                 <strong style={{ fontWeight: 600 }}>{oAct.recibeNombre || "Sin nombre"}</strong>
                 <span style={{ color: "var(--text-secondary)" }}> · {oAct.recibeEmail}{oAct.tel ? ` · ${oAct.tel}` : ""}</span>
-                <div style={{ fontSize: 12, color: "var(--text-tertiary)", marginTop: 2 }}>
-                  Igual que en el directorio de clientes: si lo cambias aquí, se actualiza allá.
-                </div>
               </div>
             ) : (
-              <div style={{ marginTop: 4, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <div style={{ marginTop: 4 }}>
                 <StatusPill tono="aviso">Falta el correo</StatusPill>
-                <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>
-                  Se necesita para registrar avance y enviar los informes a firma.
-                </span>
               </div>
             )}
           </div>
@@ -562,12 +556,13 @@ export default function ObraDetalle({obraId,ctx,onVolver}){
         >
           <div style={{ width: `${oAct.avance}%`, height: "100%", borderRadius: 999, background: "var(--text-primary)", transition: "width .3s ease" }} />
         </div>
-        <div style={{ marginTop: 8, fontSize: 12, color: "var(--text-tertiary)" }}>
-          {avanceBitacora.fecha
-            ? `${avanceBitacora.inicial > 0 ? `Avance inicial ${avanceBitacora.inicial}% + jornadas ${avanceBitacora.jornadas}%` : `Suma de las jornadas`}, la última del ${fmtD(avanceBitacora.fecha)}. `
-            : avanceBitacora.inicial > 0 ? `Avance con el que entró la obra. ` : ""}
-          Para cambiarlo, registra el avance de la jornada en «Avance diario».
-        </div>
+        {(avanceBitacora.fecha || avanceBitacora.inicial > 0) && (
+          <div style={{ marginTop: 8, fontSize: 12, color: "var(--text-tertiary)" }}>
+            {avanceBitacora.fecha
+              ? `${avanceBitacora.inicial > 0 ? `Avance inicial ${avanceBitacora.inicial}% + jornadas ${avanceBitacora.jornadas}%` : `Suma de las jornadas`}, la última del ${fmtD(avanceBitacora.fecha)}.`
+              : "Avance con el que entró la obra."}
+          </div>
+        )}
       </Card>
 
       {/* Quedan las tres que se usan. Materiales y Despacho, Gastos, Nomina y

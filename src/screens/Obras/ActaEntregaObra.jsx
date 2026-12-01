@@ -39,7 +39,7 @@ const REJILLA = { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax
 
 // Un apartado de la hoja: titulo discreto a la izquierda, la accion de ese
 // apartado a la derecha y una linea fina que lo separa del anterior.
-function Seccion({ titulo, nota, accion, primera = false, children }) {
+function Seccion({ titulo, accion, primera = false, children }) {
   return (
     <section style={{
       paddingTop: primera ? 0 : ESPACIO.xxl,
@@ -52,11 +52,6 @@ function Seccion({ titulo, nota, accion, primera = false, children }) {
       }}>
         <div style={{ minWidth: 0 }}>
           <h3 style={{ ...TIPO.headline, margin: 0, color: "var(--text-primary)" }}>{titulo}</h3>
-          {nota && (
-            <div style={{ ...TIPO.caption, color: "var(--text-tertiary)", marginTop: 3, fontWeight: 400, lineHeight: "16px" }}>
-              {nota}
-            </div>
-          )}
         </div>
         {accion}
       </div>
@@ -445,7 +440,7 @@ export default function ActaEntregaObra({ obra, ctx, setObras, bloqueada: obraBl
       />
 
       <Card ajustado>
-        <Seccion primera titulo="Contratante y obra" nota="Sale de la ficha del cliente y de la cotización de esta obra.">
+        <Seccion primera titulo="Contratante y obra">
           <div style={REJILLA}>
             <Input label="Contratante" value={acta.contratante} disabled={bloqueada}
               onChange={upd("contratante")} onBlur={alSalir("contratante", normalizarMayusculas)} />
@@ -464,12 +459,10 @@ export default function ActaEntregaObra({ obra, ctx, setObras, bloqueada: obraBl
               onChange={upd("direccionObra")} onBlur={alSalir("direccionObra", normalizarMayusculas)} />
             <Input label="Áreas intervenidas" obligatorio value={acta.areasIntervenidas} disabled={bloqueada}
               placeholder="Cubierta y terraza de la subestación"
-              ayuda="Dónde se trabajó. Es lo único que el programa no puede deducir."
               onChange={upd("areasIntervenidas")} />
           </div>
           <div style={{ marginTop: ESPACIO.md }}>
             <Input label="Objetivo del proyecto" obligatorio value={acta.objetivo} disabled={bloqueada}
-              ayuda="Sale de los ítems de la cotización vinculada."
               onChange={upd("objetivo")} onBlur={alSalir("objetivo", normalizarMayusculas)} />
           </div>
           <div style={{ ...REJILLA, marginTop: ESPACIO.md }}>
@@ -479,7 +472,7 @@ export default function ActaEntregaObra({ obra, ctx, setObras, bloqueada: obraBl
           </div>
         </Seccion>
 
-        <Seccion titulo="Sistema instalado o recertificado" nota="Las cantidades vienen de la cotización aprobada.">
+        <Seccion titulo="Sistema instalado o recertificado">
           <Input label="Acero" como="select" value={acta.acero} disabled={bloqueada} onChange={upd("acero")}>
             <option value="">Sin especificar</option>
             <option value="galvanizado">Acero galvanizado</option>
@@ -519,7 +512,6 @@ export default function ActaEntregaObra({ obra, ctx, setObras, bloqueada: obraBl
 
         <Seccion
           titulo="Quién ejecutó el trabajo"
-          nota="Sale de quién tuvo turno en esta obra y del cargo que tiene en Personal."
           accion={!bloqueada && (
             <Button tam="sm" variante="tertiary" onClick={traerDeEjecucion}>
               Traer de la ejecución
@@ -532,7 +524,6 @@ export default function ActaEntregaObra({ obra, ctx, setObras, bloqueada: obraBl
               value={acta.coordinadorAlturas}
               disabled={bloqueada}
               personas={personal}
-              ayuda="Si hay más de uno, sepáralos con ·"
               onChange={(v) => guardarActa(acta.id, { coordinadorAlturas: v })}
               onBlur={alSalir("coordinadorAlturas", normalizarNombrePropio)}
             />
@@ -554,7 +545,6 @@ export default function ActaEntregaObra({ obra, ctx, setObras, bloqueada: obraBl
               como="textarea"
               rows={3}
               disabled={bloqueada}
-              ayuda="Uno por línea. Son los que tuvieron turno en esta obra."
               value={acta.colaboradores.join("\n")}
               onChange={(ev) => guardarActa(acta.id, { colaboradores: ev.target.value.split("\n") })}
               onBlur={(ev) => guardarActa(acta.id, {
@@ -564,10 +554,7 @@ export default function ActaEntregaObra({ obra, ctx, setObras, bloqueada: obraBl
           </div>
         </Seccion>
 
-        <Seccion
-          titulo="Lo que se hizo"
-          nota="Viene de los informes de actividades de esta obra y, si no hay, de la bitácora."
-        >
+        <Seccion titulo="Lo que se hizo">
           <Input label="Descripción del trabajo realizado" obligatorio como="textarea" rows={8} disabled={bloqueada}
             value={acta.descripcion} onChange={upd("descripcion")} />
           <div style={{ marginTop: ESPACIO.md }}>
@@ -576,10 +563,7 @@ export default function ActaEntregaObra({ obra, ctx, setObras, bloqueada: obraBl
           </div>
         </Seccion>
 
-        <Seccion
-          titulo="Entrega conforme"
-          nota="La firma de quien entrega, tal como sale en la hoja impresa."
-        >
+        <Seccion titulo="Entrega conforme">
           <div style={{
             display: "flex", alignItems: "center", gap: ESPACIO.lg, flexWrap: "wrap",
             padding: ESPACIO.lg, borderRadius: RADIO.control, background: "var(--fill)",
@@ -644,12 +628,7 @@ export default function ActaEntregaObra({ obra, ctx, setObras, bloqueada: obraBl
           </div>
         </Seccion>
 
-        <Seccion
-          titulo="Recibe conforme"
-          nota={clienteFicha?.nombre
-            ? `Es el contacto de ${clienteFicha.nombre}, el cliente de esta obra. Al corregirlo aquí se corrige también en su ficha, en la obra y en sus informes.`
-            : "Al escribirlo aquí se guarda también en la ficha del cliente, en la obra y en sus informes."}
-        >
+        <Seccion titulo="Recibe conforme">
           <div style={REJILLA}>
             <Input
               label="Nombre"

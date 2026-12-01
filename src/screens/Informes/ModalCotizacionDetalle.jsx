@@ -60,9 +60,6 @@ export default function ModalCotizacionDetalle({
       subtitulo={`${cotizacion.cliente || "Cliente general"} · ${cotizacion.proyecto || "Proyecto sin título"}${cotizacion.ciudad ? ` · ${cotizacion.ciudad}` : ""}`}
       pie={
         <>
-          <span style={{ flex: 1, alignSelf: "center", fontSize: 12, color: "var(--text-tertiary)" }}>
-            Trazabilidad contractual para el informe técnico de actividades
-          </span>
           <Button variante="secondary" onClick={onClose}>Cerrar</Button>
           {onImportarItems && items.length > 0 && (
             <Button

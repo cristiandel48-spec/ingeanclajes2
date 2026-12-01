@@ -286,11 +286,7 @@ export function ModalEnviarFirma({
             )}
           </Callout>
           <Input label="Celular del cliente" type="tel" inputMode="tel" value={cel} onChange={(e) => setCel(e.target.value)}
-            placeholder="3001234567"
-            ayuda={normalizarCelular(cel) ? "Se abre el chat con este número." : "Sin celular, WhatsApp te deja elegir el contacto."} />
-          <div style={{ fontSize: 12, color: "var(--text-tertiary)" }}>
-            El cliente firma en el mismo enlace, sin códigos. Cuando firme, el envío cambia a «Firmado».
-          </div>
+            placeholder="3001234567" />
         </div>
       </Sheet>
     );
@@ -322,14 +318,10 @@ export function ModalEnviarFirma({
           correo de aviso. En los dos casos firma en el mismo enlace, con el dedo, sin códigos.
           Al firmar, el PDF queda con una constancia y un QR de verificación.
         </Callout>
-        <Input label="Correo del cliente" obligatorio type="email" value={para} onChange={(e) => setPara(e.target.value)}
-          ayuda="Hace falta aunque lo mandes por WhatsApp: queda en la constancia de recibido." />
+        <Input label="Correo del cliente" obligatorio type="email" value={para} onChange={(e) => setPara(e.target.value)} />
         <Input label="Nombre de quien recibe" value={paraNombre} onChange={(e) => setParaNombre(e.target.value)} />
         <Input label="Celular del cliente" type="tel" inputMode="tel" value={cel} onChange={(e) => setCel(e.target.value)}
-          placeholder="3001234567"
-          ayuda={normalizarCelular(cel)
-            ? "«Enviar por WhatsApp» abre el chat con este número, con el enlace ya escrito."
-            : "Sin celular, WhatsApp te deja elegir el contacto al enviarlo."} />
+          placeholder="3001234567" />
         <Input label="Mensaje" como="textarea" rows={4} value={mensaje} onChange={(e) => setMensaje(e.target.value)} />
         {fallo && <Callout tono="peligro">{fallo}</Callout>}
       </div>

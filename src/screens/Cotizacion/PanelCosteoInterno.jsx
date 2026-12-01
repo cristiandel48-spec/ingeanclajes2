@@ -1437,10 +1437,6 @@ export default function PanelCosteoInterno({
               </div>
             </div>
           )}
-
-          <div style={{ fontSize: 10.5, color: "var(--text-subtle, #667085)", marginTop: 8, lineHeight: 1.45 }}>
-            Confidencial solo para administradores: nunca aparece en el PDF ni en la vista previa del cliente. Al aprobar la cotización, la lista de materiales (sin precios) se carga automáticamente en la bodega de la obra.
-          </div>
         </div>
       )}
     </div>

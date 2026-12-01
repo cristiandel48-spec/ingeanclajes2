@@ -39,10 +39,7 @@ export default function TarjetaCotizacionRef({
     return (
       <section style={BLOQUE}>
         <h2 style={TITULO}>Cotización de referencia</h2>
-        <div style={{ fontSize: 12, color: "var(--text-tertiary)", marginTop: 3, marginBottom: 12 }}>
-          Sirve para cotejar el alcance presupuestado e importar sus ítems como actividades.
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginTop: 12 }}>
           <select
             value=""
             onChange={(e) => {

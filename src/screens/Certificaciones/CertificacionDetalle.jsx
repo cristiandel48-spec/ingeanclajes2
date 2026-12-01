@@ -25,7 +25,7 @@ export default function CertificacionDetalle({
   onEditar,
   onImprimir,
   onDescargarPdf,
-  subtitle = "Vista completa del documento oficial",
+  subtitle = "",
   // Certificaciones pone Volver, Editar, Imprimir y Descargar PDF en la barra
   // de arriba; aqui quedan solo los controles de vista.
   accionesEnBarra = false,
@@ -182,9 +182,11 @@ export default function CertificacionDetalle({
           <h1 style={{ fontSize: 18, fontWeight: 700, letterSpacing: "-0.015em", margin: 0, color: "var(--text-primary)", lineHeight: 1.2 }}>
             {cert.tipo || "Certificación"} {cert.numero || cert.id}
           </h1>
-          <span style={{ fontSize: 12, color: "var(--text-tertiary)" }}>
-            {subtitle}
-          </span>
+          {subtitle && (
+            <span style={{ fontSize: 12, color: "var(--text-tertiary)" }}>
+              {subtitle}
+            </span>
+          )}
         </div>
 
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>

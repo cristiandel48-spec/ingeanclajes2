@@ -119,8 +119,7 @@ export default function DictarCotizacion({ onAplicar, onCerrar }) {
           )}
 
           <div style={{ fontSize: 11, color: "var(--text-muted, #64748b)", marginBottom: 6 }}>
-            Servicios reconocidos ({propuesta.items.length}) · si dictaste un precio manda ese;
-            si no, el del catálogo
+            Servicios reconocidos ({propuesta.items.length})
           </div>
           {propuesta.items.length === 0 ? (
             <div style={{ background: "rgba(245, 158, 11, 0.15)", border: "1px solid rgba(253, 227, 196, 0.3)", color: "#fbbf24", borderRadius: 8, padding: "10px 12px", fontSize: 12 }}>
@@ -167,9 +166,6 @@ export default function DictarCotizacion({ onAplicar, onCerrar }) {
             <button onClick={() => setPropuesta(null)} style={{ ...B("var(--btn-cancelar-bg, #f1f5f9)", "var(--btn-cancelar-txt, #475569)"), fontSize: 12 }}>
               Descartar
             </button>
-            <div style={{ fontSize: 11, color: "var(--text-subtle, #94a3b8)", alignSelf: "center", flex: "1 1 200px" }}>
-              Al aplicar solo se rellenan los campos vacíos y se agregan los ítems. Nada se envía al cliente.
-            </div>
           </div>
         </div>
       )}

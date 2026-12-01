@@ -6,7 +6,7 @@ import LBL from "../../components/ui/LBL";
 import { useEffect, useRef, useState } from "react";
 import { useSubirAlFormulario } from "../../hooks/useSubirAlFormulario";
 import { B, CD, SI, ST } from "../../styles/tokens";
-import { buildCertForm, construirTextoSistema, getCertDefaultElements, unAnoDespues } from "./certConfig";
+import { buildCertForm, construirTextoSistema, getCertDefaultElements, tipoEscaleraDesdeTexto, unAnoDespues } from "./certConfig";
 import { buscarDireccionFiscalCliente, limpiarDireccionFiscal, sanitizarCertificado, sanitizarTextoSistema } from "./certSanitizer";
 import { redactarSistemasDesdeCotizacion, esItemAdministrativo, formatearItemParaCertificado, itemsDeCotizacionActiva } from "../../lib/certificacionTexto";
 import { fmtD, fmtL, scrollAppToTop } from "../../lib/format";
@@ -282,6 +282,8 @@ export default function Certificaciones({ctx}){
     const longDetectada = mLong ? `${mLong[1]} metros` : (esEsc ? "5.5 metros" : "");
     const norm = esEsc ? "ANSI ASC A14.5-2017 & Resolución 4272 de 2021" : (form.normativa?.includes("ANSI ASC") ? "Resolución 4272 de 2021" : form.normativa);
     const tipoFinal = esEsc ? "Certificación de Escaleras" : (form.tipo === "Certificación de Escaleras" ? "Certificación" : form.tipo);
+    // El tipo de escalera sale de como esta escrito el item de la cotizacion.
+    const tipoEsc = tipoEscaleraDesdeTexto(detalle) || form.tipoEscalera || "TIPO GATO";
     const texto = construirTextoSistema({
       tipo: tipoFinal,
       tipoSistema: tipoSis,
@@ -293,6 +295,7 @@ export default function Certificaciones({ctx}){
       normativa: norm?.includes("ANSI ASC") ? "Resolución 4272 de 2021" : norm,
       lugar: form.lugar || proyectoDeObra(form.obraId),
       detalle: detalle,
+      escalera: { tipo: tipoEsc, longitud: longDetectada || form.longitudEscalera },
     });
     setForm((prev) => ({
       ...prev,
@@ -300,7 +303,7 @@ export default function Certificaciones({ctx}){
       tipoSistema: tipoSis,
       formatoEscalera: esEsc,
       longitudEscalera: longDetectada || prev.longitudEscalera || (esEsc ? "5.5 metros" : ""),
-      tipoEscalera: prev.tipoEscalera || "TIPO GATO",
+      tipoEscalera: esEsc ? tipoEsc : (prev.tipoEscalera || "TIPO GATO"),
       normativa: norm,
       cantidad: cant,
       elementos,
@@ -361,6 +364,7 @@ export default function Certificaciones({ctx}){
             || proyectoDesdeInformes(informes, siguiente.obraId, refInforme)
             || String((obras||[]).find((o)=>o.id===siguiente.obraId)?.proyecto || "").trim(),
           detalle: detalleTexto,
+          escalera: { tipo: siguiente.tipoEscalera, longitud: siguiente.longitudEscalera },
         });
         if(texto) siguiente.sistema=texto;
       }
@@ -391,6 +395,7 @@ export default function Certificaciones({ctx}){
       normativa:form.normativa?.includes("ANSI ASC") ? "Resolución 4272 de 2021" : form.normativa,
       lugar:form.lugar || proyectoDeObra(form.obraId),
       detalle:detalleTexto,
+      escalera:{ tipo: form.tipoEscalera, longitud: form.longitudEscalera },
     });
     if(!texto){
       window.alert("Para armar el texto hace falta el cliente. Elige la obra y se completa solo.");
@@ -422,6 +427,9 @@ export default function Certificaciones({ctx}){
     const nuevo = buildCertForm({
       tipo,
       tipoSistema: tipoSis,
+      // Si se certifica un item de escalera de la cotizacion, su tipo sale de
+      // como esta escrito («escalera tipo gato con linea de vida...»).
+      tipoEscalera: tipoEscaleraDesdeTexto(itemDesc) || undefined,
       elementos: getCertDefaultElements(tipo, tipoSis),
       obraId: obra?.id || "",
       cliente: obra?.cliente || "",
@@ -449,6 +457,7 @@ export default function Certificaciones({ctx}){
         normativa: nuevo.normativa,
         lugar: lugarObra,
         detalle: detalleTexto,
+        escalera: { tipo: nuevo.tipoEscalera, longitud: nuevo.longitudEscalera },
       });
       if(t) nuevo.sistema = t;
       if (itemDesc) nuevo.sistemaAuto = false;
@@ -915,7 +924,7 @@ export default function Certificaciones({ctx}){
 
           {/* Parámetros de Escaleras integrados al diseño minimalista (siempre 3 hojas fijas) */}
           {(form.formatoEscalera || form.tipo === "Certificación de Escaleras" || form.tipoSistema === "Escalera fija") && (
-            <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr 1fr", gap: 12, marginBottom: 12 }}>
+            <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1.4fr 1fr 1fr 0.8fr", gap: 12, marginBottom: 12 }}>
               <div>
                 <LBL>Tipo de escalera</LBL>
                 <select
@@ -926,9 +935,11 @@ export default function Certificaciones({ctx}){
                   }
                   onChange={(e) => {
                     const v = e.target.value;
-                    if (v !== "OTRO") {
-                      setForm((p) => ({ ...p, tipoEscalera: v }));
-                    }
+                    // El tipo y la longitud van en el parrafo del certificado:
+                    // se rehace mientras nadie lo haya editado a mano.
+                    // «Otro» deja escrito «ESCALERA » para que aparezca el
+                    // campo donde se termina de escribir (antes no hacia nada).
+                    aplicarCambio({ tipoEscalera: v === "OTRO" ? "ESCALERA " : v });
                   }}
                   style={SI}
                 >
@@ -942,7 +953,7 @@ export default function Certificaciones({ctx}){
                 {form.tipoEscalera && !["TIPO GATO", "TIPO GATO CON LÍNEA DE VIDA VERTICAL", "TIPO GATO CON JAULA DE SEGURIDAD", "ESCALERA MARINERA", "ESCALERA FIJA VERTICAL"].includes(form.tipoEscalera) && (
                   <input
                     value={form.tipoEscalera || ""}
-                    onChange={e => setForm(p => ({ ...p, tipoEscalera: e.target.value.toUpperCase() }))}
+                    onChange={e => aplicarCambio({ tipoEscalera: e.target.value.toUpperCase() })}
                     placeholder="Escribe el tipo de escalera…"
                     style={{ ...SI, marginTop: 6 }}
                   />
@@ -952,7 +963,7 @@ export default function Certificaciones({ctx}){
                 <LBL>Longitud / altura</LBL>
                 <input
                   value={form.longitudEscalera || ""}
-                  onChange={e => setForm(p => ({ ...p, longitudEscalera: e.target.value }))}
+                  onChange={e => aplicarCambio({ longitudEscalera: e.target.value })}
                   placeholder="Ej: 5.5 metros"
                   style={SI}
                 />
@@ -963,6 +974,18 @@ export default function Certificaciones({ctx}){
                   value={form.cargaPrueba || "1200 lb – 544,3 kg"}
                   onChange={e => setForm(p => ({ ...p, cargaPrueba: e.target.value }))}
                   placeholder="1200 lb – 544,3 kg"
+                  style={SI}
+                />
+              </div>
+              <div>
+                <LBL>Garantía (años)</LBL>
+                <input
+                  type="number"
+                  min="1"
+                  max="10"
+                  inputMode="numeric"
+                  value={form.garantiaAnos ?? 2}
+                  onChange={e => setForm(p => ({ ...p, garantiaAnos: e.target.value === "" ? "" : Math.max(1, Math.min(10, Math.round(Number(e.target.value) || 1))) }))}
                   style={SI}
                 />
               </div>

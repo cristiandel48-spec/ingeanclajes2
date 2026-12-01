@@ -85,15 +85,32 @@ export function sistemasDeCertificacion(cert = {}) {
 }
 
 /**
+ * ¿La escalera certificada lleva linea de vida vertical? Lo dice el tipo de
+ * escalera elegido («Tipo gato con linea de vida vertical»). Las
+ * certificaciones de antes no tenian ese dato y todas se hacian con su linea.
+ */
+export function escaleraConLinea(cert = {}) {
+  const tipo = sinTildes(cert?.tipoEscalera).trim();
+  if (!tipo) return true;
+  return /linea de vida/.test(tipo);
+}
+
+/**
  * Las fichas con su estado para una certificacion: cuales van marcadas solas
  * y cuales estan vencidas. En el orden del catalogo, que es el orden en que
  * se anexan al PDF.
  */
 export function fichasParaCertificacion(cert = {}, hoy = "") {
   const sistemas = sistemasDeCertificacion(cert);
+  const conEscalera = sistemas.includes(SISTEMA_ESCALERA);
+  const conLinea = escaleraConLinea(cert);
   return FICHAS_TECNICAS.map((ficha) => {
     const vencida = fichaVencida(ficha, hoy);
-    const aplica = ficha.sistemas.some((s) => sistemas.includes(s));
+    let aplica = ficha.sistemas.some((s) => sistemas.includes(s));
+    // Una escalera sin linea de vida lleva la ficha de la escalera vertical,
+    // no la de la escalera con linea.
+    if (ficha.id === "escalera-con-lvv") aplica = aplica && conLinea;
+    if (ficha.id === "escalera-vertical") aplica = conEscalera && !conLinea;
     return { ...ficha, aplica, vencida, marcada: aplica && !vencida };
   });
 }

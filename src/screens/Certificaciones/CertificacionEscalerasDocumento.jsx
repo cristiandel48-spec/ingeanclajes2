@@ -12,7 +12,9 @@ import {
   PRUEBAS_ESCALERAS_ANSI,
   CAPACIDAD_CARGA_ESCALERA,
   construirTextoSistema,
+  descripcionEscalera,
   recomendacionesDeConexion,
+  textoGarantia,
   unAnoDespues,
 } from "./certConfig";
 import { renderTextoSistema } from "./renderTextoSistema";
@@ -49,7 +51,7 @@ function generarFranjaSeguridad(ancho = 44, alto = 1056) {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
 
-  const texto = "INGEANCLAJES S.A.S · ESCALERAS INDUSTRIALES ARTICO · ANSI ASC A14.5 & NTC 17025";
+  const texto = "INGEANCLAJES S.A.S. · ESCALERAS INDUSTRIALES ARTICO · ANSI ASC A14.5 & NTC 17025";
   if ("letterSpacing" in ctx) {
     ctx.letterSpacing = "2.6px";
     ctx.fillText(texto, 0, 0);
@@ -148,8 +150,12 @@ export default function CertificacionEscalerasDocumento({ cert: certRaw }) {
           direccion: cert.direccion || "",
           normativa: "Resolución 4272 de 2021",
           lugar: cert.lugar || "",
-          detalle: `una (1) escalera fija de ${textoLongitud} con su respectiva línea de vida vertical`,
+          // Con el tipo elegido en el formulario: antes decia siempre
+          // «escalera fija ... con su respectiva linea de vida vertical».
+          detalle: descripcionEscalera({ tipoEscalera: cert.tipoEscalera, longitud: textoLongitud, cantidad: cert.cantidad || 1 }),
         });
+  // Los años de garantia del formulario (antes fijos en dos).
+  const garantia = textoGarantia(cert.garantiaAnos);
 
   const certConSistema = { ...cert, sistema: sistemaParaRender };
 
@@ -272,7 +278,7 @@ export default function CertificacionEscalerasDocumento({ cert: certRaw }) {
           }}
         >
           <div>Calle 38 sur # 36 - 48, Envigado · PBX (604) 448 26 86 · Cel. 315 288 9541</div>
-          <div style={{ fontWeight: 700, color: "#0f172a" }}>INGEANCLAJES S.A.S · NIT 900.193.965-4</div>
+          <div style={{ fontWeight: 700, color: "#0f172a" }}>INGEANCLAJES S.A.S. · NIT 900.193.965-4</div>
           <div>Página {numeroPagina} de 3</div>
         </div>
       </div>
@@ -327,7 +333,7 @@ export default function CertificacionEscalerasDocumento({ cert: certRaw }) {
 
           {/* Emisor Oficial */}
           <div style={{ textAlign: "center", fontWeight: 900, fontSize: 15, color: "#0f172a", letterSpacing: 1, marginBottom: 8 }}>
-            INGEANCLAJES S.A.S
+            INGEANCLAJES S.A.S.
           </div>
 
           {/* Texto del Sistema Certificado (mismo formato limpio y negritas que la certificación normal) */}
@@ -411,7 +417,7 @@ export default function CertificacionEscalerasDocumento({ cert: certRaw }) {
               <span>Inspecciones de Fabricación</span>
             </div>
             <div style={{ textAlign: "justify", fontSize: 11.8, lineHeight: 1.54, color: "#1e293b" }}>
-              El producto fue inspeccionado y liberado en cada una de las etapas de fabricación de acuerdo con el plan de calidad interno <strong>PC-CH-003</strong>, donde se definen los criterios de conformidad del producto en cada etapa. <strong>INGEANCLAJES S.A.S</strong> verifica cada unidad conforme a los requisitos de la norma <strong>NTC 17025-2017</strong> y la <strong>Resolución 4272 de 2021</strong>.
+              El producto fue inspeccionado y liberado en cada una de las etapas de fabricación de acuerdo con el plan de calidad interno <strong>PC-CH-003</strong>, donde se definen los criterios de conformidad del producto en cada etapa. <strong>INGEANCLAJES S.A.S.</strong> verifica cada unidad conforme a los requisitos de la norma <strong>NTC 17025-2017</strong> y la <strong>Resolución 4272 de 2021</strong>.
             </div>
           </div>
         </>
@@ -545,7 +551,7 @@ export default function CertificacionEscalerasDocumento({ cert: certRaw }) {
               <span>Garantía de Fabricación</span>
             </div>
             <div style={{ textAlign: "justify", fontSize: 11.8, lineHeight: 1.54, color: "#1e293b" }}>
-              La garantía por defectos de fabricación de las escaleras <strong>ARTICO</strong> es de <strong>dos (2) años</strong> a partir de la fecha de facturación; dicha garantía no cubre daños por el uso inadecuado, desgaste natural no atribuible a falla de materiales ni modificaciones no autorizadas de la escalera.
+              La garantía por defectos de fabricación de las escaleras <strong>ARTICO</strong> es de <strong>{garantia}</strong> a partir de la fecha de facturación; dicha garantía no cubre daños por el uso inadecuado, desgaste natural no atribuible a falla de materiales ni modificaciones no autorizadas de la escalera.
             </div>
           </div>
         </>

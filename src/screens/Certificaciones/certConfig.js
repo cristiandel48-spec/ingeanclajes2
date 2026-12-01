@@ -1,7 +1,7 @@
 // Elementos y formulario por defecto de certificaciones
 import { today } from "../../lib/format";
 import { normalizarTextoCertificacion } from "../../lib/normalizarEntrada";
-import { SISTEMA_ESCALERA, SISTEMA_LVH, SISTEMA_LVV, SISTEMA_PA, sistemasDeCertificacion } from "../../lib/fichasTecnicas";
+import { SISTEMA_ESCALERA, SISTEMA_LVH, SISTEMA_LVV, SISTEMA_PA, escaleraConLinea, sistemasDeCertificacion } from "../../lib/fichasTecnicas";
 
 export const CERT_ELEMENTOS_DEFAULT = [
   "Perno Grado 8 B7 Ø 5/8",
@@ -121,7 +121,9 @@ export function recomendacionesDeConexion(cert = {}) {
   if (sistemas.includes(SISTEMA_LVH)) {
     frases.push("Conectar como máximo dos personas por cada línea de vida o en cada tramo entre soportes laterales e intermedios.");
   }
-  if (sistemas.includes(SISTEMA_LVV) || sistemas.includes(SISTEMA_ESCALERA)) {
+  // En una escalera, solo si lleva linea de vida: a una tipo gato sola o con
+  // jaula no se le puede pedir que use «la linea de vida vertical».
+  if (sistemas.includes(SISTEMA_LVV) || (sistemas.includes(SISTEMA_ESCALERA) && escaleraConLinea(cert))) {
     frases.push("Usar la línea de vida vertical solo con su dispositivo anticaídas deslizante y respetar el número máximo de usuarios grabado en la placa de identificación.");
   }
   if (!frases.length) {
@@ -181,6 +183,60 @@ const SISTEMA_GENERICO = {
 };
 
 const enMayuscula = (texto)=>String(texto || "").trim().toUpperCase();
+
+// ── Escaleras ────────────────────────────────────────────────────────────────
+//
+// El parrafo de una certificacion de escaleras decia siempre «escalera fija
+// con su respectiva linea de vida vertical», aunque en el formulario se
+// eligiera tipo gato sin linea, con jaula o marinera. Ahora sale del tipo
+// elegido y de la longitud.
+
+const NUMEROS = ["", "una", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez"];
+
+/**
+ * «una (1) escalera tipo gato de 6 m con su respectiva línea de vida
+ * vertical», a partir del tipo de escalera del formulario.
+ */
+export function descripcionEscalera({ tipoEscalera = "", longitud = "", cantidad = 1 } = {}) {
+  const n = Math.max(1, Number(cantidad) || 1);
+  const tipo = String(tipoEscalera || "TIPO GATO").trim().toLowerCase().replace(/\s+/g, " ");
+  // Lo que va despues de «con» (la linea, la jaula) va al final, despues de
+  // la longitud: «escalera tipo gato de 6 m con jaula de seguridad».
+  const [nombre, ...resto] = tipo.split(/\s+con\s+/);
+  let clase = nombre.startsWith("escalera") ? nombre.replace(/^escalera\s*/, "") : nombre;
+  clase = clase.trim();
+  const sustantivo = n === 1 ? "escalera" : "escaleras";
+  const cuantas = NUMEROS[n] ? `${n === 1 ? "una" : NUMEROS[n]} (${n})` : String(n);
+  const largo = String(longitud || "").trim();
+  let complemento = resto.join(" con ").trim();
+  if (/^l[ií]nea de vida/.test(complemento)) {
+    complemento = `${n === 1 ? "su respectiva" : "sus respectivas"} ${complemento.replace(/^l[ií]nea/, n === 1 ? "línea" : "líneas")}`
+      .replace(/vertical$/, n === 1 ? "vertical" : "verticales");
+  }
+  return [
+    `${cuantas} ${sustantivo}${clase ? ` ${clase}` : ""}`,
+    largo ? `de ${largo}` : "",
+    complemento ? `con ${complemento}` : "",
+  ].filter(Boolean).join(" ");
+}
+
+/** El tipo de escalera que describe un texto (un item de la cotizacion). */
+export function tipoEscaleraDesdeTexto(texto = "") {
+  const t = String(texto || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  if (/marinera/.test(t)) return "ESCALERA MARINERA";
+  if (/gato/.test(t) && /jaula/.test(t)) return "TIPO GATO CON JAULA DE SEGURIDAD";
+  if (/linea de vida/.test(t)) return "TIPO GATO CON LÍNEA DE VIDA VERTICAL";
+  if (/gato/.test(t)) return "TIPO GATO";
+  if (/fija/.test(t)) return "ESCALERA FIJA VERTICAL";
+  return "";
+}
+
+/** «dos (2) años» de garantia. */
+export function textoGarantia(anos) {
+  const n = Math.max(1, Math.round(Number(anos) || 2));
+  const palabra = NUMEROS[n] === "una" ? "un" : NUMEROS[n];
+  return `${palabra ? `${palabra} (${n})` : n} ${n === 1 ? "año" : "años"}`;
+}
 
 
 /**
@@ -242,6 +298,8 @@ export const construirTextoSistema = ({
   lugar = "",
   // Que se instalo, ya en limpio.
   detalle = "",
+  // En escaleras, el tipo y la longitud del formulario: { tipo, longitud }.
+  escalera = null,
 } = {})=>{
   if(!cliente.trim() && !nit.trim()) return "";
 
@@ -252,7 +310,13 @@ export const construirTextoSistema = ({
   // ("1 linea de vida horizontal de 7 m perimetral"). Ponerla otra vez daba
   // cosas como "4 1 linea de vida...".
   const loInstalado = String(detalle || "").trim().replace(/[.\s]+$/, "");
-  let que = loInstalado || sistema.nombra(n);
+  // Sin detalle de la cotizacion, una escalera se nombra con el tipo y la
+  // longitud elegidos en el formulario.
+  const esEscalera = tipoSistema === SISTEMA_ESCALERA || /escalera/i.test(String(tipo));
+  let que = loInstalado
+    || (esEscalera && escalera
+      ? descripcionEscalera({ tipoEscalera: escalera.tipo, longitud: escalera.longitud, cantidad: n || 1 })
+      : sistema.nombra(n));
 
   if (!/^los sistemas de protecci[oó]n contra ca[ií]das/i.test(que)) {
     que = `los sistemas de protección contra caídas consistentes en: ${que}`;

@@ -121,7 +121,7 @@ export function contenidoNovedades(membresia) {
   return { pasos, destacados };
 }
 
-export default function AvisoNovedades({ pausado = false }) {
+export default function AvisoNovedades({ pausado = false, onCerrado }) {
   const { membresia, authUserEmail } = useAppData();
   const nombre = useMemo(
     () => personaDestinoAvisoNovedades(membresia, authUserEmail),
@@ -147,13 +147,16 @@ export default function AvisoNovedades({ pausado = false }) {
   const actual = paso === 0 ? null : pasos[paso - 1];
   const esUltimo = paso === total;
 
+  // `onCerrado` le avisa a la app que ya puede salir la siguiente alerta.
   const ahoraNo = () => {
     guardarMarcaAviso(sessionStorage, clave);
     setCerrado(true);
+    onCerrado?.();
   };
   const listo = () => {
     guardarMarcaAviso(localStorage, clave);
     setCerrado(true);
+    onCerrado?.();
   };
 
   const botonTexto = {

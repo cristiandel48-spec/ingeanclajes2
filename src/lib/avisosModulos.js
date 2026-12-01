@@ -8,6 +8,11 @@ export const CLAVE_AVISO_COMISIONES = "ingeanclajes_aviso_comisiones_v1";
 // Las novedades de una tanda. Para anunciar otra, se cambia la clave y el
 // contenido de AvisoNovedades: quien vio esta, vuelve a ver la nueva.
 export const CLAVE_AVISO_NOVEDADES = "ingeanclajes_aviso_novedades_2026_11";
+// Mensaje solo para Camila Sepúlveda: la medicion sobre la foto de Google ya
+// funciona. Se pidio que salga del martes 1 al jueves 3 de diciembre de 2026,
+// una vez por dia; despues no vuelve a salir.
+export const CLAVE_AVISO_MEDICION_GOOGLE = "ingeanclajes_aviso_medicion_google_v1";
+export const DIAS_AVISO_MEDICION_GOOGLE = ["2026-12-01", "2026-12-02", "2026-12-03"];
 
 // Dias en que el instructivo de Comisiones vuelve a salir aunque la persona ya
 // lo haya visto: se pidio repetirlo el lunes 30 de noviembre, el martes 1 y el
@@ -28,10 +33,10 @@ export function claveAvisoComisionesDelDia(claveBase, dia) {
 // quien salia y volvia a entrar en la misma pestaña no lo veia mas. Se borra
 // al iniciar y al cerrar sesion para que salga en cada ingreso. Las marcas de
 // «ya lo vi» van en otro almacen y no se tocan.
-// Lo mismo vale para el aviso de novedades.
+// Lo mismo vale para el aviso de novedades y el de la medicion con Google.
 export function olvidarAhoraNoComisiones(almacen) {
   try {
-    const prefijos = [`${CLAVE_AVISO_COMISIONES}:`, `${CLAVE_AVISO_NOVEDADES}:`];
+    const prefijos = [`${CLAVE_AVISO_COMISIONES}:`, `${CLAVE_AVISO_NOVEDADES}:`, `${CLAVE_AVISO_MEDICION_GOOGLE}:`];
     const claves = [];
     for (let i = 0; i < almacen.length; i += 1) {
       const clave = almacen.key(i);
@@ -61,6 +66,28 @@ export function personaDestinoAvisoNovedades(membresia, authUserEmail) {
   if (esCamilaSepulveda(membresia, authUserEmail)) return "Camila";
   const nombre = personaDestinoAviso(membresia, authUserEmail);
   return nombre === "Camila" ? null : nombre;
+}
+
+// ¿Le falta ver el recorrido de novedades? Para que el mensaje de la
+// medicion con Google espere a que se cierre.
+export function avisoNovedadesPendiente(membresia, authUserEmail) {
+  const nombre = personaDestinoAvisoNovedades(membresia, authUserEmail);
+  if (!nombre) return false;
+  const clave = claveAvisoUsuario(CLAVE_AVISO_NOVEDADES, membresia, authUserEmail, nombre);
+  return !leerMarcaAviso(localStorage, clave) && !leerMarcaAviso(sessionStorage, clave);
+}
+
+/**
+ * Clave del mensaje de la medicion con Google para hoy, o "" si no le toca:
+ * solo a Camila Sepúlveda (reconocida de forma estricta, como en Comisiones)
+ * y solo en los dias pedidos. La marca es del dia: verlo el martes no lo
+ * quita el miercoles.
+ */
+export function claveAvisoMedicionGoogle(membresia, authUserEmail, hoy) {
+  if (!membresia || membresia.activo === false) return "";
+  if (!esCamilaSepulveda(membresia, authUserEmail)) return "";
+  if (!DIAS_AVISO_MEDICION_GOOGLE.includes(hoy)) return "";
+  return `${claveAvisoUsuario(CLAVE_AVISO_MEDICION_GOOGLE, membresia, authUserEmail, "Camila")}@${hoy}`;
 }
 
 // El instructivo de Comisiones es solo para dos personas: Camila Sepúlveda,

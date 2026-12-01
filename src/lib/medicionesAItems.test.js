@@ -44,7 +44,10 @@ describe("fusionarMediciones", () => {
     expect(r.agregadas).toBe(2);
     expect(r.items).toHaveLength(4);
     expect(r.items.slice(0, 2)).toEqual(existentes);
-    expect(r.items[2]).toEqual({ id: 8, desc: "LINEA DE VIDA HORIZONTAL - TRAMO 1", cant: 45.23, unit: "ML", vu: 310000, tramoId: "a" });
+    expect(r.items[2]).toEqual({
+      id: 8, desc: "LINEA DE VIDA HORIZONTAL - TRAMO 1", cant: 45.23, unit: "ML", vu: 310000, tramoId: "a",
+      descTramo: "LINEA DE VIDA HORIZONTAL - TRAMO 1", vuTramo: 310000,
+    });
     // El nombre sale del catálogo tal cual (con su tilde), sin espacios dobles.
     expect(r.items[3]).toMatchObject({ id: 9, desc: "LÍNEA DE VIDA VERTICAL - ESCALERA TORRE", vu: 350000, tramoId: "b" });
     // No toca la lista original.
@@ -71,5 +74,38 @@ describe("fusionarMediciones", () => {
   it("cuenta las líneas que usan precio de referencia", () => {
     const r = fusionarMediciones([], [tramo("a", "ESC", 6), tramo("b", "LVH", 6)], CATALOGO);
     expect(r.sinCatalogo).toBe(1);
+  });
+
+  it("cada clase de escalera sale con su servicio y su precio", () => {
+    const esc = (id, clase) => ({ ...tramo(id, "ESC", 6, `Escalera ${id}`), escalera: clase });
+    const r = fusionarMediciones([], [esc("a"), esc("b", "gato_lv"), esc("c", "gato"), esc("d", "marinera")], CATALOGO);
+    expect(r.items.map((i) => [i.desc, i.vu])).toEqual([
+      ["ESCALERA FIJA CON LINEA DE VIDA VERTICAL - ESCALERA A", 1200000],
+      ["ESCALERA TIPO GATO CON LINEA DE VIDA VERTICAL - ESCALERA B", 1250000],
+      ["ESCALERA TIPO GATO - ESCALERA C", 850000],
+      ["ESCALERA MARINERA - ESCALERA D", 950000],
+    ]);
+  });
+
+  it("toma el precio de la escalera del catálogo cuando lo tiene", () => {
+    const catalogo = [{ categoria: "Escaleras", items: [{ desc: "ESCALERA MARINERA", unit: "Metro", vu: 990000 }] }];
+    expect(servicioDelTramo("ESC", catalogo, "marinera")).toMatchObject({ desc: "ESCALERA MARINERA", vu: 990000, deCatalogo: true });
+  });
+
+  it("si después de jalar se cambia la clase de escalera, la línea pasa al servicio nuevo", () => {
+    const base = { ...tramo("a", "ESC", 6, "Torre"), escalera: "fija_lv" };
+    const primera = fusionarMediciones([], [base], CATALOGO).items;
+    const r = fusionarMediciones(primera, [{ ...base, escalera: "marinera" }], CATALOGO);
+    expect(r.actualizadas).toBe(1);
+    expect(r.items[0]).toMatchObject({ desc: "ESCALERA MARINERA - TORRE", vu: 950000, cant: 6 });
+  });
+
+  it("pero si la línea se corrigió a mano, no la toca", () => {
+    const base = { ...tramo("a", "ESC", 6, "Torre"), escalera: "fija_lv" };
+    const primera = fusionarMediciones([], [base], CATALOGO).items;
+    primera[0] = { ...primera[0], vu: 1100000 };
+    const r = fusionarMediciones(primera, [{ ...base, escalera: "marinera" }], CATALOGO);
+    expect(r.actualizadas).toBe(0);
+    expect(r.items[0]).toMatchObject({ desc: "ESCALERA FIJA CON LINEA DE VIDA VERTICAL - TORRE", vu: 1100000 });
   });
 });

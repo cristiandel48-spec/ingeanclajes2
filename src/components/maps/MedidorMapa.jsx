@@ -20,6 +20,7 @@ import {
   ubicarConOpenStreetMap,
   ubicarLugar,
 } from "../../lib/buscarDireccion";
+import { TIPOS_ESCALERA } from "../../lib/medicionesAItems";
 import {
   datosDeLaVistaGoogle,
   hayClaveGoogle,
@@ -980,6 +981,21 @@ export default function MedidorMapa({
                       style={{ background: "#fee2e2", border: "none", color: "#ef4444", borderRadius: 6, cursor: "pointer", fontSize: 14, height: 30 }}
                     >×</button>
                   </div>
+                  {/* Cada clase de escalera tiene su servicio y su precio en
+                      el catalogo: se elige aqui para que «Jalar mediciones»
+                      la pase bien al detalle. */}
+                  {t.tipo === "ESC" && (
+                    <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 5, fontSize: 12, color: "#475569" }}>
+                      Tipo de escalera
+                      <select
+                        value={t.escalera || TIPOS_ESCALERA[0].id}
+                        onChange={(e) => actualizarTramo(i, "escalera", e.target.value)}
+                        style={{ ...SI, fontSize: 12, width: "auto", minWidth: 220, padding: "5px 8px" }}
+                      >
+                        {TIPOS_ESCALERA.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+                      </select>
+                    </label>
+                  )}
                   {enMapa === null && (
                     <div style={{ fontSize: 11, color: "#64748b", marginTop: 3 }}>
                       Sin mapa: metros escritos a mano.

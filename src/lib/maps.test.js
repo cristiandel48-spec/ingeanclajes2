@@ -22,9 +22,9 @@ describe("encuadrarTramos", () => {
     expect(encuadrarTramos([{ start: null, end: null }])).toBe(null);
   });
 
-  it("un tramo corto queda al nivel 18: la imagen se dibuja al 19, con el doble de detalle", () => {
+  it("un tramo corto se acerca hasta el nivel 20: la terraza llena el recuadro", () => {
     const v = encuadrarTramos([tramo([6.20980, -75.56840], [6.20985, -75.56830])]);
-    expect(v.zoom).toBe(18);
+    expect(v.zoom).toBe(20);
     expect(v.width).toBe(640);
     expect(v.height).toBe(260);
   });
@@ -46,6 +46,19 @@ describe("encuadrarTramos", () => {
         expect(px.y).toBeLessThanOrEqual(260 - 44 + 1);
       }
     }
+  });
+
+  it("una terraza de unos 20 m queda en el nivel 20 y ocupa buena parte del recuadro", () => {
+    // Medidas parecidas a las de una cotizacion real: tres tramos de 12 a 23 m.
+    const tramos = [
+      tramo([6.21012, -75.57040], [6.21012, -75.57019]),
+      tramo([6.21012, -75.57019], [6.20994, -75.57008]),
+    ];
+    const v = encuadrarTramos(tramos);
+    expect(v.zoom).toBe(20);
+    const xs = tramos.flatMap((t) => [t.start, t.end]).map((p) => latLngToImagePixel(p.lat, p.lng, v.center, v.zoom, v.width, v.height).x);
+    // Antes, en el nivel 18, el dibujo ocupaba unos 40 px de los 640.
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(150);
   });
 
   it("usa el nivel más cercano posible: uno más ya no cabría", () => {

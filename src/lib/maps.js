@@ -154,17 +154,21 @@ export function getStaticMapLabelData(segments=[], query="", mapView=null, optio
  * puede acercar mas que el nivel 19 -el maximo de la foto con que se arma la
  * imagen-, copiar la pantalla ya no es posible.
  *
- * El techo es el nivel 18 y no el 19: la imagen se dibuja un nivel mas
- * cerca (ver componerMapaEstatico), y desde el 18 eso da el 19, con el doble
- * de pixeles. Encuadrada en el 19 salia a la mitad de resolucion y en el PDF
- * se veia borrosa.
+ * El techo es el nivel 20. Antes era el 18, para no pasar de la foto mas
+ * cercana de Esri (el 19, con la imagen dibujada al doble de pixeles), pero
+ * una terraza de 20 m quedaba diminuta en medio de toda la cuadra y no se
+ * veia lo que se habia medido. Desde el 19 la foto se amplia (ver
+ * componerMapaEstatico): se ve un poco menos nitida, pero la cubierta llena el
+ * recuadro, que es lo que importa en la cotizacion.
  *
  * Proporcion 640 x 260: la del recuadro del documento, que va a todo el
  * ancho de la hoja con unos 77 mm de alto. A 95 mm el mapa, el alcance y una
  * tabla corriente no cabian en la misma hoja y la tabla se iba sola a la
  * siguiente, dejando media hoja en blanco.
  */
-export function encuadrarTramos(tramos, { ancho = 640, alto = 260, zoomMaximo = 18, margen = 44 } = {}){
+export const ZOOM_MAXIMO_IMAGEN = 20;
+
+export function encuadrarTramos(tramos, { ancho = 640, alto = 260, zoomMaximo = ZOOM_MAXIMO_IMAGEN, margen = 44 } = {}){
   const puntos = (tramos || [])
     .flatMap((seg) => (seg?.start && seg?.end ? [seg.start, seg.end] : []))
     .map((p) => ({ lat: Number(p.lat), lng: Number(p.lng) }))

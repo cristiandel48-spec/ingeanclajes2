@@ -306,6 +306,7 @@ export default function PropuestaEditor({
   // La imagen del mapa ya no se pide a Google: se compone al medir y se guarda
   // con la propuesta. Aqui solo se lee lo guardado.
   const autoMapImg = p.mapImg || "";
+  const pedidoMapaRef = useRef(0);
 
   // Rehace la imagen del mapa cada vez que cambian los tramos.
   //
@@ -314,7 +315,7 @@ export default function PropuestaEditor({
   // los bordes, y en pantalla ahora se acerca mas de lo que da la foto con
   // que se arma la imagen. Ese encuadre se guarda como la vista de la
   // propuesta, porque el PDF lo usa para poner las medidas sobre la imagen.
-  const guardarConMapa = async (patch, mediciones)=>{
+  const guardarConMapa = async (patch, mediciones, { forzar = false } = {})=>{
     const encuadre = encuadrarTramos(mediciones);
     if (!encuadre) {
       onChange({ ...patch, mapImg: null });
@@ -323,24 +324,45 @@ export default function PropuestaEditor({
     // La imagen solo dibuja los puntos y el color de cada tramo. Escribir los
     // metros a mano o cambiar un nombre no la cambia: rehacerla en cada
     // tecla era bajar otra vez la foto del mapa por cada numero escrito.
-    if (autoMapImg && trazadoDe(mediciones) === trazadoDe(p.geoMediciones)) {
+    if (!forzar && autoMapImg && trazadoDe(mediciones) === trazadoDe(p.geoMediciones)) {
       onChange(patch);
       return;
     }
     onChange({ ...patch, geoMapView: encuadre });
+    // Cada clic al medir pide una imagen nueva, y bajar la foto tarda: si la
+    // de un clic anterior llegaba de ultima, pisaba a la mas reciente y el PDF
+    // salia sin el ultimo tramo (con su etiqueta pero sin su linea). Solo se
+    // guarda la imagen del ultimo pedido.
+    const pedido = ++pedidoMapaRef.current;
     try{
       const img = await imagenDelMapa(
         mediciones,
         encuadre,
         cl.coords || `${cl.obra || ""} ${cl.ciudad || ""}`.trim(),
       );
-      if(img) onChange({mapImg:img});
+      if(img && pedido === pedidoMapaRef.current) onChange({mapImg:img});
     }catch(e){
       // Sin imagen se sigue trabajando: los metros medidos, que es lo que se
       // cobra, ya quedaron guardados.
       console.error("No se pudo componer la imagen del mapa:",e);
     }
   };
+
+  // Las imagenes guardadas con el encuadre de antes (techo en el nivel 18)
+  // dejaban la terraza diminuta en el PDF. Si el encuadre de hoy acerca mas,
+  // la imagen se rehace una vez al abrir la propuesta; despues el nivel
+  // guardado ya coincide y no se vuelve a pedir la foto.
+  const zoomGuardado = p.geoMapView?.zoom;
+  useEffect(() => {
+    if (!medicionActiva || !autoMapImg) return;
+    const tramos = Array.isArray(p.geoMediciones) ? p.geoMediciones : [];
+    const encuadre = encuadrarTramos(tramos);
+    if (!encuadre || encuadre.zoom === zoomGuardado) return;
+    guardarConMapa({}, tramos, { forzar: true });
+    // Solo depende de si cambio el encuadre: guardarConMapa se arma en cada
+    // render y no debe volver a disparar el efecto.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [medicionActiva, Boolean(autoMapImg), zoomGuardado, trazadoDe(p.geoMediciones)]);
 
   // Pasa los tramos del mapa al detalle economico (ver lib/medicionesAItems):
   // agrega sin borrar, no duplica al repetir y pregunta antes.

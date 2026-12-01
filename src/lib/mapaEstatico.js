@@ -12,7 +12,7 @@ import { parseLatLngValue } from "./maps";
 // la latitud, la longitud y el zoom se calcula cuales tocan, se descargan y se
 // pintan en un lienzo. Es lo mismo que hace cualquier mapa por dentro.
 
-import { latLngToImagePixel, latLngToWorldPoint } from "./maps";
+import { ZOOM_MAXIMO_IMAGEN, latLngToImagePixel, latLngToWorldPoint } from "./maps";
 
 const LADO_MOSAICO = 256;
 
@@ -93,11 +93,15 @@ export async function componerMapaEstatico({
   if (!centro || !Number.isFinite(centro.lat) || !Number.isFinite(centro.lng)) return "";
 
   const fuente = CAPAS[capa] || SATELITE;
-  // Se dibuja al doble de tamaño para que no se vea borroso al imprimir. Pedir
-  // un zoom mas es exactamente eso: el doble de detalle.
-  const zoomBase = Math.max(1, Math.min(fuente.zoomMaximo, Math.round(zoom)));
-  const zoomDibujo = Math.min(fuente.zoomMaximo, zoomBase + 1);
-  const escala = Math.pow(2, zoomDibujo - zoomBase);
+  // Se dibuja al doble de tamaño para que no se vea borroso al imprimir: el
+  // lienzo va un nivel mas cerca que la vista. Si ese nivel pasa de la foto
+  // mas cercana que hay (el 19 en Esri), se amplian los mosaicos del 19: asi
+  // una terraza pequeña llena el recuadro (ver encuadrarTramos).
+  const zoomVista = Math.max(1, Math.min(ZOOM_MAXIMO_IMAGEN, Math.round(zoom)));
+  const zoomDibujo = zoomVista + 1;
+  const escala = 2;
+  const zoomFoto = Math.min(fuente.zoomMaximo, zoomDibujo);
+  const ladoDibujo = LADO_MOSAICO * Math.pow(2, zoomDibujo - zoomFoto);
   const anchoPx = Math.round(ancho * escala);
   const altoPx = Math.round(alto * escala);
 
@@ -113,11 +117,13 @@ export async function componerMapaEstatico({
   const x0 = mundoCentro.x - anchoPx / 2;
   const y0 = mundoCentro.y - altoPx / 2;
 
-  const desdeX = Math.floor(x0 / LADO_MOSAICO);
-  const desdeY = Math.floor(y0 / LADO_MOSAICO);
-  const hastaX = Math.floor((x0 + anchoPx) / LADO_MOSAICO);
-  const hastaY = Math.floor((y0 + altoPx) / LADO_MOSAICO);
-  const totalMosaicos = Math.pow(2, zoomDibujo);
+  // Los mosaicos son del nivel de la foto y ocupan `ladoDibujo` px en el
+  // lienzo (256, o mas si se estan ampliando).
+  const desdeX = Math.floor(x0 / ladoDibujo);
+  const desdeY = Math.floor(y0 / ladoDibujo);
+  const hastaX = Math.floor((x0 + anchoPx) / ladoDibujo);
+  const hastaY = Math.floor((y0 + altoPx) / ladoDibujo);
+  const totalMosaicos = Math.pow(2, zoomFoto);
 
   const pendientes = [];
   for (let tx = desdeX; tx <= hastaX; tx += 1) {
@@ -127,17 +133,21 @@ export async function componerMapaEstatico({
       if (ty < 0 || ty >= totalMosaicos) continue;
       const x = ((tx % totalMosaicos) + totalMosaicos) % totalMosaicos;
       pendientes.push({
-        url: fuente.url(zoomDibujo, x, ty),
-        izquierda: tx * LADO_MOSAICO - x0,
-        arriba: ty * LADO_MOSAICO - y0,
+        url: fuente.url(zoomFoto, x, ty),
+        izquierda: tx * ladoDibujo - x0,
+        arriba: ty * ladoDibujo - y0,
       });
     }
   }
 
   const imagenes = await Promise.all(pendientes.map((m) => cargarMosaico(m.url)));
+  // Al ampliar, el suavizado de mejor calidad evita que la foto se vea en
+  // cuadritos.
+  pincel.imageSmoothingEnabled = true;
+  pincel.imageSmoothingQuality = "high";
   imagenes.forEach((img, i) => {
     if (!img) return;
-    pincel.drawImage(img, pendientes[i].izquierda, pendientes[i].arriba, LADO_MOSAICO, LADO_MOSAICO);
+    pincel.drawImage(img, pendientes[i].izquierda, pendientes[i].arriba, ladoDibujo, ladoDibujo);
   });
 
   // Las mediciones, encima de la foto.

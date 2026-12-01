@@ -24,6 +24,7 @@ import { AVISO_ACTA_EN_OBRA, motivoActaPendiente, textoActaPendiente } from "../
 import { confirmar } from "../../lib/dialogos";
 import { useEstadosFirmaActas } from "../../hooks/useEnviosFirma";
 import ModalQuienRecibe from "../../components/ModalQuienRecibe";
+import ModalDatosObra from "./ModalDatosObra";
 
 function extraerObjetoCotizacion(texto = "") {
   if (!texto) return "";
@@ -97,6 +98,8 @@ export default function ObraDetalle({obraId,ctx,onVolver}){
   // { motivo, seguir }: la ventana de quien recibe los informes. `seguir` es
   // lo que se queria hacer (abrir la jornada) y se hace al guardar.
   const [pidiendoQuienRecibe,setPidiendoQuienRecibe]=useState(null);
+  // Ventana para corregir proyecto, ciudad y direccion de la obra.
+  const [editandoDatos,setEditandoDatos]=useState(false);
   // Las cifras de la obra son confidenciales: quien organiza el trabajo no ve
   // cuanto se cobro ni el jornal de sus companeros.
   const verDinero=puedeVerDinero(membresia);
@@ -277,6 +280,21 @@ export default function ObraDetalle({obraId,ctx,onVolver}){
     seguir?.();
   };
 
+  // Corrige el nombre del proyecto, la ciudad o la direccion de la obra.
+  const guardarDatosObra = ({ proyecto, ciudad, direccion }) => {
+    const autorActual = resolverAutorGuardado(membresia, oAct.modificadoPorNombre);
+    setObras(p => p.map(o => o.id === obraId ? {
+      ...o,
+      proyecto,
+      ciudad,
+      direccion,
+      modificadoPor: membresia?.userId || null,
+      modificadoPorNombre: autorActual || o.modificadoPorNombre,
+      modificadoEn: new Date().toISOString(),
+    } : o));
+    setEditandoDatos(false);
+  };
+
   const estadoAvance = oAct.avance === 100 ? "Finalizado" : oAct.avance >= 90 ? "Listo para certificar" : "En Ejecución";
   // { avance, inicial, jornadas, fecha }: el inicial mas lo que suman las jornadas.
   const avanceBitacora = calcularAvanceObra(oAct.avanceInicial, oAct.bitacora);
@@ -316,8 +334,24 @@ export default function ObraDetalle({obraId,ctx,onVolver}){
             >
               {oAct.cliente}
             </h1>
-            <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 3, lineHeight: 1.4 }}>
-              {[oAct.proyecto, oAct.ciudad, oAct.direccion].filter(Boolean).join(" · ")}
+            <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 3, lineHeight: 1.4, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+              <span>{[oAct.proyecto, oAct.ciudad, oAct.direccion].filter(Boolean).join(" · ")}</span>
+              {/* Antes no habia donde corregir estos datos despues de crear la obra. */}
+              {!bloqueada && (
+                <button
+                  type="button"
+                  onClick={() => setEditandoDatos(true)}
+                  title="Corregir el proyecto, la ciudad o la dirección"
+                  aria-label="Editar los datos de la obra"
+                  style={{
+                    display: "inline-flex", alignItems: "center", gap: 4, background: "none", border: "none",
+                    padding: "2px 4px", cursor: "pointer", color: "var(--accent, #0071e3)", fontSize: 12,
+                    fontWeight: 600, fontFamily: "inherit",
+                  }}
+                >
+                  <Icono nombre="lapiz" size={13} /> Editar
+                </button>
+              )}
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
               <StatusPill estado={oAct.estado} />
@@ -517,6 +551,10 @@ export default function ObraDetalle({obraId,ctx,onVolver}){
           )}
         </div>
       </Card>
+
+      {editandoDatos && (
+        <ModalDatosObra obra={oAct} onGuardar={guardarDatosObra} onCerrar={() => setEditandoDatos(false)} />
+      )}
 
       {pidiendoQuienRecibe && (
         <ModalQuienRecibe

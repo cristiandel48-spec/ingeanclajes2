@@ -29,6 +29,14 @@ const val = (v) => escapeHtml(String(v ?? "").trim());
 // cliente, y una casilla en blanco no se ve como un dato que falta.
 const valOrRaya = (v) => (String(v ?? "").trim() ? val(v) : "<span style=\"color:#c7c7cc;\">__________________</span>");
 
+// Las cantidades con coma decimal, como se escriben en Colombia: «24,5» y no
+// «24.5». Lo que no es un numero (un «1 global» escrito a mano) queda igual.
+export function cantidadColombiana(cantidad) {
+  const texto = String(cantidad ?? "").trim();
+  if (!/^-?\d+(\.\d+)?$/.test(texto)) return texto;
+  return Number(texto).toLocaleString("es-CO", { maximumFractionDigits: 2, useGrouping: true });
+}
+
 export function buildActaPrintHtml(acta, { empresaConfig, firmaImg = "", firmaCliente = null, qrVerificacion = "", rastro = null } = {}) {
   const control = getControlDocumental(empresaConfig)?.acta;
   const docCodigo = control?.codigo || "FORM-SST-89";
@@ -138,7 +146,7 @@ export function buildActaPrintHtml(acta, { empresaConfig, firmaImg = "", firmaCl
           <tbody>
             ${sistemas.map((s) => `
               <tr>
-                <td style="padding:3px 6px 3px 0;border-top:1px solid ${LINEA_SUAVE};font-variant-numeric:tabular-nums;font-weight:700;color:${TINTA};">${val(s.cantidad)}</td>
+                <td style="padding:3px 6px 3px 0;border-top:1px solid ${LINEA_SUAVE};font-variant-numeric:tabular-nums;font-weight:700;color:${TINTA};">${val(cantidadColombiana(s.cantidad))}</td>
                 <td style="padding:3px 6px 3px 0;border-top:1px solid ${LINEA_SUAVE};color:${TINTA};">${val(String(s.unidad || "").toUpperCase())}</td>
                 <td style="padding:3px 0;border-top:1px solid ${LINEA_SUAVE};color:${TINTA};">${val(s.descripcion)}</td>
               </tr>`).join("")}
@@ -328,7 +336,7 @@ export function buildActaPrintHtml(acta, { empresaConfig, firmaImg = "", firmaCl
           ${contenido}
         </div>
         <div class="page-footer">
-          <span>Ingeanclajes S.A.S. · Acta de entrega ${escapeHtml(numero)} · ${escapeHtml(docCodigo)} (V-${escapeHtml(docVersion)})</span>
+          <span>Ingeanclajes S.A.S. · Acta de entrega ${escapeHtml(numero)} · ${escapeHtml(docCodigo)} · Versión ${escapeHtml(docVersion)}</span>
           <span data-rol="numeracion">Página 1 de 1</span>
         </div>
       </div>

@@ -140,9 +140,17 @@ export default function AppShell({ scr, onNavigate, children }) {
       />
 
       <div style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0, height: "100%", maxHeight: "100vh", overflow: "hidden" }}>
-        {/* La guirnalda de fin de año cuelga del borde de la barra: por eso
-            la barra va dentro de un contenedor relativo. */}
-        <div style={{ position: "relative", flexShrink: 0 }}>
+        {/* La guirnalda de fin de año cuelga del borde de la barra, en una
+            franja propia bajo ella. Antes colgaba sobre el contenido y se le
+            dejaba espacio con padding en <main>, pero eso corria hacia abajo
+            las barras pegajosas (pestañas, filtros) y por el hueco de arriba
+            se veia pasar la informacion al hacer scroll. */}
+        <div style={{
+          position: "relative",
+          flexShrink: 0,
+          background: theme.bg,
+          paddingBottom: enTemporadaNavidad() ? 24 : 0,
+        }}>
           <Topbar
             scr={scr}
             dark={dark}
@@ -165,9 +173,6 @@ export default function AppShell({ scr, onNavigate, children }) {
             // Sin espacio arriba: cada pantalla ya trae el suyo (padding:28) y
             // sumarlo dejaba el titulo hundido casi 60px bajo la barra.
             padding: isMobile ? "0 12px 28px" : "0 32px 40px",
-            // En fin de año los bombillos cuelgan unos 16px bajo la barra: se
-            // deja ese espacio para que no tapen lo primero de la pantalla.
-            paddingTop: enTemporadaNavidad() ? 26 : 0,
             paddingBottom: isMobile
               ? "calc(110px + env(safe-area-inset-bottom))"
               : "40px",

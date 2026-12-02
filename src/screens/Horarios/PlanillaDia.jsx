@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, EmptyState, Icono, Sheet } from "../../components/ui";
 import CreditoDesarrollo from "../../components/CreditoDesarrollo";
+import { DecoracionImagenNavidad, GorroNavidad } from "../../components/DecoracionNavidad";
 import logoIa from "../../assets/logo-ia.png";
 import { useIsMobile } from "../../hooks/useMediaQuery";
 import { today } from "../../lib/format";
@@ -799,8 +800,25 @@ const ESTILOS_PLANILLA = `
   /* La marca y el credito del sistema: solo existen en la imagen. En
      pantalla la planilla ya vive dentro de la aplicacion, que trae su marca. */
   .hor-marca__lado,
-  .hor-marca__razon { display: none; }
+  .hor-marca__razon,
+  .hor-navidad { display: none; }
+  .hor-planilla--imagen .hor-navidad { display: block; }
+  /* Con los bombillos colgados arriba, la cabecera baja un poco su texto. */
+  .hor-planilla--imagen .hor-head:has(.hor-navidad) { padding-top: 40px; }
   .hor-planilla--imagen .hor-head { position: relative; }
+  /* En fin de año el logo se centra en el espacio que queda bajo los
+     bombillos, a la altura del titulo, y el credito del sistema baja al
+     fondo de la cabecera, sobre la linea roja. */
+  .hor-planilla--imagen .hor-head:has(.hor-navidad) .hor-marca__lado {
+    top: 34px;
+    bottom: 0;
+  }
+  .hor-planilla--imagen .hor-head:has(.hor-navidad) .hor-marca__lado > :last-child {
+    position: absolute;
+    left: 0;
+    bottom: 8px;
+    white-space: nowrap;
+  }
   /* El isotipo y, debajo, el credito del sistema van a la izquierda de la
      cabecera, centrados en su alto y fuera del flujo: el titulo sigue
      centrado en la hoja. */
@@ -960,8 +978,15 @@ const ESTILOS_PLANILLA = `
 function MarcaDeLaImagen() {
   return (
     <>
+      {/* Fin de año (1 de diciembre - 6 de enero): bombillos arriba, nieve y
+          gorro en el logo. Quietos: la imagen es una foto. */}
+      <DecoracionImagenNavidad />
       <div className="hor-marca__lado">
-        <img className="hor-marca__logo" src={logoIa} alt="" />
+        <span style={{ position: "relative", display: "inline-block" }}>
+          <img className="hor-marca__logo" src={logoIa} alt="" />
+          {/* Sin transform de CSS: html2canvas lo recortaba. */}
+          <GorroNavidad giro={18} style={{ top: -19, right: -24 }} />
+        </span>
         {/* Sobre grafito: mas claro que el tono «oscuro» del menu, que en una
             imagen de WhatsApp vista en el telefono no se alcanzaria a leer. */}
         <CreditoDesarrollo style={{ color: "rgba(255, 255, 255, 0.74)", textAlign: "left" }} />

@@ -53,7 +53,10 @@ export function GuirnaldaNavidad({ fecha = new Date(), arriba = false }) {
   const paso = 48;
   return (
     <div className="navidad-guirnalda" aria-hidden="true"
-      style={{ position: arriba ? "fixed" : "absolute", left: 0, right: 0, ...(arriba ? { top: 0 } : { bottom: -16 }),
+      // Debajo de la barra va dentro de una franja propia (ver AppShell): el
+      // alambre queda en el borde de la barra y los bombillos dentro de la
+      // franja, sin montarse sobre el contenido.
+      style={{ position: arriba ? "fixed" : "absolute", left: 0, right: 0, ...(arriba ? { top: 0 } : { bottom: -3 }),
         height: 30, pointerEvents: "none", zIndex: 45, overflow: "visible" }}>
       <EstilosNavidad />
       <svg width="100%" height="30" viewBox={`0 0 ${n * paso} 30`} preserveAspectRatio="none" style={{ overflow: "visible" }}>
@@ -172,16 +175,84 @@ export function BotonMusicaNavidad({ fecha = new Date(), claro = false, style })
   );
 }
 
-/** Gorro navideño para poner en la esquina de un icono (el logo del acceso). */
-export function GorroNavidad({ fecha = new Date(), style }) {
+/**
+ * Decoracion QUIETA para la imagen de los horarios que se comparte por
+ * WhatsApp (se dibuja con html2canvas: sin animaciones, que saldrian a
+ * medias). Bombillos colgados arriba y copos blancos sobre la cabecera
+ * grafito. El gorro del logo va aparte (GorroNavidad).
+ */
+export function DecoracionImagenNavidad({ fecha = new Date() }) {
   if (!enTemporadaNavidad(fecha)) return null;
+  const n = 26;
+  const paso = 40;
+  // [x %, y %, tamaño px]. Fuera del centro, donde van el titulo y la fecha.
+  const copos = [
+    [21, 48, 14], [17, 30, 12], [26, 72, 15], [34, 38, 11], [64, 70, 14],
+    [71, 32, 16], [79, 74, 12], [87, 44, 15], [94, 26, 11], [30, 84, 12], [97, 72, 15],
+  ];
   return (
-    <svg className="navidad-gorro" aria-hidden="true" width="46" height="40" viewBox="0 0 46 40"
-      style={{ position: "absolute", pointerEvents: "none", ...style }}>
-      <path d="M6 30 C 10 12, 26 2, 40 10 C 34 12, 30 18, 32 30 Z" fill="#d62839" />
-      <path d="M40 10 C 42 14, 42 18, 40 22" fill="none" stroke="#b3121f" strokeWidth="2" />
-      <rect x="3" y="27" width="32" height="9" rx="4.5" fill="#ffffff" />
-      <circle cx="40" cy="23" r="5" fill="#ffffff" />
+    <div className="hor-navidad" aria-hidden="true"
+      style={{ position: "absolute", inset: 0, pointerEvents: "none", overflow: "hidden" }}>
+      <svg width="100%" height="26" viewBox={`0 0 ${n * paso} 26`} preserveAspectRatio="none"
+        style={{ position: "absolute", top: 0, left: 0, display: "block" }}>
+        <path d={Array.from({ length: n + 1 }, (_, i) => (i === 0 ? "M 0 2" : `Q ${i * paso - paso / 2} 11 ${i * paso} 2`)).join(" ")}
+          fill="none" stroke="#3f7a4e" strokeWidth="1.5" />
+        {Array.from({ length: n }, (_, i) => {
+          const x = i * paso + paso / 2;
+          return (
+            <g key={i}>
+              <rect x={x - 2.2} y="8.5" width="4.4" height="3.5" rx="1" fill="#55635a" />
+              <ellipse cx={x} cy="17" rx="4" ry="5.8" fill={COLORES[i % COLORES.length]} />
+              <ellipse cx={x - 1.2} cy="14.8" rx="1" ry="1.7" fill="#ffffff" opacity=".75" />
+            </g>
+          );
+        })}
+      </svg>
+      {/* Copos dibujados, no el caracter ❄: en cada celular ese caracter sale
+          distinto (a veces como emoji azul) y en la imagen quedaba gris. Van
+          todos en una sola capa: html2canvas se salta los SVG pequeños
+          sueltos, pero dibuja bien uno que cubre toda la cabecera. */}
+      <svg width="100%" height="100%" style={{ position: "absolute", inset: 0, display: "block" }}>
+        <defs>
+          <g id="hor-copo" stroke="#ffffff" strokeWidth="1.6" strokeLinecap="round" fill="none">
+            {[0, 60, 120].map((g) => (
+              <g key={g} transform={`rotate(${g})`}>
+                <line x1="0" y1="-9" x2="0" y2="9" />
+                <path d="M -3 -6.5 L 0 -4 L 3 -6.5 M -3 6.5 L 0 4 L 3 6.5" />
+              </g>
+            ))}
+          </g>
+        </defs>
+        {copos.map(([x, y, s], i) => (
+          <svg key={i} x={`${x}%`} y={`${y}%`} width={s} height={s} viewBox="-10 -10 20 20" opacity="0.9">
+            <use href="#hor-copo" />
+          </svg>
+        ))}
+      </svg>
+    </div>
+  );
+}
+
+/**
+ * Gorro navideño para poner en la esquina de un icono (el logo).
+ *
+ * `giro` lo inclina dentro del propio dibujo, con margen para que no se
+ * corte. Hace falta en la imagen de los horarios: html2canvas no gira bien
+ * un SVG con transform de CSS y lo dejaba recortado en diagonal.
+ */
+export function GorroNavidad({ fecha = new Date(), giro = 0, style }) {
+  if (!enTemporadaNavidad(fecha)) return null;
+  const m = giro ? 8 : 0;
+  return (
+    <svg className="navidad-gorro" aria-hidden="true" width={46 + m * 2} height={40 + m * 2}
+      viewBox={`${-m} ${-m} ${46 + m * 2} ${40 + m * 2}`}
+      style={{ position: "absolute", pointerEvents: "none", overflow: "visible", ...style }}>
+      <g transform={giro ? `rotate(${giro} 23 20)` : undefined}>
+        <path d="M6 30 C 10 12, 26 2, 40 10 C 34 12, 30 18, 32 30 Z" fill="#d62839" />
+        <path d="M40 10 C 42 14, 42 18, 40 22" fill="none" stroke="#b3121f" strokeWidth="2" />
+        <rect x="3" y="27" width="32" height="9" rx="4.5" fill="#ffffff" />
+        <circle cx="40" cy="23" r="5" fill="#ffffff" />
+      </g>
     </svg>
   );
 }

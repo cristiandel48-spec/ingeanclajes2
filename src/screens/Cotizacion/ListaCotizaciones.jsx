@@ -11,6 +11,7 @@ import {
 import { getQuoteActiveProposal, getTipoCotizacionLabel, resolverTipoCotizacion, totalDeCotizacion } from "../../lib/cotizaciones";
 import { TEXTOS_DOCUMENTO_DEFAULT } from "../../lib/cotizacionTextos";
 import { useMediaQuery, useIsMobile } from "../../hooks/useMediaQuery";
+import { ACCIONES_FIJAS, useTablaEstrecha } from "../../hooks/useTablaEstrecha";
 import { BarraFija, CABECERA_FIJA, ConmutadorVista, EmptyState } from "../../components/ui";
 import { DOS_RENGLONES } from "../../styles/designTokens";
 
@@ -54,8 +55,43 @@ function enMilis(fecha) {
   return Number.isNaN(t) ? 0 : t;
 }
 
+// Columnas de la tabla, las mismas para la cabecera y para cada fila. La de
+// acciones tiene ancho fijo y cada boton su sitio: antes no cabian, se
+// montaban sobre el estado y la ✕ de rechazar corria a los demas.
+const COLUMNAS_TABLA = "92px minmax(180px, 1.8fr) minmax(160px, 1.5fr) 104px 116px 116px 318px";
+const REJILLA_TABLA = {
+  display: "grid",
+  gridTemplateColumns: COLUMNAS_TABLA,
+  columnGap: 12,
+  alignItems: "center",
+  padding: "10px 16px",
+};
+// Por debajo de este ancho las columnas ya no caben: la tabla se desliza de
+// lado con las acciones pegadas a la derecha.
+const ANCHO_MINIMO_TABLA = 1214;
+
+// Botones de la fila, con el mismo aspecto que los de Informes.
+const BOTON_FILA = {
+  background: "transparent",
+  color: "var(--text-main, #1d1d1f)",
+  border: "1px solid var(--border, rgba(0,0,0,0.14))",
+  borderRadius: 6,
+  padding: "4px 8px",
+  fontSize: 11,
+  fontWeight: 600,
+  cursor: "pointer",
+  whiteSpace: "nowrap",
+};
+const BOTON_ICONO = {
+  ...BOTON_FILA,
+  color: "var(--text-muted, #6e6e73)",
+  padding: "3px 6px",
+  lineHeight: 0,
+};
+
 export default function ListaCotizaciones({ cotizaciones = [], acciones = {} }) {
   const isMobile = useMediaQuery("(max-width: 768px)");
+  const [refTabla, tablaEstrecha] = useTablaEstrecha(ANCHO_MINIMO_TABLA);
   const [busqueda, setBusqueda] = useState("");
   const [estadoFiltro, setEstadoFiltro] = useState("Todas");
   const [tipoFiltro, setTipoFiltro] = useState("todos");
@@ -503,6 +539,7 @@ export default function ListaCotizaciones({ cotizaciones = [], acciones = {} }) 
         </div>
       ) : (
         <div
+          ref={refTabla}
           style={{
             background: "var(--surface, #ffffff)",
             borderRadius: 16,
@@ -512,14 +549,14 @@ export default function ListaCotizaciones({ cotizaciones = [], acciones = {} }) 
             boxShadow: "none",
           }}
         >
-          <div style={{ overflowX: isMobile ? "auto" : "visible", width: "100%" }}>
-            <div style={{ minWidth: 840 }}>
+          <div style={{ overflowX: tablaEstrecha ? "auto" : "visible", width: "100%" }}>
+            <div style={{ minWidth: tablaEstrecha ? ANCHO_MINIMO_TABLA : 0 }}>
               <div
                 style={{
-                  ...CABECERA_FIJA,
-                  display: "grid",
-                  gridTemplateColumns: "100px 1.8fr 1.2fr 100px 120px 120px 190px",
-                  padding: "10px 16px",
+                  // Deslizandose de lado la cabecera no puede quedarse pegada
+                  // arriba (el contenedor que se desliza la corta).
+                  ...(tablaEstrecha ? {} : CABECERA_FIJA),
+                  ...REJILLA_TABLA,
                   background: "var(--surface-subtle, #fbfbfd)",
                   borderBottom: "1px solid var(--border, rgba(0,0,0,0.08))",
                   fontSize: 11,
@@ -535,7 +572,7 @@ export default function ListaCotizaciones({ cotizaciones = [], acciones = {} }) 
                 <span>Fecha</span>
                 <span style={{ textAlign: "right" }}>Total COP</span>
                 <span style={{ textAlign: "center" }}>Estado</span>
-                <span style={{ textAlign: "right" }}>Acciones</span>
+                <span style={{ textAlign: "right", ...(tablaEstrecha ? { ...ACCIONES_FIJAS, display: "flex", justifyContent: "flex-end" } : {}) }}>Acciones</span>
               </div>
 
               <div style={{ display: "flex", flexDirection: "column" }}>
@@ -545,6 +582,7 @@ export default function ListaCotizaciones({ cotizaciones = [], acciones = {} }) 
                     cotizacion={c}
                     acciones={acciones}
                     zebra={idx % 2 === 1}
+                    accionesFijas={tablaEstrecha}
                     onInspeccionar={() => abrirCotizacion(c)}
                   />
                 ))}
@@ -971,7 +1009,7 @@ function TarjetaCotizacionApple({ cotizacion: c, acciones, onInspeccionar }) {
   );
 }
 
-function FilaTablaCotizacion({ cotizacion: c, acciones, zebra, onInspeccionar }) {
+function FilaTablaCotizacion({ cotizacion: c, acciones, zebra, onInspeccionar, accionesFijas = false }) {
   const activa = getQuoteActiveProposal(c);
   // Con varias propuestas, la suma de todas: lo mismo que dice el PDF.
   const totalEstimado = totalDeCotizacion(c);
@@ -985,10 +1023,7 @@ function FilaTablaCotizacion({ cotizacion: c, acciones, zebra, onInspeccionar })
     <div
       onClick={onInspeccionar}
       style={{
-        display: "grid",
-        gridTemplateColumns: "100px 1.8fr 1.2fr 100px 120px 120px 190px",
-        padding: "11px 16px",
-        alignItems: "center",
+        ...REJILLA_TABLA,
         background: zebra ? "var(--surface-subtle, #fafbfd)" : "var(--surface, #ffffff)",
         borderBottom: "1px solid var(--border, rgba(0,0,0,0.06))",
         fontSize: 13,
@@ -1073,106 +1108,81 @@ function FilaTablaCotizacion({ cotizacion: c, acciones, zebra, onInspeccionar })
         <BotonEstadoAprobacion cotizacion={c} acciones={acciones} />
       </div>
 
-      <div style={{ display: "flex", justifyContent: "flex-end", gap: 5 }}>
+      {/* Cada boton en su sitio y en el mismo orden que en Informes. Rechazar
+          solo aplica a las que siguen abiertas: en las demas queda su hueco,
+          para que Eliminar no se corra de fila a fila. */}
+      <div
+        onClick={(e) => e.stopPropagation()}
+        style={{ minWidth: 0, display: "flex", gap: 6, justifyContent: "flex-end", flexWrap: "nowrap", whiteSpace: "nowrap", ...(accionesFijas ? ACCIONES_FIJAS : {}) }}
+      >
         <button
           type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onInspeccionar();
-          }}
-          style={{
-            background: "var(--surface-subtle, #f5f5f7)",
-            border: "none",
-            borderRadius: 6,
-            padding: "4px 8px",
-            fontSize: 11,
-            fontWeight: 600,
-            cursor: "pointer",
-          }}
+          onClick={onInspeccionar}
+          style={{ ...BOTON_FILA, background: "#1d1d1f", color: "#ffffff", border: "1px solid #1d1d1f", padding: "4px 9px" }}
         >
           Ver
         </button>
-        {acciones?.imprimir && (
-          <button
-            type="button"
-            onClick={alPulsar(acciones.imprimir)}
-            title="Imprimir documento vectorial o guardar como PDF"
-            style={{
-              background: "transparent",
-              border: "1px solid var(--border, rgba(0,0,0,0.1))",
-              borderRadius: 6,
-              padding: "4px 6px",
-              fontSize: 11,
-              cursor: "pointer",
-              color: "var(--text-secondary)",
-            }}
-          >
-            🖨️
+        {acciones.imprimir && (
+          <button type="button" title="Imprimir la cotización" onClick={alPulsar(acciones.imprimir)} style={BOTON_FILA}>
+            Imprimir
           </button>
         )}
-        <button
-          type="button"
-          onClick={alPulsar(acciones.editar)}
-          style={{
-            background: "transparent",
-            border: "1px solid var(--border, rgba(0,0,0,0.1))",
-            borderRadius: 6,
-            padding: "4px 8px",
-            fontSize: 11,
-            fontWeight: 600,
-            cursor: "pointer",
-          }}
-        >
-          Editar
-        </button>
-        <button
-          type="button"
-          onClick={alPulsar(acciones.duplicar)}
-          title="Duplicar"
-          style={{
-            background: "transparent",
-            border: "1px solid var(--border, rgba(0,0,0,0.1))",
-            borderRadius: 6,
-            padding: "4px 6px",
-            fontSize: 11,
-            cursor: "pointer",
-          }}
-        >
-          <Icono nombre="documento" size={14} style={{ display: "inline-block", verticalAlign: "-2px", marginRight: 4 }} />
-        </button>
-        {acciones.rechazar && !esAprobada(c) && !esRechazada(c) && (
+        {acciones.pdf && (
           <button
             type="button"
-            onClick={alPulsar(acciones.rechazar)}
-            title="Marcar como rechazada por el cliente"
-            style={{
-              background: "transparent",
-              border: "1px solid var(--border, rgba(0,0,0,0.1))",
-              borderRadius: 6,
-              padding: "4px 6px",
-              fontSize: 11,
-              cursor: "pointer",
-            }}
+            title="Descargar PDF"
+            onClick={alPulsar(acciones.pdf)}
+            style={{ ...BOTON_FILA, color: "var(--danger-text)", border: "1px solid rgba(185, 28, 28, 0.25)" }}
           >
-            ✕
+            PDF
           </button>
+        )}
+        {acciones.editar && (
+          <button
+            type="button"
+            onClick={alPulsar(acciones.editar)}
+            style={{ ...BOTON_FILA, color: "var(--text-muted, #6e6e73)", border: "1px solid var(--border, rgba(0,0,0,0.12))" }}
+          >
+            Editar
+          </button>
+        )}
+        {acciones.duplicar && (
+          <button
+            type="button"
+            title="Duplicar"
+            aria-label={`Duplicar la cotización ${c.numero || c.id}`}
+            onClick={alPulsar(acciones.duplicar)}
+            style={BOTON_ICONO}
+          >
+            <Icono nombre="copiar" size={14} />
+          </button>
+        )}
+        {acciones.rechazar && (
+          !esAprobada(c) && !esRechazada(c) ? (
+            <button
+              type="button"
+              title="Marcar como rechazada por el cliente"
+              aria-label={`Marcar la cotización ${c.numero || c.id} como rechazada`}
+              onClick={alPulsar(acciones.rechazar)}
+              style={BOTON_ICONO}
+            >
+              <Icono nombre="cerrar" size={14} />
+            </button>
+          ) : (
+            <span aria-hidden="true" style={{ ...BOTON_ICONO, visibility: "hidden" }}>
+              <Icono nombre="cerrar" size={14} />
+            </span>
+          )
         )}
         {acciones.eliminar && (
           <button
             type="button"
-            onClick={alPulsar(acciones.eliminar)}
             title="Eliminar permanentemente"
-            style={{
-              background: "rgba(239, 68, 68, 0.08)",
-              color: "var(--danger)",
-              border: "1px solid rgba(239, 68, 68, 0.2)",
-              borderRadius: 6,
-              padding: "4px 6px",
-              fontSize: 11,
-              cursor: "pointer",
-            }}
+            aria-label={`Eliminar la cotización ${c.numero || c.id}`}
+            onClick={alPulsar(acciones.eliminar)}
+            style={{ ...BOTON_ICONO, color: "var(--danger, #b3261e)", border: "1px solid rgba(185, 28, 28, 0.25)" }}
           >
-            <Icono nombre="papelera" size={14} style={{ display: "inline-block", verticalAlign: "-2px", marginRight: 4 }} />
+            <Icono nombre="papelera" size={14} />
           </button>
         )}
       </div>

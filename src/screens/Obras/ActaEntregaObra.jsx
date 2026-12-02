@@ -17,6 +17,7 @@ import { construirActa, datosDeEjecucion, faltantesDelActa, normalizarActas } fr
 import { useEnviosFirma, useEstadosFirmaActas } from "../../hooks/useEnviosFirma";
 import { ModalEnviarFirma, PanelFirmaRecibido } from "../../components/FirmaRecibidoDocumento";
 import SelectorPersona from "../../components/SelectorPersona";
+import TituloPaso from "../../components/TituloPaso";
 
 // El acta de entrega de obra dentro de la obra.
 //
@@ -37,24 +38,19 @@ import SelectorPersona from "../../components/SelectorPersona";
 
 const REJILLA = { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: ESPACIO.md };
 
-// Un apartado de la hoja: titulo discreto a la izquierda, la accion de ese
-// apartado a la derecha y una linea fina que lo separa del anterior.
-function Seccion({ titulo, accion, primera = false, children }) {
+// Un apartado de la hoja: paso numerado a la izquierda, la accion de ese
+// apartado justo debajo (tambien a la izquierda: a la derecha se veia
+// perdida) y una linea fina que lo separa del anterior.
+function Seccion({ numero, titulo, accion, primera = false, children }) {
   return (
     <section style={{
       paddingTop: primera ? 0 : ESPACIO.xxl,
       marginTop: primera ? 0 : ESPACIO.xxl,
       borderTop: primera ? "none" : "1px solid var(--separator)",
     }}>
-      <div style={{
-        display: "flex", justifyContent: "space-between", alignItems: "baseline",
-        gap: ESPACIO.md, flexWrap: "wrap", marginBottom: ESPACIO.md,
-      }}>
-        <div style={{ minWidth: 0 }}>
-          <h3 style={{ ...TIPO.headline, margin: 0, color: "var(--text-primary)" }}>{titulo}</h3>
-        </div>
-        {accion}
-      </div>
+      <TituloPaso numero={numero} acciones={accion || null} style={{ marginBottom: ESPACIO.md }}>
+        {titulo}
+      </TituloPaso>
       {children}
     </section>
   );
@@ -367,7 +363,9 @@ export default function ActaEntregaObra({ obra, ctx, setObras, bloqueada: obraBl
           sin eso, «Guardar» sube hasta aquí y la deja tapando los botones. */}
       <div ref={cabecera} style={{ scrollMarginTop: 84 }}>
       <Card ajustado style={{ marginBottom: ESPACIO.lg }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: ESPACIO.md, flexWrap: "wrap" }}>
+        {/* Titulo y debajo sus botones, a la izquierda: a la derecha se veian
+            perdidos, como en el resto de formularios. */}
+        <div>
           <div style={{ minWidth: 0 }}>
             <div style={{ ...TIPO.eyebrow, color: "var(--text-tertiary)" }}>Acta de entrega de obra · FORM-SST-89</div>
             <div style={{ display: "flex", alignItems: "center", gap: ESPACIO.sm, flexWrap: "wrap", marginTop: 6 }}>
@@ -385,7 +383,7 @@ export default function ActaEntregaObra({ obra, ctx, setObras, bloqueada: obraBl
           </div>
           {/* Imprimir y descargar quedan para cuando el cliente ya firmó: lo
               que se guarda y se archiva es el acta firmada, no un borrador. */}
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: ESPACIO.md }}>
             <Button tam="sm" variante="tertiary" onClick={imprimir} disabled={!firmada}
               title={firmada ? "" : esperandoFirma}>
               Imprimir
@@ -440,7 +438,7 @@ export default function ActaEntregaObra({ obra, ctx, setObras, bloqueada: obraBl
       />
 
       <Card ajustado>
-        <Seccion primera titulo="Contratante y obra">
+        <Seccion primera numero={1} titulo="Contratante y obra">
           <div style={REJILLA}>
             <Input label="Contratante" value={acta.contratante} disabled={bloqueada}
               onChange={upd("contratante")} onBlur={alSalir("contratante", normalizarMayusculas)} />
@@ -472,7 +470,7 @@ export default function ActaEntregaObra({ obra, ctx, setObras, bloqueada: obraBl
           </div>
         </Seccion>
 
-        <Seccion titulo="Sistema instalado o recertificado">
+        <Seccion numero={2} titulo="Sistema instalado o recertificado">
           <Input label="Acero" como="select" value={acta.acero} disabled={bloqueada} onChange={upd("acero")}>
             <option value="">Sin especificar</option>
             <option value="galvanizado">Acero galvanizado</option>
@@ -511,6 +509,7 @@ export default function ActaEntregaObra({ obra, ctx, setObras, bloqueada: obraBl
         </Seccion>
 
         <Seccion
+          numero={3}
           titulo="Quién ejecutó el trabajo"
           accion={!bloqueada && (
             <Button tam="sm" variante="tertiary" onClick={traerDeEjecucion}>
@@ -554,7 +553,7 @@ export default function ActaEntregaObra({ obra, ctx, setObras, bloqueada: obraBl
           </div>
         </Seccion>
 
-        <Seccion titulo="Lo que se hizo">
+        <Seccion numero={4} titulo="Lo que se hizo">
           <Input label="Descripción del trabajo realizado" obligatorio como="textarea" rows={8} disabled={bloqueada}
             value={acta.descripcion} onChange={upd("descripcion")} />
           <div style={{ marginTop: ESPACIO.md }}>
@@ -563,7 +562,7 @@ export default function ActaEntregaObra({ obra, ctx, setObras, bloqueada: obraBl
           </div>
         </Seccion>
 
-        <Seccion titulo="Entrega conforme">
+        <Seccion numero={5} titulo="Entrega conforme">
           <div style={{
             display: "flex", alignItems: "center", gap: ESPACIO.lg, flexWrap: "wrap",
             padding: ESPACIO.lg, borderRadius: RADIO.control, background: "var(--fill)",
@@ -628,7 +627,7 @@ export default function ActaEntregaObra({ obra, ctx, setObras, bloqueada: obraBl
           </div>
         </Seccion>
 
-        <Seccion titulo="Recibe conforme">
+        <Seccion numero={6} titulo="Recibe conforme">
           <div style={REJILLA}>
             <Input
               label="Nombre"

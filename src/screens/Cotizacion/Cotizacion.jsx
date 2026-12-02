@@ -9,7 +9,7 @@ import DocumentoEnVivo from "./DocumentoEnVivo";
 import ListaCotizaciones from "./ListaCotizaciones";
 import EnviarCotizacion from "./EnviarCotizacion";
 import PropuestaEditor from "./PropuestaEditor";
-import TituloPaso from "./TituloPaso";
+import TituloPaso from "../../components/TituloPaso";
 import SelectorCiudadColombia from "../../components/SelectorCiudadColombia";
 import { useMediaQuery, useIsMobile } from "../../hooks/useMediaQuery";
 import { useOcultarAlBajar } from "../../hooks/useOcultarAlBajar";

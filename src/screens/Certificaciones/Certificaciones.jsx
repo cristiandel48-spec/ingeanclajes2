@@ -39,6 +39,10 @@ import { esCamilaSepulveda } from "../../lib/agendaEspecial";
 import { certificacionRepetida } from "../../lib/duplicados";
 import { AVISO_ACTA_SIN_FIRMAR, motivoActaPendiente } from "../../lib/actaEntrega";
 import { useEstadosFirmaActas } from "../../hooks/useEnviosFirma";
+import TituloPaso from "../../components/TituloPaso";
+
+// Separacion entre pasos dentro de la misma tarjeta del formulario.
+const PASO_SEPARADO = { marginTop: 18, paddingTop: 16, borderTop: "1px solid var(--separator)" };
 // Informes de una obra. Si se indica uno concreto, solo ese.
 const informesFuente = (informes, obraId, informeId = "")=>{
   if(!obraId) return [];
@@ -755,6 +759,9 @@ export default function Certificaciones({ctx}){
             </div>
           </div>
 
+          {/* El formulario va en pasos numerados, como cotizaciones e
+              informes, con los botones de cada paso a la izquierda. */}
+          <TituloPaso numero={1}>Obra y cliente</TituloPaso>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:12,marginBottom:12}}>
             <div><LBL>Obra asociada</LBL>{!obras.length && <div style={{fontSize:11,color:"var(--warning-text)",marginBottom:4}}>No hay obras. Aprueba una cotización para crear la obra.</div>}<select value={form.obraId} onChange={e=>{const id=e.target.value;setInformeRef("");setActividadSeleccionadaKey("");const o=obras.find(x=>x.id===id);const f=fechaDeLaObra(id);const c=sistemasDesdeCotizacionDeObra(id);aplicarCambio({obraId:id,cliente:o?.cliente||"",direccion:buscarDireccionCliente(o),nit:buscarNit(o),cantidad:c?.cantidadTotal || 1,...(f?{fecha:f}:{})}, "", "auto", "");}} style={SI}>{obrasMasNuevasPrimero(obras).map(o=><option key={o.id} value={o.id}>{o.id} · {o.cliente}</option>)}</select></div>
             {/* Una obra con varias sedes lleva un informe por sede, y de cada
@@ -856,6 +863,8 @@ export default function Certificaciones({ctx}){
               )}
             </div>
           </div>
+
+          <TituloPaso numero={2} style={PASO_SEPARADO}>Sistema certificado</TituloPaso>
 
           {/* Desplegable minimalista estilo Apple para certificar por actividad o sistema individual */}
           {(() => {
@@ -984,12 +993,14 @@ export default function Certificaciones({ctx}){
           </div>
 
           <div style={{marginBottom:14}}>
-            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexWrap:"wrap",marginBottom:4}}>
-              <LBL>Sistema certificado</LBL>
+            {/* Rotulo arriba y sus botones debajo, a la izquierda: a la
+                derecha se veian perdidos. */}
+            <LBL>Texto del certificado</LBL>
+            <div style={{display:"flex",gap:6,alignItems:"center",flexWrap:"wrap",marginBottom:8}}>
               <div style={{display:"flex",gap:6,alignItems:"center",flexWrap:"wrap"}}>
                 {sistemasDesdeCotizacionDeObra(form.obraId)?.texto && (
                   <Button
-                    variante="texto"
+                    variante="secondary"
                     tam="sm"
                     onClick={() => {
                       const c = sistemasDesdeCotizacionDeObra(form.obraId);
@@ -1004,7 +1015,7 @@ export default function Certificaciones({ctx}){
                 )}
                 {(observacionesDesdeInformes(informes, form.obraId, informeRef) || actividadesDesdeInformes(informes, form.obraId, informeRef)) && (
                   <Button
-                    variante="texto"
+                    variante="secondary"
                     tam="sm"
                     onClick={() => { setActividadSeleccionadaKey(""); aplicarCambio({ sistemaAuto: true }, informeRef, "informe", ""); }}
                     title="Cargar la redacción registrada en el informe de actividades"
@@ -1017,7 +1028,7 @@ export default function Certificaciones({ctx}){
                   onChange={(v)=>setForm(p=>({...p,sistema:normalizarTextoCertificacion(v),sistemaAuto:false}))}
                   compacto
                 />
-                <Button variante="texto" tam="sm" onClick={()=>rehacerTexto("auto")}>
+                <Button variante="secondary" tam="sm" onClick={()=>rehacerTexto("auto")}>
                   Rehacer
                 </Button>
               </div>
@@ -1034,7 +1045,7 @@ export default function Certificaciones({ctx}){
           </div>
 
           <div style={{marginBottom:18}}>
-            <LBL>Elementos y componentes utilizados ({form.elementos.length})</LBL>
+            <TituloPaso numero={3} style={PASO_SEPARADO}>Elementos y componentes ({form.elementos.length})</TituloPaso>
 
             <div style={{display:"flex",flexDirection:"column",marginBottom:12}}>
               {form.elementos.map((el,i)=>(

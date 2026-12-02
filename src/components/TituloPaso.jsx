@@ -1,7 +1,9 @@
-// Titulo de cada paso del editor de cotizacion: numero en un circulo y el
-// nombre, a la izquierda. Los botones del paso van justo al lado o debajo,
-// tambien a la izquierda: en la esquina derecha se veian perdidos.
-export default function TituloPaso({ numero, children, acciones = null, style }) {
+// Titulo de cada paso de un formulario largo (cotizacion, informe,
+// certificacion, acta): numero en un circulo y el nombre, a la izquierda. Los
+// botones del paso van justo debajo, tambien a la izquierda: en la esquina
+// derecha se veian perdidos, lejos de lo que hacen.
+export default function TituloPaso({ numero, children, acciones = null, as = "h3", style }) {
+  const Etiqueta = as;
   return (
     <div style={{ marginBottom: 14, ...style }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -15,9 +17,9 @@ export default function TituloPaso({ numero, children, acciones = null, style })
             {numero}
           </span>
         )}
-        <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "var(--text-main, #101828)", letterSpacing: "-0.01em" }}>
+        <Etiqueta style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "var(--text-main, #101828)", letterSpacing: "-0.01em", lineHeight: 1.3 }}>
           {children}
-        </h3>
+        </Etiqueta>
       </div>
       {acciones && (
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: 10 }}>

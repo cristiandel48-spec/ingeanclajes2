@@ -1,4 +1,5 @@
 import AvisoFlujo from "../../components/AvisoFlujo";
+import TituloPaso from "../../components/TituloPaso";
 import Av from "../../components/ui/Av";
 import { getFirmaImg } from "../../lib/firmaEmpresa";
 import H1 from "../../components/ui/H1";
@@ -68,7 +69,6 @@ import {
 // 13.5): lo que cambia es el aire y la falta de marcos, no la escala.
 const BLOQUE = { background: "var(--surface)", borderRadius: 22, padding: "20px 22px", marginBottom: 14 };
 const CAMPO = { ...SI, borderRadius: 12 };
-const TITULO_BLOQUE = { fontSize: 14.5, fontWeight: 600, letterSpacing: "-0.01em", lineHeight: 1.3, color: "var(--text-primary)", margin: 0 };
 const NOTA = { fontSize: 11.5, color: "var(--text-tertiary)", lineHeight: 1.5 };
 
 // Formateo de horas. Vive fuera del componente porque no depende de nada suyo:
@@ -1091,7 +1091,7 @@ export default function Informes({ctx}){
 
           {/* Datos generales */}
           <section style={BLOQUE}>
-          <h2 style={{...TITULO_BLOQUE,marginBottom:16}}>Datos generales</h2>
+          <TituloPaso as="h2" numero={1} style={{marginBottom:16}}>Datos generales</TituloPaso>
           <div style={{display:"grid",gridTemplateColumns:isMobile?"1fr":"1fr 1fr",gap:14}}>
             <div><LBL>Obra asociada</LBL><select value={form.obraId} onChange={e=>{
               const nuevaObraId=e.target.value;
@@ -1156,7 +1156,7 @@ export default function Informes({ctx}){
             const formatoInvalido = Boolean(emailEscrito) && !correoValido(emailEscrito);
             return (
               <section id="informe-quien-recibe" style={BLOQUE}>
-                <h2 style={{...TITULO_BLOQUE,marginBottom:16}}>Quién recibe el informe</h2>
+                <TituloPaso as="h2" numero={2} style={{marginBottom:16}}>Quién recibe el informe</TituloPaso>
                 <div style={{display:"grid",gridTemplateColumns:isMobile?"1fr":"1fr 1fr",gap:14}}>
                   <div><LBL>Nombre de quien recibe</LBL>
                     <input value={r.nombre} onChange={e=>setForm(p=>({...p,recibeNombre:e.target.value,recibeEmail:p.recibeEmail ?? r.email}))}
@@ -1201,6 +1201,7 @@ export default function Informes({ctx}){
                   setModalCotizacion(true);
                 }}
                 onImportarItems={importarItemsDeCotizacion}
+                numero={3}
               />
             );
           })()}
@@ -1214,14 +1215,16 @@ export default function Informes({ctx}){
             onCambiarCoordinador={(nuevoCoord) => setForm((p) => ({ ...p, coordinador: nuevoCoord }))}
             onGuardarFirma={guardarPerfilFirmaCoordinador}
             onQuitarFirma={quitarPerfilFirmaCoordinador}
+            numero={4}
           />
 
           {/* Personal */}
           <section style={BLOQUE}>
-            <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:10,flexWrap:"wrap",gap:8}}>
-              <h2 style={TITULO_BLOQUE}>Personal en obra</h2>
+            {/* Titulo numerado y los botones debajo, a la izquierda: en la
+                esquina derecha se veian perdidos. */}
+            <TituloPaso as="h2" numero={5} style={{marginBottom:10}} acciones={
               <Button
-                variante="texto"
+                variante="secondary"
                 tam="sm"
                 onClick={() => {
                   setForm((p) => {
@@ -1238,7 +1241,7 @@ export default function Informes({ctx}){
               >
                 Sincronizar de la obra ({form.personal.length})
               </Button>
-            </div>
+            }>Personal en obra</TituloPaso>
             {form.personal.length === 0 && (
               <div style={{ ...NOTA, padding: "18px 0", color: "var(--text-tertiary)" }}>
                 No hay personal asignado a esta obra todavía. Sincroniza desde la obra o agrega personas a mano.
@@ -1310,17 +1313,14 @@ export default function Informes({ctx}){
 
           {/* Actividades */}
           <section style={BLOQUE}>
-            <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:10,flexWrap:"wrap",gap:8}}>
-              <h2 style={TITULO_BLOQUE}>Actividades ejecutadas</h2>
-              <div style={{display:"flex",gap:4,flexWrap:"wrap",alignItems:"center"}}>
-                <Button variante="texto" tam="sm" onClick={traerAvancesDeLaObra}>
-                  Traer avances de la obra ({avancesDisponibles.length})
-                </Button>
+            <TituloPaso as="h2" numero={6} style={{marginBottom:10}} acciones={<>
                 <Button variante="oscuro" tam="sm" icono="mas" onClick={()=>setForm(p=>({...p,actividades:[...p.actividades,emptyActividad()]}))}>
                   Agregar actividad
                 </Button>
-              </div>
-            </div>
+                <Button variante="secondary" tam="sm" onClick={traerAvancesDeLaObra}>
+                  Traer avances de la obra ({avancesDisponibles.length})
+                </Button>
+              </>}>Actividades ejecutadas</TituloPaso>
             {avancesTotalesObra.length>avancesDisponibles.length && (
               <div style={{...NOTA,color:"var(--warning-text, #b54708)",marginBottom:4}}>
                 Ojo: la obra tiene <strong>{avancesTotalesObra.length}</strong> avance(s) en total,
@@ -1488,7 +1488,7 @@ export default function Informes({ctx}){
             ))}
           </section>
 
-          <section style={BLOQUE}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBottom:12}}><h2 style={TITULO_BLOQUE}>Recomendaciones generales</h2><BotonCorregir valor={form.recomendaciones} onChange={(v)=>setForm(p=>({...p,recomendaciones:v}))} compacto/></div><textarea value={form.recomendaciones} onChange={e=>setForm(p=>({...p,recomendaciones:e.target.value}))} onBlur={e=>{const v=normalizarParrafos(e.target.value);if(v!==form.recomendaciones)setForm(p=>({...p,recomendaciones:v}));}} rows={6} placeholder="Recomendaciones para el cliente..." spellCheck lang="es" style={{...CAMPO,resize:"vertical",minHeight:130,lineHeight:1.5,fontSize:13}}/></section>
+          <section style={BLOQUE}><TituloPaso as="h2" numero={7} style={{marginBottom:12}} acciones={<BotonCorregir valor={form.recomendaciones} onChange={(v)=>setForm(p=>({...p,recomendaciones:v}))} compacto/>}>Recomendaciones generales</TituloPaso><textarea value={form.recomendaciones} onChange={e=>setForm(p=>({...p,recomendaciones:e.target.value}))} onBlur={e=>{const v=normalizarParrafos(e.target.value);if(v!==form.recomendaciones)setForm(p=>({...p,recomendaciones:v}));}} rows={6} placeholder="Recomendaciones para el cliente..." spellCheck lang="es" style={{...CAMPO,resize:"vertical",minHeight:130,lineHeight:1.5,fontSize:13}}/></section>
           <div style={{display:"flex",gap:8,alignItems:"center",justifyContent:"flex-end",flexWrap:"wrap",paddingTop:8}}>
             <Button variante="texto" onClick={()=>{setNuevo(false);setEditId(null);}}>Cancelar</Button>
             <Button

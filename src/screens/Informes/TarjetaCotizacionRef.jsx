@@ -3,13 +3,13 @@ import { fmt } from "../../lib/format";
 import { getQuoteActiveProposal, normalizeProposalItems } from "../../lib/cotizaciones";
 import { Button, StatusPill } from "../../components/ui";
 import { normalizarRazonSocial } from "../../lib/normalizarEntrada";
+import TituloPaso from "../../components/TituloPaso";
 
 // Bloque «Cotización de referencia» del editor de informes. Va como los demas
 // bloques del editor, al estilo de apple.com: fondo blanco sin borde, titulo
 // grande, acciones como texto y el alcance en filas limpias.
 
 const BLOQUE = { background: "var(--surface)", borderRadius: 22, padding: "20px 22px", marginBottom: 14 };
-const TITULO = { fontSize: 15, fontWeight: 600, letterSpacing: "-0.01em", lineHeight: 1.3, color: "var(--text-primary)", margin: 0 };
 const SELECTOR = {
   background: "var(--fill)", border: "1px solid transparent", borderRadius: 12,
   padding: "9px 12px", fontSize: 13, color: "var(--text-primary)", fontFamily: "inherit",
@@ -23,6 +23,7 @@ export default function TarjetaCotizacionRef({
   onVerDetalle,
   onImportarItems,
   obra,
+  numero,
 }) {
   const [modoCambiar, setModoCambiar] = useState(false);
 
@@ -38,7 +39,7 @@ export default function TarjetaCotizacionRef({
   if (!cotizacion) {
     return (
       <section style={BLOQUE}>
-        <h2 style={TITULO}>Cotización de referencia</h2>
+        <TituloPaso as="h2" numero={numero} style={{ marginBottom: 0 }}>Cotización de referencia</TituloPaso>
         <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginTop: 12 }}>
           <select
             value=""
@@ -84,9 +85,11 @@ export default function TarjetaCotizacionRef({
 
   return (
     <section style={BLOQUE}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12 }}>
+      {/* Titulo, datos y debajo los botones, todo a la izquierda: a la
+          derecha los botones quedaban lejos y se veian perdidos. */}
+      <div>
         <div style={{ minWidth: 0 }}>
-          <h2 style={TITULO}>Cotización de referencia</h2>
+          <TituloPaso as="h2" numero={numero} style={{ marginBottom: 0 }}>Cotización de referencia</TituloPaso>
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 8 }}>
             <span style={{ fontSize: 14, fontWeight: 600, color: "var(--text-primary)", fontVariantNumeric: "tabular-nums" }}>
               {cotizacion.numero}
@@ -100,10 +103,10 @@ export default function TarjetaCotizacionRef({
           </div>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
           {items.length > 0 && onImportarItems && (
             <Button
-              variante="texto"
+              variante="secondary"
               tam="sm"
               onClick={() => onImportarItems(items, cotizacion)}
               title="Crear actividades a partir de los ítems cotizados"
@@ -112,7 +115,7 @@ export default function TarjetaCotizacionRef({
             </Button>
           )}
           <Button
-            variante="texto"
+            variante="secondary"
             tam="sm"
             aria-pressed={modoCambiar}
             onClick={() => setModoCambiar(!modoCambiar)}
@@ -120,7 +123,7 @@ export default function TarjetaCotizacionRef({
             {modoCambiar ? "Cerrar" : "Cambiar"}
           </Button>
           <Button
-            variante="tertiary"
+            variante="secondary"
             tam="sm"
             iconoDerecha="flechaDer"
             onClick={onVerDetalle}

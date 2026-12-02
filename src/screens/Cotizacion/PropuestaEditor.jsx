@@ -20,7 +20,7 @@ import { DEFAULT_COT_INCLUYE } from "../../data/seed";
 import { TIPO_MANUAL, TIPO_CAMIONERA, calcularTotales, fotoDefaultDeTipo, fotosParaTipo, isFotoPuntoAnclajeDefault, getTipoCotizacionLabel, tipoCotizacionCanonico } from "../../lib/cotizaciones";
 import { avisar, confirmar } from "../../lib/dialogos";
 import PanelCosteoInterno from "./PanelCosteoInterno";
-import TituloPaso from "./TituloPaso";
+import TituloPaso from "../../components/TituloPaso";
 
 // Indice de la categoria del catalogo que corresponde al tipo, o -1 si no
 // tiene. Solo la que significa lo mismo: antes se buscaba «la mas parecida»

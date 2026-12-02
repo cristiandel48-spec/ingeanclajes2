@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { Button } from "../../components/ui";
 import LBL from "../../components/ui/LBL";
+import TituloPaso from "../../components/TituloPaso";
 import { SI } from "../../styles/tokens";
 import { normalizarMayusculas, normalizarNombrePropio } from "../../lib/normalizarEntrada";
 import {
@@ -29,6 +30,7 @@ export default function PanelCoordinadorFirma({
   onQuitarFirma,
   compacto = false,
   isMobile = false,
+  numero,
 }) {
   const inputFirmaRef = useRef(null);
   const [subiendo, setSubiendo] = useState(false);
@@ -369,16 +371,20 @@ export default function PanelCoordinadorFirma({
     >
       {inputArchivoOculto}
 
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
-        <h2 style={{ fontSize: 14.5, fontWeight: 600, letterSpacing: "-0.01em", lineHeight: 1.3, color: "var(--text-primary)", margin: 0 }}>
-          Coordinador de obra / Coordinador SST
-        </h2>
-        {coordinador?.nombre && (
-          <Button variante="texto" tam="sm" onClick={() => seleccionarOpcion(null)}>
+      {/* Titulo numerado y su boton debajo, a la izquierda, como el resto del
+          formulario. */}
+      <TituloPaso
+        as="h2"
+        numero={numero}
+        style={{ marginBottom: 12 }}
+        acciones={coordinador?.nombre ? (
+          <Button variante="secondary" tam="sm" icono="cerrar" onClick={() => seleccionarOpcion(null)}>
             Quitar coordinador
           </Button>
-        )}
-      </div>
+        ) : null}
+      >
+        Coordinador de obra / Coordinador SST
+      </TituloPaso>
 
       {/* Accesos rápidos de un toque para coordinadores frecuentes */}
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>

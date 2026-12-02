@@ -210,7 +210,10 @@ export default function ObraDetalle({obraId,ctx,onVolver}){
     ) : null,
     [obraId, Boolean(oAct), oAct?.avance, tieneActa, onVolver, irAPantalla]
   );
-  useTituloPantalla(oAct ? `Obra ${oAct.id}` : null);
+  // En el telefono, junto a los botones, el titulo tiene unos 45px y «Obra
+  // OB-0057» quedaba en «Obr…». Alli dice solo «Obra»: el numero ya esta en la
+  // pagina, debajo del cliente.
+  useTituloPantalla(oAct ? (isMobile ? "Obra" : `Obra ${oAct.id}`) : null);
 
   if(!oAct)return null;
 

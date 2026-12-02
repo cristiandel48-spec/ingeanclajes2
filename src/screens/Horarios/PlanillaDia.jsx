@@ -996,6 +996,23 @@ function MarcaDeLaImagen() {
   );
 }
 
+// La decoracion de fin de año (bombillos, copos, gorro) va oculta en
+// pantalla y solo aparece en la imagen. html2canvas escribe en cada SVG
+// clonado TODO el estilo que tenia en pantalla, y de un elemento oculto eso
+// trae giros anulados y tamaños sin calcular: el gorro salia corrido y
+// cortado y los copos deformes. Se le devuelve a cada nodo el estilo con que
+// lo pinto React, tomado de la hoja original (misma estructura, mismo orden).
+const SEL_DECORACION = ".hor-navidad svg, .hor-navidad svg *, .navidad-gorro svg, .navidad-gorro svg *";
+function restaurarDecoracion(original, copia) {
+  if (!original) return;
+  const origen = original.querySelectorAll(SEL_DECORACION);
+  copia.querySelectorAll(SEL_DECORACION).forEach((nodo, i) => {
+    const estilo = origen[i]?.getAttribute("style");
+    if (estilo == null) nodo.removeAttribute("style");
+    else nodo.setAttribute("style", estilo);
+  });
+}
+
 // html2canvas deja escrito en cada icono el color que tenia en pantalla, y lo
 // hace al clonar: antes de que la copia reciba .hor-planilla--imagen. Sin
 // esto los iconos saldrian con el color que tienen en pantalla y no con el de la
@@ -1400,6 +1417,7 @@ export default function PlanillaDia({
         if (tabla && tabla.scrollWidth > copia.clientWidth) {
           copia.style.width = `${tabla.scrollWidth + 2}px`;
         }
+        restaurarDecoracion(hojaRef.current, copia);
         repintarIconos(doc, copia);
       },
     });
@@ -2401,6 +2419,7 @@ export function VistaPreviaImagenDia({ fecha, dia, obras, empleados }) {
         if (tabla && tabla.scrollWidth > copia.clientWidth) {
           copia.style.width = `${tabla.scrollWidth + 2}px`;
         }
+        restaurarDecoracion(hojaRef.current, copia);
         repintarIconos(doc, copia);
       },
     });

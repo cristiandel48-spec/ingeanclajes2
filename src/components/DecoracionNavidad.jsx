@@ -245,16 +245,20 @@ export function DecoracionImagenNavidad({ fecha = new Date() }) {
 export function GorroNavidad({ fecha = new Date(), giro = 0, style }) {
   if (!enTemporadaNavidad(fecha)) return null;
   const m = giro ? 8 : 0;
+  // La posicion va en un contenedor y no en el SVG: html2canvas convierte el
+  // SVG en una imagen suelta con su atributo style, y ahi top/right movian
+  // el dibujo dentro de su propia caja (salia corrido y cortado).
   return (
-    <svg className="navidad-gorro" aria-hidden="true" width={46 + m * 2} height={40 + m * 2}
-      viewBox={`${-m} ${-m} ${46 + m * 2} ${40 + m * 2}`}
-      style={{ position: "absolute", pointerEvents: "none", overflow: "visible", ...style }}>
-      <g transform={giro ? `rotate(${giro} 23 20)` : undefined}>
-        <path d="M6 30 C 10 12, 26 2, 40 10 C 34 12, 30 18, 32 30 Z" fill="#d62839" />
-        <path d="M40 10 C 42 14, 42 18, 40 22" fill="none" stroke="#b3121f" strokeWidth="2" />
-        <rect x="3" y="27" width="32" height="9" rx="4.5" fill="#ffffff" />
-        <circle cx="40" cy="23" r="5" fill="#ffffff" />
-      </g>
-    </svg>
+    <span className="navidad-gorro" aria-hidden="true"
+      style={{ position: "absolute", pointerEvents: "none", lineHeight: 0, ...style }}>
+      <svg width={46 + m * 2} height={40 + m * 2} viewBox={`${-m} ${-m} ${46 + m * 2} ${40 + m * 2}`}>
+        <g transform={giro ? `rotate(${giro} 23 20)` : undefined}>
+          <path d="M6 30 C 10 12, 26 2, 40 10 C 34 12, 30 18, 32 30 Z" fill="#d62839" />
+          <path d="M40 10 C 42 14, 42 18, 40 22" fill="none" stroke="#b3121f" strokeWidth="2" />
+          <rect x="3" y="27" width="32" height="9" rx="4.5" fill="#ffffff" />
+          <circle cx="40" cy="23" r="5" fill="#ffffff" />
+        </g>
+      </svg>
+    </span>
   );
 }

@@ -5,6 +5,7 @@ import { puedeVerReporteActividad } from "../../lib/permisos";
 import { AccesoReporteActividad } from "../../components/ReporteActividad";
 import Icono from "../../components/ui/Icono";
 import { Button, Input, Sheet } from "../../components/ui";
+import { borradorDesdeTarea, esTareaDeCotizacion } from "../../lib/clienteDeTarea";
 
 // Lista de chequeo personal estilo Recordatorios de Apple. Cada usuario ve
 // solo la suya (la nube filtra por dueño); al marcar una tarea se tacha sola.
@@ -71,6 +72,17 @@ const ESTILOS = `
 .mt-texto { background-image: linear-gradient(currentColor, currentColor); background-repeat: no-repeat; background-position: 0 58%; background-size: 0% 1.5px; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background-size .38s cubic-bezier(.4,0,.2,1), color .25s ease; word-break: break-word; }
 .mt-hecha .mt-texto { background-size: 100% 1.5px; color: var(--text-muted, #98a2b3); }
 .mt-hecha .mt-fecha { color: var(--text-muted, #98a2b3); opacity: .75; }
+.mt-cotizar { flex-shrink: 0; align-self: center; display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--border, #eaecf0); background: var(--surface, #fff); color: var(--text-main, #101828); font-size: 12.5px; font-weight: 600; font-family: inherit; cursor: pointer; white-space: nowrap; transition: background .15s ease, border-color .15s ease; }
+.mt-cotizar:hover { background: var(--surface-subtle, #f6f7f9); border-color: var(--text-tertiary); }
+.mt-cotizar--hecha { color: var(--text-muted, #667085); font-variant-numeric: tabular-nums; }
+.mt-salto { display: none; }
+@media (max-width: 600px) {
+  /* En el telefono el boton va en su propio renglon, debajo del texto: al
+     lado le quitaba ancho y la tarea quedaba en una columna angosta. */
+  .mt-fila { flex-wrap: wrap; }
+  .mt-salto { display: block; flex-basis: 100%; height: 0; order: 9; }
+  .mt-cotizar { order: 10; margin-left: 34px; }
+}
 .mt-acciones { display: flex; gap: 2px; opacity: 0; transition: opacity .15s ease; }
 .mt-fila:hover .mt-acciones, .mt-fila:focus-within .mt-acciones { opacity: 1; }
 @media (hover: none) { .mt-acciones { opacity: 1; } }
@@ -143,7 +155,7 @@ function AnilloProgreso({ hechas, total }) {
   );
 }
 
-function FilaTarea({ tarea, onToggle, onGuardarTexto, onEliminar }) {
+function FilaTarea({ tarea, onToggle, onGuardarTexto, onEliminar, onCotizar, onVerCotizacion }) {
   const [editando, setEditando] = useState(false);
   const [borrador, setBorrador] = useState(tarea.texto);
 
@@ -190,6 +202,25 @@ function FilaTarea({ tarea, onToggle, onGuardarTexto, onEliminar }) {
           <span className="mt-texto">{tarea.texto}</span>
         </div>
       )}
+
+      {/* Las tareas de cotizar llevan su boton a la vista (no solo al pasar
+          el mouse): abre una cotizacion nueva con el cliente de la tarea y, al
+          guardarla, la tarea queda hecha y enlazada a esa cotizacion. */}
+      {!editando && (tarea.cotizacionNumero || (!tarea.completada && esTareaDeCotizacion(tarea.texto))) && (onVerCotizacion || onCotizar) && (
+        <span className="mt-salto" aria-hidden="true" />
+      )}
+      {!editando && tarea.cotizacionNumero && onVerCotizacion ? (
+        <button type="button" className="mt-cotizar mt-cotizar--hecha" onClick={() => onVerCotizacion(tarea)}
+          title="Abrir la cotización que se hizo desde esta tarea">
+          {tarea.cotizacionNumero}
+        </button>
+      ) : !editando && !tarea.completada && onCotizar && esTareaDeCotizacion(tarea.texto) ? (
+        <button type="button" className="mt-cotizar" onClick={() => onCotizar(tarea)}
+          title="Abrir una cotización nueva con el cliente de esta tarea">
+          <Icono nombre="documento" size={14} />
+          Cotizar
+        </button>
+      ) : null}
 
       {!editando && (
         <div className="mt-acciones">
@@ -486,6 +517,26 @@ export default function MisTareas({ ctx }) {
   // le aparece a Camila Sepúlveda. Para los demas no hay columnas laterales y
   // la pantalla queda igual que siempre.
   const conReporte = puedeVerReporteActividad(ctx?.membresia);
+
+  // «Cotizar» en una tarea: se busca el cliente que nombra la tarea entre los
+  // del directorio y los de cotizaciones anteriores, y se abre Cotizaciones
+  // con una cotizacion nueva ya con sus datos.
+  const puedeCotizar = typeof ctx?.setCotDraft === "function" && typeof ctx?.irAPantalla === "function";
+  const cotizarDesdeTarea = (tarea) => {
+    const conocidos = [...(ctx?.clientes || [])];
+    for (const c of ctx?.cotizaciones || []) {
+      if (c?.cliente && !conocidos.some((x) => x?.nombre === c.cliente)) {
+        conocidos.push({ nombre: c.cliente, nit: c.nit, contacto: c.contacto, email: c.contactoEmail,
+          telefono: c.telefono, ciudad: c.ciudad, direccion: c.direccion });
+      }
+    }
+    ctx.setCotDraft(borradorDesdeTarea(tarea, conocidos));
+    ctx.irAPantalla("cotizacion");
+  };
+  const verCotizacionDeTarea = (tarea) => {
+    ctx.irAPantalla("cotizacion", { cotizacionId: tarea.cotizacionId || tarea.cotizacionNumero });
+  };
+  const accionesCotizar = puedeCotizar ? { onCotizar: cotizarDesdeTarea, onVerCotizacion: verCotizacionDeTarea } : {};
 
   return (
     <div className={conReporte ? "mt-marco" : undefined} style={{ width: "100%", padding: "4px 0 24px" }}>
@@ -872,7 +923,7 @@ export default function MisTareas({ ctx }) {
                       </div>
                     ) : (
                       g.visibles.map((t) => (
-                        <FilaTarea key={t.id} tarea={t} onToggle={toggle} onGuardarTexto={guardarTexto} onEliminar={eliminar} />
+                        <FilaTarea key={t.id} tarea={t} onToggle={toggle} onGuardarTexto={guardarTexto} onEliminar={eliminar} {...accionesCotizar} />
                       ))
                     )}
                   </BloqueColapsable>
@@ -942,7 +993,7 @@ export default function MisTareas({ ctx }) {
                       </div>
                     ) : (
                       tareasSec.map((t) => (
-                        <FilaTarea key={t.id} tarea={t} onToggle={toggle} onGuardarTexto={guardarTexto} onEliminar={eliminar} />
+                        <FilaTarea key={t.id} tarea={t} onToggle={toggle} onGuardarTexto={guardarTexto} onEliminar={eliminar} {...accionesCotizar} />
                       ))
                     )}
                   </BloqueColapsable>

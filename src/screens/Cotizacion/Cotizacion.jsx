@@ -161,6 +161,9 @@ export default function Cotizacion({ctx}){
       textoCancelar: "Seguir editando",
       destructivo: true,
     }))) return;
+    // Si se sale sin guardar, la tarea de origen sigue pendiente: no se debe
+    // marcar al guardar despues otra cotizacion distinta.
+    tareaOrigenRef.current = null;
     setTab("lista");
   };
   const propuestasRef = useRef(propuestas);
@@ -441,9 +444,16 @@ export default function Cotizacion({ctx}){
   // Se aplica por la misma puerta que el dictado, que ya sabe rellenar solo lo
   // vacio y agregar los items sin pisar los que haya.
   const draftAplicadoRef = useRef(null);
+  // La tarea de «Mis tareas» desde la que se empezo esta cotizacion: al
+  // guardarla, la tarea queda hecha y enlazada (ver persistCotizacion).
+  const tareaOrigenRef = useRef(null);
   useEffect(()=>{
     if(!cotDraft || draftAplicadoRef.current===cotDraft) return;
     draftAplicadoRef.current = cotDraft;
+    // Desde una tarea se empieza una cotizacion NUEVA, con su numero: el
+    // borrador solo trae el cliente.
+    if (cotDraft.nueva) nuevaCotizacion();
+    tareaOrigenRef.current = cotDraft.tareaId || null;
     aplicarDictado({
       cliente: cotDraft.cliente ?? "",
       contacto: cotDraft.contacto ?? "",
@@ -613,6 +623,9 @@ export default function Cotizacion({ctx}){
 
 
   const nuevaCotizacion = ()=>{
+    // Una cotizacion nueva empezada a mano no viene de ninguna tarea (la que
+    // viene de una tarea vuelve a poner la suya justo despues).
+    tareaOrigenRef.current = null;
     setEditCot(null);
     setPreviewCot(null);
     hydrate({numero:getNextCotizacionNumero(cotizaciones),fecha:today(),val:30,cliente:"",obra:"",telefono:"",ciudad:"",coords:"",geoMediciones:[],geoMapView:null,fotosCotizacion:[],textosDocumento:{...TEXTOS_DOCUMENTO_DEFAULT,saludo:saludoSugeridoParaTipo("puntos_anclaje")||TEXTOS_DOCUMENTO_DEFAULT.saludo},propuestas:[buildQuoteProposal({id:createQuoteProposalId("new"),nombre:getQuoteProposalLabel(0),tipoCotizacion:inferirTipoDesdeTitulo(TEXTOS_DOCUMENTO_DEFAULT.tituloPortada)||"puntos_anclaje",formaPago:DEFAULT_COT_FORMA_PAGO,tiempoEjec:DEFAULT_COT_TIEMPO_EJEC,sinAiu:false,util:10,items:[],geoMediciones:[],geoMapView:null,mapImg:null,medicionAutomatica:false,incluyeTexto:""},0)]});
@@ -742,6 +755,19 @@ export default function Cotizacion({ctx}){
         }
         return [...prevList, { id: siguienteIdUnico(prevList, "CLI"), ...cliData }];
       });
+    }
+
+    // Si se empezo desde una tarea, la tarea queda hecha y enlazada a esta
+    // cotizacion: en «Mis tareas» aparece su numero en vez de «Cotizar».
+    const tareaOrigen = tareaOrigenRef.current;
+    if (tareaOrigen && typeof ctx?.setTareasPersonales === "function") {
+      tareaOrigenRef.current = null;
+      const ahora = new Date().toISOString();
+      ctx.setTareasPersonales((prevTareas) => (Array.isArray(prevTareas) ? prevTareas : []).map((t) => (
+        t.id === tareaOrigen
+          ? { ...t, completada: true, completadaEn: t.completadaEn || ahora, cotizacionId: data.id, cotizacionNumero: data.numero }
+          : t
+      )));
     }
 
     setPropuestas(propuestasFinales);

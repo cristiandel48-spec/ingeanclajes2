@@ -10,6 +10,7 @@ import ListaCotizaciones from "./ListaCotizaciones";
 import EnviarCotizacion from "./EnviarCotizacion";
 import PropuestaEditor from "./PropuestaEditor";
 import TituloPaso from "../../components/TituloPaso";
+import { ROTULO_CON_BOTONES } from "../../styles/designTokens";
 import SelectorCiudadColombia from "../../components/SelectorCiudadColombia";
 import { useMediaQuery, useIsMobile } from "../../hooks/useMediaQuery";
 import { useOcultarAlBajar } from "../../hooks/useOcultarAlBajar";
@@ -2066,7 +2067,7 @@ export default function Cotizacion({ctx}){
         })()}
         {/* 2° Título de la portada (se actualiza según el sistema elegido arriba mientras no se edite a mano). */}
         <div style={{marginBottom:14}}>
-          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}>
+          <div style={ROTULO_CON_BOTONES}>
             <LBL>Título de la portada</LBL>
             <BotonCorregir valor={textosDocumento.tituloPortada} onChange={(v)=>cambiarTituloPortada(normalizarTituloFormal(v), { inmediato: true })} compacto/>
           </div>
@@ -2130,7 +2131,7 @@ export default function Cotizacion({ctx}){
           })()}
         </div>
         <div style={{marginBottom:14}}>
-          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}><LBL>Frase de apertura</LBL><BotonCorregir valor={textosDocumento.saludo} onChange={(v)=>setTexto("saludo",v)} compacto/></div>
+          <div style={ROTULO_CON_BOTONES}><LBL>Frase de apertura</LBL><BotonCorregir valor={textosDocumento.saludo} onChange={(v)=>setTexto("saludo",v)} compacto/></div>
           <textarea
             value={textosDocumento.saludo}
             onChange={e=>setTexto("saludo",e.target.value)}

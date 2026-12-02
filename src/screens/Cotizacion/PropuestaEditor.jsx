@@ -21,6 +21,7 @@ import { TIPO_MANUAL, TIPO_CAMIONERA, calcularTotales, fotoDefaultDeTipo, fotosP
 import { avisar, confirmar } from "../../lib/dialogos";
 import PanelCosteoInterno from "./PanelCosteoInterno";
 import TituloPaso from "../../components/TituloPaso";
+import { ROTULO_CON_BOTONES } from "../../styles/designTokens";
 
 // Indice de la categoria del catalogo que corresponde al tipo, o -1 si no
 // tiene. Solo la que significa lo mismo: antes se buscaba «la mas parecida»
@@ -513,7 +514,7 @@ export default function PropuestaEditor({
 
         {(tipoCanon === "obra_blanca" || tipoCanon === "estructuras_metalicas") && (
           <div style={{ marginBottom: 18 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
+            <div style={ROTULO_CON_BOTONES}>
               <LBL>{tipoCanon === "estructuras_metalicas" ? "Especificaciones / Necesidad del cliente" : "Necesidad del cliente"}</LBL>
               <div style={{ display: "flex", gap: 6 }}>
                 <BotonCorregir valor={p.requerimientoCliente} onChange={v => set("requerimientoCliente", v)} compacto />
@@ -1431,7 +1432,7 @@ export default function PropuestaEditor({
 
         {/* 6. Esta cotización incluye */}
         <div style={{ marginTop: 14 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6, flexWrap: "wrap", gap: 6 }}>
+          <div style={ROTULO_CON_BOTONES}>
             <LBL>Esta cotización incluye</LBL>
             <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
               <button

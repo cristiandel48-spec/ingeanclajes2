@@ -47,7 +47,7 @@ import { resolverAutorGuardado, normalizarNombrePersona } from "../../lib/autorA
 import { Button, Callout, useToast } from "../../components/ui";
 import { confirmar } from "../../lib/dialogos";
 import { getQuoteActiveProposal, normalizeProposalItems } from "../../lib/cotizaciones";
-import { BARRA_GUARDAR_MOVIL, FUENTE } from "../../styles/designTokens";
+import { BARRA_GUARDAR_MOVIL, FUENTE, ROTULO_CON_BOTONES } from "../../styles/designTokens";
 import PanelCoordinadorFirma from "./PanelCoordinadorFirma";
 import {
   TIPOS_FIRMA_ACEPTADOS,
@@ -1400,9 +1400,9 @@ export default function Informes({ctx}){
 
                     normalizarParrafos y no normalizarFrase: estos campos llevan
                     varios parrafos y el otro los aplasta en uno solo. */}
-                <div style={{marginBottom:10}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}><LBL>Actividades realizadas</LBL><BotonCorregir valor={act.actividadesRealizadas||""} onChange={(v)=>updActividad(ai,"actividadesRealizadas",v)} compacto/></div><textarea value={act.actividadesRealizadas||""} onChange={e=>updActividad(ai,"actividadesRealizadas",e.target.value)} onBlur={e=>{const v=normalizarParrafos(e.target.value);if(v!==act.actividadesRealizadas)updActividad(ai,"actividadesRealizadas",v);}} rows={7} placeholder="Qué se ejecutó en campo: inspección, ajustes, limpieza..." spellCheck lang="es" style={{...CAMPO,resize:"vertical",lineHeight:1.5}}/></div>
-                <div style={{marginBottom:10}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}><LBL>Descripción</LBL><BotonCorregir valor={act.descripcion} onChange={(v)=>updActividad(ai,"descripcion",v)} compacto/></div><textarea value={act.descripcion} onChange={e=>updActividad(ai,"descripcion",e.target.value)} onBlur={e=>{const v=normalizarParrafos(e.target.value);if(v!==act.descripcion)updActividad(ai,"descripcion",v);}} rows={10} placeholder="Descripción del proceso ejecutado..." spellCheck lang="es" style={{...CAMPO,resize:"vertical",minHeight:200,lineHeight:1.5,fontSize:13}}/></div>
-                <div style={{marginBottom:12}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}><LBL>Observaciones</LBL><BotonCorregir valor={act.observaciones} onChange={(v)=>updActividad(ai,"observaciones",v)} compacto/></div><input value={act.observaciones} onChange={e=>updActividad(ai,"observaciones",e.target.value)} onBlur={e=>{const v=normalizarFrase(e.target.value);if(v!==act.observaciones)updActividad(ai,"observaciones",v);}} placeholder="Ej: 1 Línea de vida horizontal de 119 metros" spellCheck lang="es" style={CAMPO}/></div>
+                <div style={{marginBottom:10}}><div style={ROTULO_CON_BOTONES}><LBL>Actividades realizadas</LBL><BotonCorregir valor={act.actividadesRealizadas||""} onChange={(v)=>updActividad(ai,"actividadesRealizadas",v)} compacto/></div><textarea value={act.actividadesRealizadas||""} onChange={e=>updActividad(ai,"actividadesRealizadas",e.target.value)} onBlur={e=>{const v=normalizarParrafos(e.target.value);if(v!==act.actividadesRealizadas)updActividad(ai,"actividadesRealizadas",v);}} rows={7} placeholder="Qué se ejecutó en campo: inspección, ajustes, limpieza..." spellCheck lang="es" style={{...CAMPO,resize:"vertical",lineHeight:1.5}}/></div>
+                <div style={{marginBottom:10}}><div style={ROTULO_CON_BOTONES}><LBL>Descripción</LBL><BotonCorregir valor={act.descripcion} onChange={(v)=>updActividad(ai,"descripcion",v)} compacto/></div><textarea value={act.descripcion} onChange={e=>updActividad(ai,"descripcion",e.target.value)} onBlur={e=>{const v=normalizarParrafos(e.target.value);if(v!==act.descripcion)updActividad(ai,"descripcion",v);}} rows={10} placeholder="Descripción del proceso ejecutado..." spellCheck lang="es" style={{...CAMPO,resize:"vertical",minHeight:200,lineHeight:1.5,fontSize:13}}/></div>
+                <div style={{marginBottom:12}}><div style={ROTULO_CON_BOTONES}><LBL>Observaciones</LBL><BotonCorregir valor={act.observaciones} onChange={(v)=>updActividad(ai,"observaciones",v)} compacto/></div><input value={act.observaciones} onChange={e=>updActividad(ai,"observaciones",e.target.value)} onBlur={e=>{const v=normalizarFrase(e.target.value);if(v!==act.observaciones)updActividad(ai,"observaciones",v);}} placeholder="Ej: 1 Línea de vida horizontal de 119 metros" spellCheck lang="es" style={CAMPO}/></div>
                 {/* Fotos de esta actividad */}
                 <div style={{display:"flex",alignItems:"center",marginBottom:8,marginTop:12}}>
                   <LBL>Registro fotográfico</LBL>
@@ -1489,10 +1489,11 @@ export default function Informes({ctx}){
           </section>
 
           <section style={BLOQUE}><TituloPaso as="h2" numero={7} style={{marginBottom:12}} acciones={<BotonCorregir valor={form.recomendaciones} onChange={(v)=>setForm(p=>({...p,recomendaciones:v}))} compacto/>}>Recomendaciones generales</TituloPaso><textarea value={form.recomendaciones} onChange={e=>setForm(p=>({...p,recomendaciones:e.target.value}))} onBlur={e=>{const v=normalizarParrafos(e.target.value);if(v!==form.recomendaciones)setForm(p=>({...p,recomendaciones:v}));}} rows={6} placeholder="Recomendaciones para el cliente..." spellCheck lang="es" style={{...CAMPO,resize:"vertical",minHeight:130,lineHeight:1.5,fontSize:13}}/></section>
-          {/* En el telefono queda pegada abajo: el formulario es largo. */}
-          <div style={{display:"flex",gap:8,alignItems:"center",justifyContent:"flex-end",flexWrap:"wrap",paddingTop:8,
+          {/* En el telefono queda pegada abajo: el formulario es largo.
+              «Guardar | Cancelar» a la izquierda, el mismo orden que en la
+              certificacion: antes aqui era «Cancelar | Guardar» a la derecha. */}
+          <div style={{display:"flex",gap:8,alignItems:"center",justifyContent:"flex-start",flexWrap:"wrap",paddingTop:8,
             ...(isMobile ? {...BARRA_GUARDAR_MOVIL, paddingTop:8} : {})}}>
-            <Button variante="texto" onClick={()=>{setNuevo(false);setEditId(null);}}>Cancelar</Button>
             <Button
               variante="oscuro"
               tam="lg"
@@ -1503,6 +1504,7 @@ export default function Informes({ctx}){
             >
               {subiendoFotos ? "Cargando fotos…" : editId ? "Guardar cambios" : "Guardar informe"}
             </Button>
+            <Button variante="texto" onClick={()=>{setNuevo(false);setEditId(null);}}>Cancelar</Button>
           </div>
         </div>
       )}

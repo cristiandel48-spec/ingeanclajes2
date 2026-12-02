@@ -41,6 +41,17 @@ export const DOS_RENGLONES = {
   whiteSpace: "normal",
 };
 
+// Rotulo de un campo con sus botones (Ortografia, Dictar, Texto estandar):
+// el rotulo arriba y los botones debajo, a la izquierda. Antes los botones
+// iban a la derecha del rotulo y se veian sueltos, lejos del campo.
+export const ROTULO_CON_BOTONES = {
+  display: "flex",
+  flexDirection: "column",
+  alignItems: "flex-start",
+  gap: 4,
+  marginBottom: 6,
+};
+
 // Fila de Guardar / Cancelar de un formulario largo en el telefono: queda
 // pegada abajo mientras se baja por el formulario. Antes estaba solo al final,
 // despues de las fotos y los textos, y para guardar habia que bajar todo.

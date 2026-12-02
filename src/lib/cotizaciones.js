@@ -767,6 +767,26 @@ export function getQuoteProposalTotals(baseQuote={}, propuesta){
   return { quote, items, sub, ut, iva, tot, sinAiu };
 }
 
+/**
+ * Valor total de la cotizacion, el mismo que dice el PDF: con varias
+ * propuestas, la suma de todas (calculada desde sus items); con una, el
+ * total guardado como siempre. `c.total` guarda solo el de la propuesta
+ * activa y por eso no sirve para la lista.
+ */
+export function totalDeCotizacion(c = {}) {
+  if (Array.isArray(c.propuestas) && c.propuestas.length >= 2) {
+    return Math.round(getQuoteProposals(c).reduce((s, p) => s + (Number(getQuoteProposalTotals(c, p).tot) || 0), 0));
+  }
+  const activa = getQuoteActiveProposal(c);
+  return Number(
+    c.total ||
+      c.totalPresupuesto ||
+      (Array.isArray(c.propuestas) ? c.propuestas.reduce((s, p) => s + Number(p?.total || 0), 0) : 0) ||
+      Number(activa?.total || 0) ||
+      0
+  );
+}
+
 // Diferenciacion entre lamina de Escalera Tipo Gato (sola) y
 // lamina de Sistema Certificado de Linea de Vida Vertical para Escalera
 export function hasVerticalLifeLineService(c={}){

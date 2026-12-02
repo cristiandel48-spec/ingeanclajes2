@@ -20,6 +20,7 @@ import {
   tipoCotizacionCanonico,
   tipoDocumentoDePropuesta,
   tituloSugeridoParaTipo,
+  totalDeCotizacion,
 } from "./cotizaciones";
 import { getTextosDocumento } from "./cotizacionTextos";
 
@@ -56,6 +57,29 @@ describe("varias propuestas son alternativas", () => {
     const deA = getQuoteApprovalAccountingSnapshot({ ...conDos, propuestaActivaId: "A" });
     expect(deB.subtotalCotizacion).toBe(250000);
     expect(deA.subtotalCotizacion).toBe(0);
+  });
+});
+
+describe("totalDeCotizacion", () => {
+  it("con varias propuestas suma todas, como el PDF (caso C-26116)", () => {
+    const item = (desc, cant, vu) => [{ id: desc, desc, cant, unit: "UND", vu }];
+    const c26116 = {
+      // El total guardado es solo el de la propuesta activa (la A).
+      total: 2148480,
+      propuestaActivaId: "A",
+      propuestas: [
+        { id: "A", util: 10, items: item("RECERTIFICACION ANUAL P.A", 24, 80000) },
+        { id: "B", util: 10, items: item("RECERTIFICACION LINEA DE VIDA HORIZONTAL", 1, 1200000) },
+        { id: "C", util: 10, items: item("RECERTIFICACION ESCALERA", 1, 1200000) },
+        { id: "D", util: 10, items: item("MANTENIMIENTO DE CUBIERTA", 1, 2200000) },
+      ],
+    };
+    expect(totalDeCotizacion(c26116)).toBe(7295880);
+  });
+
+  it("con una sola propuesta, el total guardado", () => {
+    expect(totalDeCotizacion({ total: 3101868, propuestas: [{ id: "A", items: [] }] })).toBe(3101868);
+    expect(totalDeCotizacion({ total: 500000 })).toBe(500000);
   });
 });
 

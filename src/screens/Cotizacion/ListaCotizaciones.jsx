@@ -8,7 +8,7 @@ import {
   etiquetaSeguimiento,
   UMBRAL_POR_VENCER,
 } from "../../lib/seguimientoCotizaciones";
-import { getQuoteActiveProposal, getTipoCotizacionLabel, resolverTipoCotizacion } from "../../lib/cotizaciones";
+import { getQuoteActiveProposal, getTipoCotizacionLabel, resolverTipoCotizacion, totalDeCotizacion } from "../../lib/cotizaciones";
 import { TEXTOS_DOCUMENTO_DEFAULT } from "../../lib/cotizacionTextos";
 import { useMediaQuery, useIsMobile } from "../../hooks/useMediaQuery";
 import { BarraFija, CABECERA_FIJA, ConmutadorVista, EmptyState } from "../../components/ui";
@@ -668,15 +668,8 @@ function TarjetaCotizacionApple({ cotizacion: c, acciones, onInspeccionar }) {
   const { diasParaVencer } = seguimientoDe(c);
   const avisa = diasParaVencer !== null && diasParaVencer <= UMBRAL_POR_VENCER;
 
-  const totalEstimado = Number(
-    c.total ||
-      c.totalPresupuesto ||
-      (Array.isArray(c.propuestas)
-        ? c.propuestas.reduce((s, p) => s + Number(p?.total || 0), 0)
-        : 0) ||
-      Number(activa?.total || 0) ||
-      0
-  );
+  // Con varias propuestas, la suma de todas: lo mismo que dice el PDF.
+  const totalEstimado = totalDeCotizacion(c);
 
   const clienteNorm = normalizarRazonSocial(c.cliente);
   const obraNorm = normalizarMayusculas(c.obra || "");
@@ -980,15 +973,8 @@ function TarjetaCotizacionApple({ cotizacion: c, acciones, onInspeccionar }) {
 
 function FilaTablaCotizacion({ cotizacion: c, acciones, zebra, onInspeccionar }) {
   const activa = getQuoteActiveProposal(c);
-  const totalEstimado = Number(
-    c.total ||
-      c.totalPresupuesto ||
-      (Array.isArray(c.propuestas)
-        ? c.propuestas.reduce((s, p) => s + Number(p?.total || 0), 0)
-        : 0) ||
-      Number(activa?.total || 0) ||
-      0
-  );
+  // Con varias propuestas, la suma de todas: lo mismo que dice el PDF.
+  const totalEstimado = totalDeCotizacion(c);
 
   const alPulsar = (fn) => (e) => {
     e.stopPropagation();

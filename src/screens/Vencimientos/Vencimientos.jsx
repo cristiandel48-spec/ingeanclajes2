@@ -10,10 +10,19 @@ import { B, CD, SI, ST } from "../../styles/tokens";
 import { fmtD, today } from "../../lib/format";
 import { siguienteIdUnico } from "../../lib/identificadores";
 import { useIsMobile } from "../../hooks/useMediaQuery";
+import { borradorRecertificacion } from "../../lib/recertificacionCotizacion";
 export default function Vencimientos({ctx}){
   const isMobile = useIsMobile();
   const {certs,setCerts,obras}=ctx;
   const hoy=new Date();
+
+  const puedeCotizar = typeof ctx?.setCotDraft === "function" && typeof ctx?.irAPantalla === "function";
+  const cotizarRecertificacion = (cert)=>{
+    ctx.setCotDraft(borradorRecertificacion(cert, {
+      obras, cotizaciones: ctx.cotizaciones || [], catalogoItems: ctx.catalogoItems || [],
+    }));
+    ctx.irAPantalla("cotizacion");
+  };
 
   const [recertForm,setRecertForm]=useState(null);   // cert base para generar recertificación
   const [recertData,setRecertData]=useState({});      // datos editables del nuevo cert
@@ -161,6 +170,9 @@ export default function Vencimientos({ctx}){
             acciones={{
               recertificar: (c)=>abrirRecert(certs.find((x)=>x.id===c.id) || c),
               verPdf: (c)=>setImprimiendo(certs.find((x)=>x.id===c.id) || c),
+              // Antes de recertificar se cotiza y se cobra: abre Cotizaciones
+              // con una cotizacion nueva ya armada desde esta certificacion.
+              ...(puedeCotizar ? { cotizar: (c)=>cotizarRecertificacion(certs.find((x)=>x.id===c.id) || c) } : {}),
             }}
           />
         </>

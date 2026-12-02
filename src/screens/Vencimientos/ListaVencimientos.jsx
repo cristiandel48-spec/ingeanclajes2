@@ -80,13 +80,25 @@ function Fila({ c, compacta, acciones, obra }) {
 
   const aviso = (
     <span style={{ background: color + "22", color, border: `1px solid ${color}55`, borderRadius: 999,
-      padding: "3px 10px", fontSize: 11, fontWeight: 700, whiteSpace: "nowrap" }}>
+      padding: "3px 10px", fontSize: 11, fontWeight: 700, whiteSpace: "nowrap",
+      // Sin esto se estiraba al alto del nombre del cliente y quedaba un ovalo.
+      alignSelf: "flex-start", flexShrink: 0 }}>
       {etiquetaVencimiento(dias)}
     </span>
   );
 
   const botones = (
     <>
+      {/* Primero se cotiza y se cobra la recertificacion; despues se hace el
+          certificado con «Recertificar». */}
+      {acciones.cotizar && (
+        <button
+          style={boton("var(--surface, #fff)", "var(--text-main, #101828)", { border: `1px solid ${C.bordeFuerte}` })}
+          title="Abrir una cotización nueva de recertificación con el cliente, la obra y los sistemas de esta certificación"
+          onClick={alPulsar(acciones.cotizar)}>
+          Cotizar
+        </button>
+      )}
       <button
         style={boton(vencida ? "#7c1010" : "#0f2d1a", vencida ? "#fff" : "#4ade80",
           { border: `1px solid ${vencida ? "#ef4444" : "#166534"}` })}

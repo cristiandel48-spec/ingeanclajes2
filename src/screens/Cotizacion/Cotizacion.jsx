@@ -450,9 +450,14 @@ export default function Cotizacion({ctx}){
   useEffect(()=>{
     if(!cotDraft || draftAplicadoRef.current===cotDraft) return;
     draftAplicadoRef.current = cotDraft;
-    // Desde una tarea se empieza una cotizacion NUEVA, con su numero: el
-    // borrador solo trae el cliente.
-    if (cotDraft.nueva) nuevaCotizacion();
+    // Desde una tarea o una recertificacion se empieza una cotizacion NUEVA,
+    // con su numero, y nace ya con el cliente, el tipo y los items.
+    if (cotDraft.nueva) {
+      nuevaCotizacion(cotDraft);
+      tareaOrigenRef.current = cotDraft.tareaId || null;
+      setCotDraft(null);
+      return;
+    }
     tareaOrigenRef.current = cotDraft.tareaId || null;
     aplicarDictado({
       cliente: cotDraft.cliente ?? "",
@@ -622,13 +627,23 @@ export default function Cotizacion({ctx}){
   };
 
 
-  const nuevaCotizacion = ()=>{
+  // `base` (opcional) es el punto de partida que manda otra pantalla: el
+  // cliente, el tipo de sistema y los items. La recertificacion lo usa para
+  // que la cotizacion nazca ya armada: aplicar los items despues de crearla no
+  // servia, porque iban a la propuesta vieja que hydrate acababa de cambiar.
+  const nuevaCotizacion = (base = {})=>{
     // Una cotizacion nueva empezada a mano no viene de ninguna tarea (la que
     // viene de una tarea vuelve a poner la suya justo despues).
     tareaOrigenRef.current = null;
     setEditCot(null);
     setPreviewCot(null);
-    hydrate({numero:getNextCotizacionNumero(cotizaciones),fecha:today(),val:30,cliente:"",obra:"",telefono:"",ciudad:"",coords:"",geoMediciones:[],geoMapView:null,fotosCotizacion:[],textosDocumento:{...TEXTOS_DOCUMENTO_DEFAULT,saludo:saludoSugeridoParaTipo("puntos_anclaje")||TEXTOS_DOCUMENTO_DEFAULT.saludo},propuestas:[buildQuoteProposal({id:createQuoteProposalId("new"),nombre:getQuoteProposalLabel(0),tipoCotizacion:inferirTipoDesdeTitulo(TEXTOS_DOCUMENTO_DEFAULT.tituloPortada)||"puntos_anclaje",formaPago:DEFAULT_COT_FORMA_PAGO,tiempoEjec:DEFAULT_COT_TIEMPO_EJEC,sinAiu:false,util:10,items:[],geoMediciones:[],geoMapView:null,mapImg:null,medicionAutomatica:false,incluyeTexto:""},0)]});
+    const tipo = base.tipoCotizacion || inferirTipoDesdeTitulo(TEXTOS_DOCUMENTO_DEFAULT.tituloPortada) || "puntos_anclaje";
+    const textosDocumento = base.tipoCotizacion
+      ? {...TEXTOS_DOCUMENTO_DEFAULT,tituloPortada:tituloSugeridoParaTipo(tipo)||TEXTOS_DOCUMENTO_DEFAULT.tituloPortada,saludo:saludoSugeridoParaTipo(tipo)||TEXTOS_DOCUMENTO_DEFAULT.saludo}
+      : {...TEXTOS_DOCUMENTO_DEFAULT,saludo:saludoSugeridoParaTipo("puntos_anclaje")||TEXTOS_DOCUMENTO_DEFAULT.saludo};
+    // Cada fila de la tabla necesita su `id` para poder editarse.
+    const items = (Array.isArray(base.items) ? base.items : []).map((it,i)=>({id:i+1,desc:it.desc,cant:it.cant,unit:it.unit,vu:it.vu}));
+    hydrate({numero:getNextCotizacionNumero(cotizaciones),fecha:today(),val:30,cliente:base.cliente||"",nit:base.nit||"",contacto:base.contacto||"",contactoEmail:base.contactoEmail||"",obra:base.obra||"",telefono:base.telefono||"",ciudad:base.ciudad||"",direccion:base.direccion||"",coords:"",geoMediciones:[],geoMapView:null,fotosCotizacion:[],textosDocumento,propuestas:[buildQuoteProposal({id:createQuoteProposalId("new"),nombre:getQuoteProposalLabel(0),tipoCotizacion:tipo,alcance:base.alcance||"",formaPago:DEFAULT_COT_FORMA_PAGO,tiempoEjec:DEFAULT_COT_TIEMPO_EJEC,sinAiu:false,util:10,items,geoMediciones:[],geoMapView:null,mapImg:null,medicionAutomatica:false,incluyeTexto:""},0)]});
     setTab("form");
   };
 

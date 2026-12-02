@@ -530,7 +530,7 @@ export default function MisTareas({ ctx }) {
           telefono: c.telefono, ciudad: c.ciudad, direccion: c.direccion });
       }
     }
-    ctx.setCotDraft(borradorDesdeTarea(tarea, conocidos));
+    ctx.setCotDraft(borradorDesdeTarea(tarea, conocidos, ctx?.catalogoItems || []));
     ctx.irAPantalla("cotizacion");
   };
   const verCotizacionDeTarea = (tarea) => {

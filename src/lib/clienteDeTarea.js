@@ -6,6 +6,7 @@
 // compara sin tildes ni mayusculas y por palabra completa.
 
 import { claveRazonSocial } from "./quienRecibe";
+import { sistemasDeTarea } from "./sistemasDeTarea";
 
 const sinTildes = (s) => String(s || "")
   .normalize("NFD").replace(/[̀-ͯ]/g, "")
@@ -68,15 +69,18 @@ export function clienteDeTarea(texto, clientes = []) {
 
 /**
  * Borrador para abrir una cotizacion nueva desde la tarea: el cliente con los
- * datos de su ficha, el celular si la tarea lo trae y la tarea de origen, para
+ * datos de su ficha, el celular si la tarea lo trae, los sistemas que nombra
+ * (tipo y lineas del catalogo, ver sistemasDeTarea) y la tarea de origen, para
  * marcarla como hecha al guardar la cotizacion.
  */
-export function borradorDesdeTarea(tarea, clientes = []) {
+export function borradorDesdeTarea(tarea, clientes = [], catalogoItems = []) {
   const c = clienteDeTarea(tarea?.texto, clientes);
   const celular = celularDeTarea(tarea?.texto);
+  const { tipoCotizacion, items } = sistemasDeTarea(tarea?.texto, catalogoItems);
   return {
     nueva: true,
     tareaId: tarea?.id || null,
+    tipoCotizacion,
     cliente: c?.nombre || "",
     nit: c?.nit || "",
     contacto: c?.contacto || "",
@@ -84,6 +88,6 @@ export function borradorDesdeTarea(tarea, clientes = []) {
     telefono: celular || c?.telefono || "",
     ciudad: c?.ciudad || "",
     direccion: c?.direccion || "",
-    items: [],
+    items,
   };
 }

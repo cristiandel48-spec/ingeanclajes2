@@ -78,3 +78,28 @@ describe("tocarAlEntrar", () => {
     expect(musica.estaSonando()).toBe(false);
   });
 });
+
+describe("apagarAlAbrirPrograma", () => {
+  it("apaga la musica que venia sonando desde la entrada", () => {
+    ContextoFalso.estado = "running";
+    musica.tocarAlEntrar();
+    musica.apagarAlAbrirPrograma();
+    expect(musica.estaSonando()).toBe(false);
+  });
+
+  it("si seguia esperando el primer clic, ya no arranca", () => {
+    ContextoFalso.estado = "suspended";
+    musica.tocarAlEntrar();
+    musica.apagarAlAbrirPrograma();
+    window.dispatchEvent(new Event("pointerdown"));
+    expect(musica.estaSonando()).toBe(false);
+  });
+
+  it("el boton de musica sigue sirviendo despues", () => {
+    ContextoFalso.estado = "running";
+    musica.tocarAlEntrar();
+    musica.apagarAlAbrirPrograma();
+    musica.alternarMusica();
+    expect(musica.estaSonando()).toBe(true);
+  });
+});

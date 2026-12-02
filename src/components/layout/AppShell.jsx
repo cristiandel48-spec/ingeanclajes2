@@ -10,6 +10,7 @@ import Sheet from "../ui/Sheet";
 import Button from "../ui/Button";
 import { GuirnaldaNavidad, NieveNavidad } from "../DecoracionNavidad";
 import { enTemporadaNavidad } from "../../lib/temporadaNavidad";
+import { apagarAlAbrirPrograma } from "../../lib/musicaNavidad";
 import { CAPA } from "../../styles/designTokens";
 
 const PIN_KEY = "ingeanclajes.nav.pinned";
@@ -92,6 +93,10 @@ export default function AppShell({ scr, onNavigate, children }) {
 
   useEffect(() => { writeStored(THEME_KEY, themeMode); }, [themeMode]);
   useEffect(() => { writeStored(PIN_KEY, pinned); }, [pinned]);
+
+  // La musica navideña es de la entrada (inicio de sesion y carga): ya
+  // dentro del programa se apaga sola.
+  useEffect(() => { apagarAlAbrirPrograma(); }, []);
 
   // Bloquea el scroll del fondo mientras el menu movil esta abierto.
   useEffect(() => {

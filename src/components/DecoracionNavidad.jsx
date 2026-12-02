@@ -138,9 +138,8 @@ export function TarjetaNavidad({ titulo, linea, balance }) {
         </div>
       )}
       <div style={{ position: "relative", marginTop: 12 }}>
-        {/* Si se entra con la sesion ya abierta no hay pantalla de acceso:
-            la musica arranca desde aqui. */}
-        <MusicaAlEntrar />
+        {/* Dentro del programa la musica no arranca sola: solo con este
+            boton, si alguien la quiere. */}
         <BotonMusicaNavidad claro />
       </div>
     </div>

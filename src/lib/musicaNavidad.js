@@ -5,7 +5,8 @@
 // Suena sola al entrar (tocarAlEntrar): lo pidio el dueño. Los navegadores
 // no dejan que una pagina suene antes de que la persona la toque, asi que si
 // lo bloquean arranca con el primer clic o tecla (escribir el correo, por
-// ejemplo). Se apaga con el boton del inicio o al salir de esa pantalla.
+// ejemplo). Suena en el inicio de sesion y mientras carga; al abrir el
+// programa se apaga sola (apagarAlAbrirPrograma).
 
 const NOTAS = { C: 523.25, D: 587.33, E: 659.25, F: 698.46, G: 783.99, A: 880.0, Cg: 261.63, Gg: 196.0 };
 
@@ -109,6 +110,17 @@ export const alternarMusica = () => (sonando ? pararMusica() : tocarMusica());
 // Una sola vez por carga de la pagina: volver al inicio no la vuelve a
 // prender si alguien ya la apago.
 let pedidaAlEntrar = false;
+// Si el navegador no la dejo sonar, queda esperando el primer clic o tecla.
+let cancelarEspera = () => {};
+
+/**
+ * Ya cargo el programa: la musica de la entrada se apaga, y si seguia
+ * esperando el primer clic para arrancar, ya no arranca.
+ */
+export function apagarAlAbrirPrograma() {
+  cancelarEspera();
+  pararMusica();
+}
 
 /**
  * Prende la musica al entrar. Si el navegador deja sonar sin tocar nada,
@@ -124,7 +136,10 @@ export function tocarAlEntrar() {
   // Solo eventos que el navegador cuenta como «la persona toco la pagina»:
   // touchstart no lo es, y gastaba el intento sin poder sonar.
   const eventos = ["pointerdown", "keydown"];
-  const quitar = () => eventos.forEach((e) => window.removeEventListener(e, arrancar, true));
+  // { capture: true } y no `true` a secas: Node (las pruebas) no reconoce el
+  // booleano al quitar, y la escucha se quedaba puesta.
+  const fase = { capture: true };
+  const quitar = () => eventos.forEach((e) => window.removeEventListener(e, arrancar, fase));
   function arrancar(evento) {
     quitar();
     if (evento?.target?.closest?.("[data-musica-navidad]")) return;
@@ -139,5 +154,6 @@ export function tocarAlEntrar() {
     prueba.close().catch(() => {});
   } catch { /* sin audio: nada que hacer */ }
   if (permitido) { tocarMusica(); return; }
-  eventos.forEach((e) => window.addEventListener(e, arrancar, true));
+  eventos.forEach((e) => window.addEventListener(e, arrancar, fase));
+  cancelarEspera = quitar;
 }

@@ -10,6 +10,7 @@ import Sheet from "../ui/Sheet";
 import Button from "../ui/Button";
 import { GuirnaldaNavidad, NieveNavidad } from "../DecoracionNavidad";
 import { enTemporadaNavidad } from "../../lib/temporadaNavidad";
+import { CAPA } from "../../styles/designTokens";
 
 const PIN_KEY = "ingeanclajes.nav.pinned";
 const THEME_KEY = "ingeanclajes.theme";
@@ -145,8 +146,12 @@ export default function AppShell({ scr, onNavigate, children }) {
             dejaba espacio con padding en <main>, pero eso corria hacia abajo
             las barras pegajosas (pestañas, filtros) y por el hueco de arriba
             se veia pasar la informacion al hacer scroll. */}
+        {/* Por encima de las barras pegajosas del contenido (la del editor de
+            cotizacion tiene la misma capa que la barra): sin esto el menu de
+            la cuenta, que se despliega hacia abajo, quedaba tapado por ellas. */}
         <div style={{
           position: "relative",
+          zIndex: CAPA.barra + 5,
           flexShrink: 0,
           background: theme.bg,
           paddingBottom: enTemporadaNavidad() ? 24 : 0,

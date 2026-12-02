@@ -57,7 +57,9 @@ export function GuirnaldaNavidad({ fecha = new Date(), arriba = false }) {
       // alambre queda en el borde de la barra y los bombillos dentro de la
       // franja, sin montarse sobre el contenido.
       style={{ position: arriba ? "fixed" : "absolute", left: 0, right: 0, ...(arriba ? { top: 0 } : { bottom: -3 }),
-        height: 30, pointerEvents: "none", zIndex: 45, overflow: "visible" }}>
+        // Bajo la barra (capa 40) cuando cuelga de ella: si no, los bombillos
+        // se pintaban encima del menu de la cuenta.
+        height: 30, pointerEvents: "none", zIndex: arriba ? 45 : 39, overflow: "visible" }}>
       <EstilosNavidad />
       <svg width="100%" height="30" viewBox={`0 0 ${n * paso} 30`} preserveAspectRatio="none" style={{ overflow: "visible" }}>
         <path d={Array.from({ length: n + 1 }, (_, i) => (i === 0 ? "M 0 3" : `Q ${i * paso - paso / 2} 13 ${i * paso} 3`)).join(" ")}

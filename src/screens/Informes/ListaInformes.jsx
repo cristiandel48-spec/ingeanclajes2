@@ -355,10 +355,13 @@ export default function ListaInformes({ informes = [], acciones = {}, estadosFir
         >
           <div style={{ overflowX: tablaEstrecha ? "auto" : "visible", width: "100%" }}>
             <div style={{ minWidth: tablaEstrecha ? ANCHO_MINIMO_TABLA : 0 }}>
-              {/* Cabecera de la tabla */}
+              {/* Cabecera de la tabla. Con la tabla estrecha queda dentro del
+                  contenedor con scroll lateral, y ahi no puede pegarse a la
+                  pantalla: el sticky la empujaba hacia abajo el alto de los
+                  filtros y quedaba encima de las primeras filas. */}
               <div
                 style={{
-                  ...CABECERA_FIJA,
+                  ...(tablaEstrecha ? {} : CABECERA_FIJA),
                   ...REJILLA_TABLA,
                   background: "var(--surface-subtle, #f5f5f7)",
                   borderBottom: "1px solid var(--border, rgba(0, 0, 0, 0.08))",

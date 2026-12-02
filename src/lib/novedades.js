@@ -65,9 +65,11 @@ export const NOVEDADES_PERSONALES = [
   {
     id: "2026-10-23-eliminar-certificaciones",
     para: (user) => esCamilaSepulveda({ email: user?.email, nombre: user?.user_metadata?.nombre }),
-    titulo: "Solo para ti: eliminar certificaciones",
+    // Al principio el boton era solo de Camila; desde diciembre lo tiene todo
+    // el que puede modificar certificaciones, asi que el aviso ya no lo dice.
+    titulo: "Nuevo: eliminar certificaciones",
     puntos: [
-      "En Certificaciones, cada certificación tiene ahora el botón «Eliminar». Solo te aparece a ti.",
+      "En Certificaciones, cada certificación tiene ahora el botón «Eliminar».",
       "Antes de borrar te pide confirmar. Si la certificación ya se entregó, su código QR deja de validarla, y no se puede deshacer.",
     ],
   },

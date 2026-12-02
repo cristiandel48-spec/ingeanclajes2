@@ -46,6 +46,7 @@ import { useAccionesPantalla, useTituloPantalla } from "../../context/accionesPa
 import { resolverAutorGuardado, normalizarNombrePersona } from "../../lib/autorAuditoria";
 import { Button, Callout, useToast } from "../../components/ui";
 import { confirmar } from "../../lib/dialogos";
+import { puedeEscribirTabla } from "../../lib/permisos";
 import { getQuoteActiveProposal, normalizeProposalItems } from "../../lib/cotizaciones";
 import { BARRA_GUARDAR_MOVIL, FUENTE, ROTULO_CON_BOTONES } from "../../styles/designTokens";
 import PanelCoordinadorFirma from "./PanelCoordinadorFirma";
@@ -106,6 +107,30 @@ export default function Informes({ctx}){
   const [editId,setEditId]=useState(null);
   const toast = useToast();
   const firmaCoordPreviewRef = useRef(null);
+
+  // Puede borrar quien puede modificar informes: la misma regla que aplica la
+  // base (migracion 069). El rol Consulta no ve el boton.
+  const puedeEliminar = puedeEscribirTabla(ctx?.membresia, "informes");
+
+  // Borra el informe entero. Se pregunta con el numero y el proyecto a la
+  // vista porque no se puede deshacer; las certificaciones que salieron de
+  // este informe no se tocan.
+  const eliminarInforme = async (inf) => {
+    if (!puedeEliminar || !inf?.id) return;
+    const proyecto = String(inf.proyecto || inf.cliente || "").trim();
+    const ok = await confirmar({
+      titulo: `Eliminar el informe ${inf.id}`,
+      mensaje: `Se borrará el informe ${inf.id}${proyecto ? ` de ${proyecto}` : ""}, con sus actividades y fotos. `
+        + "Las certificaciones hechas a partir de él no se borran. Esta acción no se puede deshacer.",
+      textoConfirmar: "Eliminar informe",
+      destructivo: true,
+    });
+    if (!ok) return;
+    setInformes((prev) => prev.filter((x) => x.id !== inf.id));
+    if (sel?.id === inf.id) setSel(null);
+    if (editId === inf.id) { setEditId(null); setNuevo(false); }
+    toast.mostrar(`Se eliminó el informe ${inf.id}.`);
+  };
 
   const guardarPerfilFirmaCoordinador = (datosCoord) => {
     if (!datosCoord?.nombre || typeof setEmpresaConfig !== "function") return;
@@ -1529,6 +1554,7 @@ export default function Informes({ctx}){
             certificar: (inf)=>irAPantalla("certificaciones",{obraId:inf.obraId,informeId:inf.id}),
             descargarPdf: (inf)=>descargarPdf(inf),
             imprimir: (inf)=>imprimirInforme(inf),
+            ...(puedeEliminar ? { eliminar: (inf)=>eliminarInforme(inf) } : {}),
           }}
         />
       )}

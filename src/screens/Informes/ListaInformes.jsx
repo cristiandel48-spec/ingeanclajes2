@@ -16,7 +16,7 @@ const ORDENES = [
 // Columnas de la lista, las mismas para la cabecera y para cada fila. La firma
 // tiene columna propia: debajo del numero no cabia («Enviado a firma» es mas
 // ancha que el codigo) y se montaba sobre el nombre del proyecto.
-const COLUMNAS_TABLA = "92px minmax(190px, 2.3fr) minmax(160px, 1.5fr) 136px 96px 78px 64px 218px";
+const COLUMNAS_TABLA = "92px minmax(190px, 2.3fr) minmax(160px, 1.5fr) 136px 96px 78px 64px 252px";
 const REJILLA_TABLA = {
   display: "grid",
   gridTemplateColumns: COLUMNAS_TABLA,
@@ -26,7 +26,7 @@ const REJILLA_TABLA = {
 };
 // Por debajo de este ancho las columnas ya no caben: la tabla se desliza de
 // lado en vez de recortar los botones.
-const ANCHO_MINIMO_TABLA = 1150;
+const ANCHO_MINIMO_TABLA = 1184;
 
 function enMilis(fecha) {
   if (!fecha) return 0;
@@ -738,6 +738,26 @@ function TarjetaInformeApple({ informe: inf, acciones, estadoFirma }) {
               <Icono nombre="documento" size={14} style={{ display: "inline-block", verticalAlign: "-2px", marginRight: 4 }} />Certificar
             </button>
           )}
+
+          {acciones.eliminar && (
+            <button
+              type="button"
+              title="Eliminar el informe"
+              onClick={() => acciones.eliminar(inf)}
+              style={{
+                background: "transparent",
+                color: "var(--danger, #b3261e)",
+                border: "none",
+                borderRadius: 8,
+                padding: "6px 9px",
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              Eliminar
+            </button>
+          )}
         </div>
       </div>
     </article>
@@ -911,6 +931,27 @@ function FilaTablaInforme({ informe: inf, acciones, estadoFirma, zebra }) {
         >
           Editar
         </button>
+        {/* Solo la papelera: con la palabra la columna no cabia y la tabla
+            se deslizaba de lado en pantallas comunes. */}
+        {acciones.eliminar && (
+          <button
+            type="button"
+            title="Eliminar el informe"
+            aria-label={`Eliminar el informe ${inf.id}`}
+            onClick={() => acciones.eliminar(inf)}
+            style={{
+              background: "transparent",
+              color: "var(--danger, #b3261e)",
+              border: "1px solid rgba(185, 28, 28, 0.25)",
+              borderRadius: 6,
+              padding: "3px 6px",
+              lineHeight: 0,
+              cursor: "pointer",
+            }}
+          >
+            <Icono nombre="papelera" size={14} />
+          </button>
+        )}
       </div>
     </div>
   );

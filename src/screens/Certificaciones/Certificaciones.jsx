@@ -36,7 +36,7 @@ import { obrasMasNuevasPrimero } from "../../lib/identificadores";
 import { avisar, confirmar } from "../../lib/dialogos";
 import { urlFicha } from "../../lib/fichasTecnicas";
 import HojaFichasTecnicas from "./HojaFichasTecnicas";
-import { esCamilaSepulveda } from "../../lib/agendaEspecial";
+import { puedeEscribirTabla } from "../../lib/permisos";
 import { certificacionRepetida } from "../../lib/duplicados";
 import { AVISO_ACTA_SIN_FIRMAR, motivoActaPendiente } from "../../lib/actaEntrega";
 import { useEstadosFirmaActas } from "../../hooks/useEnviosFirma";
@@ -125,7 +125,10 @@ export default function Certificaciones({ctx}){
   // firmada se avisa, pero igual se puede certificar.
   const { estados: estadosActas, listo: estadosActasListos } = useEstadosFirmaActas();
   const [sel,setSel]=useState(null);
-  const puedeEliminar = esCamilaSepulveda(ctx?.membresia, ctx?.authUserEmail);
+  // Puede borrar quien puede modificar certificaciones: la misma regla que
+  // aplica la base (migracion 069). Antes era solo Camila Sepúlveda; el dueño
+  // pidio abrirlo a todos los que tienen acceso al modulo.
+  const puedeEliminar = puedeEscribirTabla(ctx?.membresia, "certificaciones");
 
   // Borra la certificacion. El QR que ya se entrego deja de validarla: la
   // pagina de verificacion dira que no existe. Por eso se pregunta con el
@@ -1290,7 +1293,7 @@ export default function Certificaciones({ctx}){
             editar: (c)=>editarCertificacion(c),
             descargarPdf: (c)=>descargarPdf(c),
             imprimir: (c)=>imprimir(c),
-            // Eliminar es solo de Camila Sepúlveda: a nadie mas le sale el boton.
+            // Sin permiso de escritura (rol Consulta, por ejemplo) no sale.
             ...(puedeEliminar ? { eliminar: (c)=>eliminarCertificacion(c) } : {}),
           }}
         />

@@ -6,7 +6,8 @@ import LBL from "../../components/ui/LBL";
 import { useEffect, useRef, useState } from "react";
 import { useSubirAlFormulario } from "../../hooks/useSubirAlFormulario";
 import { B, CD, SI, ST } from "../../styles/tokens";
-import { buildCertForm, construirTextoSistema, getCertDefaultElements, tipoEscaleraDesdeTexto, unAnoDespues } from "./certConfig";
+import { MATERIALES_CAMINADERO, SISTEMA_CAMINADERO, TIPO_CERT_CAMINADEROS, buildCertForm, construirTextoSistema, esCertificacionCaminadero, getCertDefaultElements, tipoEscaleraDesdeTexto, unAnoDespues } from "./certConfig";
+import { getQuoteActiveProposal, tipoCotizacionCanonico } from "../../lib/cotizaciones";
 import { buscarDireccionFiscalCliente, limpiarDireccionFiscal, sanitizarCertificado, sanitizarTextoSistema } from "./certSanitizer";
 import { redactarSistemasDesdeCotizacion, esItemAdministrativo, formatearItemParaCertificado, itemsDeCotizacionActiva } from "../../lib/certificacionTexto";
 import { fmtD, fmtL, scrollAppToTop } from "../../lib/format";
@@ -109,6 +110,7 @@ const observacionesDesdeInformes = (informes, obraId, informeId = "")=>{
 
 function detectarTipoSistema(texto = "") {
   const t = String(texto || "").toLowerCase();
+  if (/caminader|pasarel/i.test(t)) return SISTEMA_CAMINADERO;
   if (/escalera|escala/i.test(t)) return "Escalera fija";
   if (/l[ií]nea\s+de\s+vida\s+vertical|\blvv\b/i.test(t)) return "Línea de vida vertical";
   if (/l[ií]nea\s+de\s+vida\s+horizontal|\blvh\b/i.test(t)) return "Líneas de vida horizontales";
@@ -278,16 +280,46 @@ export default function Certificaciones({ctx}){
       });
   };
 
+  // ¿La obra salio de una cotizacion de caminaderos? Entonces su certificacion
+  // nace como «Certificación de Caminaderos»: el tipo de la cotizacion manda y,
+  // si no lo dice, que todo lo cotizado (sin lo administrativo) sea caminadero.
+  const esObraDeCaminaderos = (obraId) => {
+    const o = (obras || []).find((x) => x.id === obraId);
+    if (!o?.cotizacionId) return false;
+    const cot = (cotizaciones || []).find((c) => c.id === o.cotizacionId);
+    if (!cot) return false;
+    const tipoCot = tipoCotizacionCanonico(getQuoteActiveProposal(cot)?.tipoCotizacion || cot.tipoCotizacion || "");
+    if (tipoCot === "caminaderos") return true;
+    const items = itemsDeCotizacionActiva(cot).filter((it) => !esItemAdministrativo(it?.desc || it?.descripcion || ""));
+    return items.length > 0 && items.every((it) => /caminader|pasarel/i.test(it?.desc || it?.descripcion || ""));
+  };
+  // El tipo y el sistema que le tocan a la obra elegida, sin tocar una
+  // recertificacion ni una de escaleras.
+  const tipoParaObra = (obraId, tipoActual) => {
+    if (tipoActual === "Recertificación" || tipoActual === "Certificación de Escaleras") return null;
+    if (esObraDeCaminaderos(obraId)) {
+      return { tipo: TIPO_CERT_CAMINADEROS, tipoSistema: SISTEMA_CAMINADERO, formatoEscalera: false,
+        normativa: "Resolución 4272 de 2021", elementos: getCertDefaultElements(TIPO_CERT_CAMINADEROS, SISTEMA_CAMINADERO) };
+    }
+    if (tipoActual === TIPO_CERT_CAMINADEROS) {
+      return { tipo: "Certificación", tipoSistema: "", elementos: getCertDefaultElements("Certificación", "") };
+    }
+    return null;
+  };
+
   const certificarItemIndividual = (item) => {
     const tipoSis = item.tipoSistema || form.tipoSistema || "";
     const esEsc = tipoSis === "Escalera fija";
-    const elementos = getCertDefaultElements(esEsc ? "Certificación de Escaleras" : form.tipo, tipoSis);
+    const esCam = tipoSis === SISTEMA_CAMINADERO;
+    const elementos = getCertDefaultElements(esEsc ? "Certificación de Escaleras" : esCam ? TIPO_CERT_CAMINADEROS : form.tipo, tipoSis);
     const detalle = item.textoRedactado || item.desc;
     const cant = Number(item.cant) || 1;
     const mLong = detalle.match(/(\d+(?:[.,]\d+)?)\s*(?:m\b|mts\b|metros)/i);
     const longDetectada = mLong ? `${mLong[1]} metros` : (esEsc ? "5.5 metros" : "");
     const norm = esEsc ? "ANSI ASC A14.5-2017 & Resolución 4272 de 2021" : (form.normativa?.includes("ANSI ASC") ? "Resolución 4272 de 2021" : form.normativa);
-    const tipoFinal = esEsc ? "Certificación de Escaleras" : (form.tipo === "Certificación de Escaleras" ? "Certificación" : form.tipo);
+    const tipoFinal = esEsc ? "Certificación de Escaleras"
+      : esCam ? (form.tipo === "Recertificación" ? "Recertificación" : TIPO_CERT_CAMINADEROS)
+      : ([ "Certificación de Escaleras", TIPO_CERT_CAMINADEROS ].includes(form.tipo) ? "Certificación" : form.tipo);
     // El tipo de escalera sale de como esta escrito el item de la cotizacion.
     const tipoEsc = tipoEscaleraDesdeTexto(detalle) || form.tipoEscalera || "TIPO GATO";
     const texto = construirTextoSistema({
@@ -371,6 +403,7 @@ export default function Certificaciones({ctx}){
             || String((obras||[]).find((o)=>o.id===siguiente.obraId)?.proyecto || "").trim(),
           detalle: detalleTexto,
           escalera: { tipo: siguiente.tipoEscalera, longitud: siguiente.longitudEscalera },
+          caminadero: { material: siguiente.materialCaminadero, longitud: siguiente.longitudCaminadero, baranda: siguiente.barandaCaminadero },
         });
         if(texto) siguiente.sistema=texto;
       }
@@ -402,6 +435,7 @@ export default function Certificaciones({ctx}){
       lugar:form.lugar || proyectoDeObra(form.obraId),
       detalle:detalleTexto,
       escalera:{ tipo: form.tipoEscalera, longitud: form.longitudEscalera },
+      caminadero:{ material: form.materialCaminadero, longitud: form.longitudCaminadero, baranda: form.barandaCaminadero },
     });
     if(!texto){
       window.alert("Para armar el texto hace falta el cliente. Elige la obra y se completa solo.");
@@ -429,7 +463,12 @@ export default function Certificaciones({ctx}){
     const fechaObra = fechaDesdeInformes(informes, obra?.id, informeId);
     const cotDeObra = sistemasDesdeCotizacionDeObra(obra?.id);
     const cantSugerida = itemCant || (itemDesc ? 1 : (cotDeObra?.cantidadTotal || 1));
-    const tipoSis = itemDesc ? detectarTipoSistema(itemDesc) : "";
+    let tipoSis = itemDesc ? detectarTipoSistema(itemDesc) : "";
+    // Una obra de caminaderos se certifica como caminaderos sin tener que
+    // cambiar el tipo a mano.
+    const porObra = !itemDesc && tipoParaObra(obra?.id, tipo);
+    if (porObra?.tipo === TIPO_CERT_CAMINADEROS) { tipo = porObra.tipo; tipoSis = SISTEMA_CAMINADERO; }
+    if (itemDesc && tipoSis === SISTEMA_CAMINADERO && tipo === "Certificación") tipo = TIPO_CERT_CAMINADEROS;
     const nuevo = buildCertForm({
       tipo,
       tipoSistema: tipoSis,
@@ -464,6 +503,7 @@ export default function Certificaciones({ctx}){
         lugar: lugarObra,
         detalle: detalleTexto,
         escalera: { tipo: nuevo.tipoEscalera, longitud: nuevo.longitudEscalera },
+          caminadero: { material: nuevo.materialCaminadero, longitud: nuevo.longitudCaminadero, baranda: nuevo.barandaCaminadero },
       });
       if(t) nuevo.sistema = t;
       if (itemDesc) nuevo.sistemaAuto = false;
@@ -685,7 +725,10 @@ export default function Certificaciones({ctx}){
   // o botones de creación (+ Certificación, + Recertificación) en la lista.
   // Mismos botones y mismo orden que en informes y cotizaciones.
   const accionesCertRef = useRef({});
-  useEffect(() => { accionesCertRef.current = { editarCertificacion, descargarPdf, imprimir, enviarPorCorreo }; });
+  // abrirNuevaCertificacion tambien va por la ref: el boton de la barra se
+  // publica una vez y, sin esto, abria el formulario con las obras y
+  // cotizaciones de cuando se entro a la pantalla.
+  useEffect(() => { accionesCertRef.current = { editarCertificacion, descargarPdf, imprimir, enviarPorCorreo, abrirNuevaCertificacion }; });
   useAccionesPantalla(
     sel && !nueva ? (
       <div style={{ display: "flex", gap: 2, alignItems: "center", flexWrap: "nowrap" }}>
@@ -719,11 +762,11 @@ export default function Certificaciones({ctx}){
       // recertificacion se elige en el tipo, dentro del formulario.
       <div style={{ display: "flex", gap: 7, alignItems: "center" }}>
         {!isMobile && (
-          <Button variante="secondary" tam="sm" icono="mas" onClick={() => abrirNuevaCertificacion("Recertificación")}>
+          <Button variante="secondary" tam="sm" icono="mas" onClick={() => accionesCertRef.current.abrirNuevaCertificacion("Recertificación")}>
             Recertificación
           </Button>
         )}
-        <Button variante="oscuro" tam="sm" icono="mas" title="Nueva certificación" onClick={() => abrirNuevaCertificacion("Certificación")}>
+        <Button variante="oscuro" tam="sm" icono="mas" title="Nueva certificación" onClick={() => accionesCertRef.current.abrirNuevaCertificacion("Certificación")}>
           Certificación
         </Button>
       </div>
@@ -808,7 +851,7 @@ export default function Certificaciones({ctx}){
               informes, con los botones de cada paso a la izquierda. */}
           <TituloPaso numero={1}>Obra y cliente</TituloPaso>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:12,marginBottom:12}}>
-            <div><LBL>Obra asociada</LBL>{!obras.length && <div style={{fontSize:11,color:"var(--warning-text)",marginBottom:4}}>No hay obras. Aprueba una cotización para crear la obra.</div>}<select value={form.obraId} onChange={e=>{const id=e.target.value;setInformeRef("");setActividadSeleccionadaKey("");const o=obras.find(x=>x.id===id);const f=fechaDeLaObra(id);const c=sistemasDesdeCotizacionDeObra(id);aplicarCambio({obraId:id,cliente:o?.cliente||"",direccion:buscarDireccionCliente(o),nit:buscarNit(o),cantidad:c?.cantidadTotal || 1,...(f?{fecha:f}:{})}, "", "auto", "");}} style={SI}>{obrasMasNuevasPrimero(obras).map(o=><option key={o.id} value={o.id}>{o.id} · {o.cliente}</option>)}</select></div>
+            <div><LBL>Obra asociada</LBL>{!obras.length && <div style={{fontSize:11,color:"var(--warning-text)",marginBottom:4}}>No hay obras. Aprueba una cotización para crear la obra.</div>}<select value={form.obraId} onChange={e=>{const id=e.target.value;setInformeRef("");setActividadSeleccionadaKey("");const o=obras.find(x=>x.id===id);const f=fechaDeLaObra(id);const c=sistemasDesdeCotizacionDeObra(id);aplicarCambio({obraId:id,cliente:o?.cliente||"",direccion:buscarDireccionCliente(o),nit:buscarNit(o),cantidad:c?.cantidadTotal || 1,...(f?{fecha:f}:{}),...(tipoParaObra(id, form.tipo)||{})}, "", "auto", "");}} style={SI}>{obrasMasNuevasPrimero(obras).map(o=><option key={o.id} value={o.id}>{o.id} · {o.cliente}</option>)}</select></div>
             {/* Una obra con varias sedes lleva un informe por sede, y de cada
                 uno sale su propia certificacion. Aqui se elige cual. */}
             {informesDeObra(form.obraId).length > 1 && (
@@ -868,7 +911,12 @@ export default function Certificaciones({ctx}){
             <div><LBL>Tipo</LBL><select value={form.tipo} onChange={e=>{
               const t=e.target.value;
               const esEsc = t === "Certificación de Escaleras";
-              const nuevoTipoSistema = esEsc ? "Escalera fija" : (form.tipoSistema === "Escalera fija" ? "" : form.tipoSistema);
+              const esCam = t === TIPO_CERT_CAMINADEROS;
+              // Una recertificacion de un caminadero sigue siendo de caminadero.
+              const sigueCaminadero = t === "Recertificación" && form.tipoSistema === SISTEMA_CAMINADERO;
+              const nuevoTipoSistema = esEsc ? "Escalera fija"
+                : esCam || sigueCaminadero ? SISTEMA_CAMINADERO
+                : (["Escalera fija", SISTEMA_CAMINADERO].includes(form.tipoSistema) ? "" : form.tipoSistema);
               aplicarCambio({
                 tipo: t,
                 tipoSistema: nuevoTipoSistema,
@@ -876,7 +924,7 @@ export default function Certificaciones({ctx}){
                 normativa: esEsc ? "ANSI ASC A14.5-2017 & Resolución 4272 de 2021" : "Resolución 4272 de 2021",
                 elementos: getCertDefaultElements(t, nuevoTipoSistema),
               });
-            }} style={SI}>{["Certificación","Recertificación","Certificación de Escaleras"].map(t=><option key={t}>{t}</option>)}</select></div>
+            }} style={SI}>{["Certificación","Recertificación","Certificación de Escaleras",TIPO_CERT_CAMINADEROS].map(t=><option key={t}>{t}</option>)}</select></div>
             <div><LBL>Número</LBL><input value={form.numero} onChange={e=>setForm({...form,numero:e.target.value})} placeholder="C-2026-001" style={SI}/></div>
             <div>
               <LBL>Fecha</LBL>
@@ -955,6 +1003,47 @@ export default function Certificaciones({ctx}){
               </div>
             );
           })()}
+
+          {/* Caminaderos: material, longitud y baranda. Arman el parrafo cuando
+              la obra no trae una cotizacion de la que sacarlo. */}
+          {esCertificacionCaminadero(form) && (
+            <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1.4fr 1fr 1fr", gap: 12, marginBottom: 12 }}>
+              <div>
+                <LBL>Material del caminadero</LBL>
+                <select value={MATERIALES_CAMINADERO.includes(form.materialCaminadero) ? form.materialCaminadero : "OTRO"}
+                  onChange={(e) => aplicarCambio({ materialCaminadero: e.target.value === "OTRO" ? "" : e.target.value })} style={SI}>
+                  {MATERIALES_CAMINADERO.map((m) => <option key={m} value={m}>{m.charAt(0) + m.slice(1).toLowerCase()}</option>)}
+                  <option value="OTRO">Otro material…</option>
+                </select>
+                {!MATERIALES_CAMINADERO.includes(form.materialCaminadero) && (
+                  <input value={form.materialCaminadero || ""} placeholder="Escribe el material…"
+                    onChange={(e) => aplicarCambio({ materialCaminadero: e.target.value.toUpperCase() })}
+                    style={{ ...SI, marginTop: 6 }} />
+                )}
+              </div>
+              <div>
+                <LBL>Longitud (m)</LBL>
+                <input value={form.longitudCaminadero || ""} inputMode="decimal" placeholder="Ej: 30"
+                  onChange={(e) => aplicarCambio({ longitudCaminadero: e.target.value })} style={SI} />
+              </div>
+              <div>
+                <LBL>¿Lleva baranda?</LBL>
+                <select value={form.barandaCaminadero === false ? "no" : "si"}
+                  onChange={(e) => {
+                    const baranda = e.target.value === "si";
+                    const base = getCertDefaultElements(TIPO_CERT_CAMINADEROS, SISTEMA_CAMINADERO);
+                    aplicarCambio({
+                      barandaCaminadero: baranda,
+                      // Sin baranda, la baranda sale de los elementos.
+                      elementos: baranda ? base : base.filter((el) => !/baranda/i.test(el)),
+                    });
+                  }} style={SI}>
+                  <option value="si">Sí, con baranda lateral</option>
+                  <option value="no">No</option>
+                </select>
+              </div>
+            </div>
+          )}
 
           {/* Parámetros de Escaleras integrados al diseño minimalista (siempre 3 hojas fijas) */}
           {(form.formatoEscalera || form.tipo === "Certificación de Escaleras" || form.tipoSistema === "Escalera fija") && (

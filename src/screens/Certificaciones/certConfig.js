@@ -63,7 +63,55 @@ export const CERT_ELEMENTOS_BY_SISTEMA = {
     "Anclaje superior e inferior",
     "Tensor y guardacables",
   ],
+  // Ejemplo de partida para caminaderos: se ajusta en el formulario como los
+  // demas. Sin cifras de carga: esas las pone quien certifica.
+  "Caminaderos": [
+    "Rejilla o lámina antideslizante del caminadero",
+    "Soportes y apoyos sobre la estructura de la cubierta",
+    "Tornillería de fijación en acero galvanizado",
+    "Baranda o pasamanos lateral",
+    "Placa de identificación del sistema",
+  ],
+  "Certificación de Caminaderos": [
+    "Rejilla o lámina antideslizante del caminadero",
+    "Soportes y apoyos sobre la estructura de la cubierta",
+    "Tornillería de fijación en acero galvanizado",
+    "Baranda o pasamanos lateral",
+    "Placa de identificación del sistema",
+  ],
 };
+
+// ── Caminaderos ──────────────────────────────────────────────────────────────
+//
+// Certificacion de caminaderos: va en el formato general de una hoja (no en
+// el de escaleras, que es por pruebas ANSI), con su propio titulo, parrafo,
+// elementos y recomendaciones. El parrafo sale de la cotizacion de la obra si
+// la hay; si no, del material, la longitud y si lleva baranda.
+export const TIPO_CERT_CAMINADEROS = "Certificación de Caminaderos";
+export const SISTEMA_CAMINADERO = "Caminaderos";
+export const MATERIALES_CAMINADERO = [
+  "REJILLA GALVANIZADA",
+  "LÁMINA ALFAJOR ANTIDESLIZANTE",
+  "REJILLA EN FIBRA DE VIDRIO (PRFV)",
+];
+
+export function esCertificacionCaminadero(cert) {
+  if (!cert) return false;
+  const t = `${cert.tipo || ""} ${cert.tipoSistema || ""}`.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  return /caminader|pasarel/.test(t);
+}
+
+/** «30 m de caminadero en rejilla galvanizada con baranda lateral». */
+export function descripcionCaminadero({ material = "", longitud = "", baranda = true } = {}) {
+  const largo = String(longitud || "").trim();
+  const metros = largo ? (/[a-z]/i.test(largo) ? largo : `${largo} m`) : "";
+  const mat = String(material || "").trim().toLowerCase();
+  return [
+    metros ? `${metros} de caminadero` : "el caminadero",
+    mat ? `en ${mat}` : "",
+    baranda ? "con baranda lateral" : "",
+  ].filter(Boolean).join(" ");
+}
 
 export const PRUEBAS_ESCALERAS_ANSI = [
   { numeral: "8.3.1", descripcion: "Prueba de flexión horizontal", resultado: "Conforme" },
@@ -115,6 +163,12 @@ export function esCertificacionEscalera(cert) {
 export function recomendacionesDeConexion(cert = {}) {
   const sistemas = sistemasDeCertificacion(cert);
   const frases = [];
+  // En un caminadero no hay a que conectarse: lo que se pide es transitar
+  // solo por el y mantenerlo limpio y despejado.
+  if (esCertificacionCaminadero(cert)) {
+    frases.push("Transitar únicamente sobre el caminadero, sin salirse a la cubierta, y no apoyar en él cargas o equipos que no correspondan a su uso.");
+    frases.push("Mantener la superficie libre de objetos, grasa o agua estancada que la vuelvan resbalosa.");
+  }
   if (sistemas.includes(SISTEMA_PA)) {
     frases.push("Conectar una sola persona a la vez por cada punto de anclaje.");
   }
@@ -136,6 +190,7 @@ export const getCertDefaultElements = (tipo="Certificación", tipoSistema="", fa
   if (Array.isArray(fallback) && fallback.length) return [...fallback];
   if (tipo === "Recertificación") return [...RECERT_ELEMENTOS_DEFAULT];
   if (tipo === "Certificación de Escaleras") return [...CERT_ELEMENTOS_BY_SISTEMA["Certificación de Escaleras"]];
+  if (tipo === TIPO_CERT_CAMINADEROS) return [...CERT_ELEMENTOS_BY_SISTEMA[TIPO_CERT_CAMINADEROS]];
   if (tipoSistema && CERT_ELEMENTOS_BY_SISTEMA[tipoSistema]) return [...CERT_ELEMENTOS_BY_SISTEMA[tipoSistema]];
   return [...CERT_ELEMENTOS_DEFAULT];
 };
@@ -168,6 +223,11 @@ const SISTEMAS = {
     nombra: (n)=> n === 1 ? "una escalera fija con línea de vida vertical" : `${n} escaleras fijas con línea de vida vertical`,
     cadaUno: "cada punto de fijación",
     remate: "se verificó el ajuste de peldaños, largueros y guardacuerpo lateral",
+  },
+  "Caminaderos": {
+    nombra: (n)=> !n ? "el caminadero" : n === 1 ? "un metro de caminadero" : `${n} metros de caminadero`,
+    cadaUno: "cada soporte",
+    remate: "se verificó la fijación de la superficie de tránsito a sus soportes y el estado de la baranda",
   },
 };
 
@@ -300,6 +360,8 @@ export const construirTextoSistema = ({
   detalle = "",
   // En escaleras, el tipo y la longitud del formulario: { tipo, longitud }.
   escalera = null,
+  // En caminaderos, { material, longitud, baranda } del formulario.
+  caminadero = null,
 } = {})=>{
   if(!cliente.trim() && !nit.trim()) return "";
 
@@ -313,10 +375,13 @@ export const construirTextoSistema = ({
   // Sin detalle de la cotizacion, una escalera se nombra con el tipo y la
   // longitud elegidos en el formulario.
   const esEscalera = tipoSistema === SISTEMA_ESCALERA || /escalera/i.test(String(tipo));
+  const esCaminadero = esCertificacionCaminadero({ tipo, tipoSistema });
   let que = loInstalado
     || (esEscalera && escalera
       ? descripcionEscalera({ tipoEscalera: escalera.tipo, longitud: escalera.longitud, cantidad: n || 1 })
-      : sistema.nombra(n));
+      : esCaminadero && caminadero
+        ? descripcionCaminadero(caminadero)
+        : sistema.nombra(n));
 
   if (!/^los sistemas de protecci[oó]n contra ca[ií]das/i.test(que)) {
     que = `los sistemas de protección contra caídas consistentes en: ${que}`;
@@ -388,7 +453,8 @@ export const unAnoDespues = (fecha)=>{
 
 export const buildCertForm = (overrides={})=>{
   const tipo = overrides.tipo || "Certificación";
-  const tipoSistema = overrides.tipoSistema || "";
+  const esTipoCaminadero = tipo === TIPO_CERT_CAMINADEROS;
+  const tipoSistema = overrides.tipoSistema || (esTipoCaminadero ? SISTEMA_CAMINADERO : "");
   const fecha = overrides.fecha || today();
   const esTipoEscalera =
     String(tipo).toLowerCase().includes("escalera") ||
@@ -409,6 +475,10 @@ export const buildCertForm = (overrides={})=>{
     cargaPrueba: overrides.cargaPrueba || "1200 lb – 544,3 kg",
     requisitoCarga: overrides.requisitoCarga || "300 lb – 136 kg",
     garantiaAnos: overrides.garantiaAnos || 2,
+    // Caminaderos: alimentan el parrafo cuando la obra no trae cotizacion.
+    materialCaminadero: overrides.materialCaminadero || MATERIALES_CAMINADERO[0],
+    longitudCaminadero: overrides.longitudCaminadero || "",
+    barandaCaminadero: overrides.barandaCaminadero ?? true,
     numero: "",
     fecha,
     cliente: "",
@@ -438,5 +508,8 @@ export const buildCertForm = (overrides={})=>{
     elementos: getCertDefaultElements(tipo, tipoSistema, overrides.elementos),
     ...overrides,
     ...(esTipoEscalera ? { formatoEscalera: true } : {}),
+    // Al editar una de caminaderos guardada, el tipo de sistema no viaja a la
+    // base: sale del tipo de certificacion.
+    ...(esTipoCaminadero ? { tipoSistema: SISTEMA_CAMINADERO, formatoEscalera: false } : {}),
   };
 };

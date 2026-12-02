@@ -164,6 +164,15 @@ function formatearConCantidad(cant, cuerpo) {
   return `${prefijo} ${limpio}`;
 }
 
+// ML, M, MT, METRO(S): unidades de longitud de la cotizacion.
+const esUnidadMetro = (u) => /^(ml|m|mt|mts|metro|metros)$/i.test(String(u || "").replace(/\./g, "").trim());
+
+// 30 -> «treinta (30) metros»; 1 -> «un (1) metro»; 22.36 -> «22,36 metros».
+function metrosEnLetras(n) {
+  if (Number.isInteger(n)) return n === 1 ? "un (1) metro" : `${enteroALetras(n)} (${n}) metros`;
+  return `${String(Math.round(n * 100) / 100).replace(".", ",")} metros`;
+}
+
 // Convierte un ítem cotizado a redacción gramatical para certificado
 export function formatearItemParaCertificado(item = {}) {
   const cant = Math.max(1, Math.round(Number(item.cant || item.cantidad || 1)));
@@ -202,6 +211,15 @@ export function formatearItemParaCertificado(item = {}) {
   if (mNumInicial) {
     const cantEnTexto = Math.max(1, Math.round(Number(mNumInicial[1]) || 1));
     return formatearConCantidad(cantEnTexto, mNumInicial[2]);
+  }
+
+  // 2b. Lo cotizado por metro se certifica en metros: «veintidós con treinta
+  //     y seis» metros de UNA línea salía como «veintidós (22) líneas de vida
+  //     horizontales», y treinta metros de caminadero como «treinta (30)
+  //     caminadero». La cantidad son metros, no piezas.
+  if (esUnidadMetro(unidadRaw) && !esServicioInspeccion) {
+    const metros = Number(item.cant || item.cantidad || 0);
+    if (metros > 0) return `${metrosEnLetras(metros)} de ${limpio.replace(/\blinea\b/g, "línea").replace(/\blineas\b/g, "líneas")}`;
   }
 
   // 3. Si es 1 servicio global / recertificación anual sobre sistemas en plural ("RECERTIFICACIÓN ANUAL PUNTOS DE ANCLAJE"),
@@ -243,7 +261,9 @@ export function redactarSistemasDesdeCotizacion(cotizacion) {
     const desc = String(it?.desc || it?.descripcion || it?.nombre || "").trim();
     if (!desc || esItemAdministrativo(desc)) continue;
     const unidad = String(it?.unit || it?.unidad || "UND").trim();
-    const cant = Math.max(1, Math.round(Number(it?.cant || it?.cantidad || 1)));
+    // Los metros conservan sus decimales (22,36 m); lo demas son piezas.
+    const cantCruda = Number(it?.cant || it?.cantidad || 1);
+    const cant = esUnidadMetro(unidad) ? Math.max(0, Math.round(cantCruda * 100) / 100) : Math.max(1, Math.round(cantCruda));
     const clave = `${limpiarPrefijoComercial(desc).toLowerCase()}|${unidad.toLowerCase()}`;
     const previo = agrupados.get(clave);
     if (previo) {

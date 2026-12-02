@@ -9,7 +9,7 @@ import { enlaceVerificacion } from "../../lib/verificacionCertificados";
 import { FUENTE } from "../../styles/designTokens";
 import { sanitizarCertificado } from "./certSanitizer";
 import CertificacionEscalerasDocumento from "./CertificacionEscalerasDocumento";
-import { esCertificacionEscalera, recomendacionesDeConexion } from "./certConfig";
+import { esCertificacionCaminadero, esCertificacionEscalera, recomendacionesDeConexion } from "./certConfig";
 import { renderTextoSistema } from "./renderTextoSistema";
 
 function generarFranjaSeguridad(ancho = 44, alto = 1056) {
@@ -121,6 +121,9 @@ function CertificacionEstandarDocumento({ cert, empresaConfig }) {
 
   if(!cert) return null;
   const esRecertificacion = cert.tipo==="Recertificación";
+  // Caminaderos: titulo, norma y cierre propios. «Sistemas anticaidas» y la
+  // ANSI Z359 hablan de equipos de detencion de caidas, no de un caminadero.
+  const esCaminadero = esCertificacionCaminadero(cert);
   const elementos = Array.isArray(cert.elementos) ? cert.elementos : [];
 
   return(
@@ -226,10 +229,14 @@ function CertificacionEstandarDocumento({ cert, empresaConfig }) {
           }}
         >
           <div style={{ fontSize: 13.5, fontWeight: 800, letterSpacing: 1.5, color: "#991b1b", textTransform: "uppercase" }}>
-            {esRecertificacion ? "Recertificación Oficial de Sistemas Anticaídas" : "Certificación Oficial de Sistemas Anticaídas"}
+            {esCaminadero
+              ? (esRecertificacion ? "Recertificación Oficial de Caminaderos" : "Certificación Oficial de Caminaderos")
+              : (esRecertificacion ? "Recertificación Oficial de Sistemas Anticaídas" : "Certificación Oficial de Sistemas Anticaídas")}
           </div>
           <div style={{ fontSize: 10.5, color: "#64748b", fontWeight: 600, letterSpacing: 0.3, marginTop: 1 }}>
-            En estricto cumplimiento con la Resolución 4272 de 2021 del Ministerio del Trabajo & Norma ANSI Z359
+            {esCaminadero
+              ? "En estricto cumplimiento con la Resolución 4272 de 2021 del Ministerio del Trabajo"
+              : "En estricto cumplimiento con la Resolución 4272 de 2021 del Ministerio del Trabajo & Norma ANSI Z359"}
           </div>
         </div>
 
@@ -275,7 +282,9 @@ function CertificacionEstandarDocumento({ cert, empresaConfig }) {
 
         {/* Cierre Técnico de los Componentes */}
         <div style={{ textAlign: "justify", marginBottom: 6, lineHeight: 1.45, fontSize: 11.5, color: "#334155" }}>
-          Dichos componentes garantizan la fijación, retención y detención segura de los trabajadores durante la ejecución de labores con riesgo de caída en alturas. Todos los elementos que componen los sistemas certificados se encuentran en excelente estado técnico y operativo.
+          {esCaminadero
+            ? "Dichos componentes garantizan un tránsito seguro y estable sobre la cubierta durante la ejecución de labores con riesgo de caída en alturas. Todos los elementos que componen el caminadero certificado se encuentran en excelente estado técnico y operativo."
+            : "Dichos componentes garantizan la fijación, retención y detención segura de los trabajadores durante la ejecución de labores con riesgo de caída en alturas. Todos los elementos que componen los sistemas certificados se encuentran en excelente estado técnico y operativo."}
         </div>
 
         {/* Tarjeta de Vigencia Técnica ARL */}
@@ -335,7 +344,7 @@ function CertificacionEstandarDocumento({ cert, empresaConfig }) {
             RECOMENDACIONES PARA TENER EN CUENTA
           </div>
           <div style={{ fontSize: 11, marginBottom: 3, textAlign: "justify", color: "#334155" }}>
-            A continuación, se realizan algunas recomendaciones para preservar en buen estado los sistemas anticaídas certificados en dicha obra:
+            A continuación, se realizan algunas recomendaciones para preservar en buen estado {esCaminadero ? "el caminadero certificado" : "los sistemas anticaídas certificados"} en dicha obra:
           </div>
           <ul style={{ marginLeft: 14, fontSize: 11, lineHeight: 1.45, marginBottom: 3, color: "#334155", paddingLeft: 0 }}>
             <li style={{ margin: "1px 0" }}>Dar aviso de inmediato en caso de registrarse algún evento de caída o impacto para su valoración y diagnóstico.</li>

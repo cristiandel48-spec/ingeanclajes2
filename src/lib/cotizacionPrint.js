@@ -249,15 +249,14 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
     };
   });
 
-  // Las propuestas son ALTERNATIVAS: el cliente escoge una. Antes la portada y
-  // el resumen las sumaban -A $10M y B $14M daban «Valor total $24M»-, un
-  // valor que el cliente nunca va a pagar. Con varias, la portada dice
-  // «Valor desde» el de la mas barata, y el resumen muestra cada una sin sumar.
+  // Con varias propuestas, la portada y el resumen muestran la SUMA de todas.
+  // Hubo una temporada (octubre-diciembre 2026) en que se trataban como
+  // alternativas -portada «Valor desde» la mas barata y resumen sin sumar-,
+  // pero en la practica casi siempre son servicios que se contratan juntos
+  // (recertificar los puntos, la linea de vida, la escalera y la cubierta) y
+  // el PDF salia sin valor total. El dueño pidio volver a sumar siempre.
   const mostrarResumenFinal = resumenPropuestas.length >= 2;
-  const valoresPropuestas = resumenPropuestas.map((row) => Number(row.total || 0)).filter((v) => v > 0);
-  const valorPortada = mostrarResumenFinal && valoresPropuestas.length
-    ? Math.min(...valoresPropuestas)
-    : resumenPropuestas.reduce((sum, row) => sum + Number(row.total || 0), 0);
+  const valorPortada = resumenPropuestas.reduce((sum, row) => sum + Number(row.total || 0), 0);
 
   const renderResumenBlock = () => {
     if (!mostrarResumenFinal) return "";
@@ -359,9 +358,14 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
               `;
             }).join("")}
           </tbody>
+          <tfoot>
+            <tr class="grand-total">
+              <td colspan="5" class="total-label">Valor total</td>
+              <td class="t-right tnum total-amount">${money(valorPortada)}</td>
+            </tr>
+          </tfoot>
         </table>
       </div>
-      <p style="font-size:9.5pt;color:#6b7280;margin:6px 0 0;">Las propuestas son alternativas: el valor a pagar es el de la propuesta que se apruebe.</p>
     `;
   };
 
@@ -978,7 +982,7 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
               <div class="meta-value">${escapeHtml(String(c?.val || 30))} días</div>
             </div>
             <div class="meta-cell last">
-              <div class="meta-label">${mostrarResumenFinal ? "Valor desde" : "Valor total"}</div>
+              <div class="meta-label">Valor total</div>
               <div class="meta-value tnum accent">${money(valorPortada)}</div>
             </div>
           </div>

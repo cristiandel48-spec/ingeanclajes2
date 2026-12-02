@@ -201,8 +201,8 @@ export default function Cotizacion({ctx}){
 
   const propuestaActiva = propuestasSnapshot.find((x)=>x.id===propuestaActivaId) || propuestasSnapshot[0];
 
-  // El total de cada propuesta. Son alternativas: con varias, la cabecera dice
-  // «desde» el de la mas barata, no la suma (que era un valor que nadie paga).
+  // El total de cada propuesta. La cabecera muestra la suma de todas, igual
+  // que la portada del PDF (antes decia «desde» la mas barata).
   const totalesPorPropuesta = propuestasSnapshot.map((p) => {
     const pItems = Array.isArray(p.items) ? p.items : [];
     const sub = pItems.reduce((s, it) => s + (Number(it.cant) || 0) * (Number(it.vu) || 0), 0);
@@ -210,11 +210,7 @@ export default function Cotizacion({ctx}){
     const iva = p.sinAiu ? (sub * 0.19) : (ut * 0.19);
     return sub + ut + iva;
   });
-  const totalesConValor = totalesPorPropuesta.filter((t) => t > 0);
-  const variasPropuestas = totalesPorPropuesta.length > 1;
-  const totalCotizacionCalculado = variasPropuestas
-    ? (totalesConValor.length ? Math.min(...totalesConValor) : 0)
-    : (totalesPorPropuesta[0] || 0);
+  const totalCotizacionCalculado = totalesPorPropuesta.reduce((s, t) => s + t, 0);
 
   // El texto de "esta cotizacion incluye" ya no se rellena aqui. Se rellena al
   // construir la propuesta (ensureProposalDefaultTexts), que es una sola vez al
@@ -1729,7 +1725,7 @@ export default function Cotizacion({ctx}){
           )}
 
           <span style={{ fontSize: isMobile ? 14 : 15, fontWeight: 600, color: "var(--text-primary)", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", letterSpacing: "-0.01em", flexShrink: 0, marginLeft: "auto" }}>
-            {variasPropuestas ? `Desde ${fmt(totalCotizacionCalculado)}` : fmt(totalCotizacionCalculado)}
+            {fmt(totalCotizacionCalculado)}
           </span>
 
           <Button

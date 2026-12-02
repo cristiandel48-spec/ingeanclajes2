@@ -37,6 +37,7 @@ import { avisar, confirmar } from "../../lib/dialogos";
 import { urlFicha } from "../../lib/fichasTecnicas";
 import HojaFichasTecnicas from "./HojaFichasTecnicas";
 import { puedeEscribirTabla } from "../../lib/permisos";
+import { useConsecutivosRetirados } from "../../hooks/useConsecutivosRetirados";
 import { certificacionRepetida } from "../../lib/duplicados";
 import { AVISO_ACTA_SIN_FIRMAR, motivoActaPendiente } from "../../lib/actaEntrega";
 import { useEstadosFirmaActas } from "../../hooks/useEnviosFirma";
@@ -129,6 +130,9 @@ export default function Certificaciones({ctx}){
   // aplica la base (migracion 069). Antes era solo Camila Sepúlveda; el dueño
   // pidio abrirlo a todos los que tienen acceso al modulo.
   const puedeEliminar = puedeEscribirTabla(ctx?.membresia, "certificaciones");
+  // Al numerar se saltan los numeros de certificaciones borradas: si se
+  // borra CERT-059, la siguiente es CERT-060 y no otra CERT-059.
+  const conRetirados = useConsecutivosRetirados("certificaciones", certs);
 
   // Borra la certificacion. El QR que ya se entrego deja de validarla: la
   // pagina de verificacion dira que no existe. Por eso se pregunta con el
@@ -585,7 +589,7 @@ export default function Certificaciones({ctx}){
     const c = {
       ...(editId
         ? { ...formLimpio, obraId: obraIdNormalizado, id: editId, estado: form.estado || "Vigente" }
-        : { id: siguienteIdUnico(certs, "CERT"), estado: "Vigente", ...formLimpio, obraId: obraIdNormalizado }),
+        : { id: siguienteIdUnico(conRetirados(certs), "CERT"), estado: "Vigente", ...formLimpio, obraId: obraIdNormalizado }),
       // El codigo del QR no cambia nunca: un QR ya impreso tiene que seguir
       // sirviendo despues de editar el certificado.
       codigoVerificacion: prev?.codigoVerificacion || form.codigoVerificacion || nuevoCodigoVerificacion(),

@@ -474,8 +474,16 @@ export function createDataService({ supabase, tenantId }) {
         .eq("tenant_id", tenantId)
         .like("id", `${prefijo}-%`);
       if (error) throw error;
+      // Los numeros de documentos borrados tampoco se reusan (migracion 090).
+      // Sin la tabla, o sin poder leerla, se numera como antes.
+      const { data: retirados } = await supabase
+        .from("consecutivos_retirados")
+        .select("id")
+        .eq("tenant_id", tenantId)
+        .eq("tabla", cfg.table)
+        .like("id", `${prefijo}-%`);
       let mayor = 0;
-      for (const fila of [...(data ?? []), ...[...reservados].map((id) => ({ id }))]) {
+      for (const fila of [...(data ?? []), ...(retirados ?? []), ...[...reservados].map((id) => ({ id }))]) {
         const m = String(fila.id).match(new RegExp(`^${prefijo}-(\\d+)$`, "i"));
         if (m) mayor = Math.max(mayor, parseInt(m[1], 10));
       }

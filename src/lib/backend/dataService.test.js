@@ -119,6 +119,30 @@ describe("registros nuevos (insertMany)", () => {
     expect(db.clientes).toHaveLength(1);
   });
 
+  it("al buscar el siguiente libre salta los numeros de documentos borrados (migracion 090)", async () => {
+    const { db, supabase } = baseFalsa({
+      informes: [{ id: "INF-045" }],
+      consecutivos_retirados: [{ tabla: "informes", id: "INF-046" }, { tabla: "certificaciones", id: "INF-047" }],
+    });
+    const svc = createDataService({ supabase, tenantId: TENANT });
+
+    // Otra pestaña ya habia guardado su INF-045: este se renumera, y el 046
+    // es de un informe borrado. El 047 retirado es de otra tabla: no cuenta.
+    const cambios = await svc.insertMany("informes", [{ id: "INF-045", proyecto: "Nuevo" }]);
+
+    expect(cambios).toEqual([{ entity: "informes", viejo: "INF-045", nuevo: "INF-047", campos: {} }]);
+    expect(db.informes.map((f) => f.id)).toEqual(["INF-045", "INF-047"]);
+  });
+
+  it("sin la tabla de retirados (migracion 090 sin aplicar) numera como antes", async () => {
+    const { db, supabase } = baseFalsa({ informes: [{ id: "INF-045" }] });
+    const svc = createDataService({ supabase, tenantId: TENANT });
+
+    await svc.insertMany("informes", [{ id: "INF-045", proyecto: "Nuevo" }]);
+
+    expect(db.informes.map((f) => f.id)).toEqual(["INF-045", "INF-046"]);
+  });
+
   it("varios nuevos sin choque entran de una vez", async () => {
     const { db, supabase } = baseFalsa({ clientes: [] });
     const svc = createDataService({ supabase, tenantId: TENANT });

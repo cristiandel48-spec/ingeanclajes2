@@ -47,6 +47,7 @@ import { resolverAutorGuardado, normalizarNombrePersona } from "../../lib/autorA
 import { Button, Callout, useToast } from "../../components/ui";
 import { confirmar } from "../../lib/dialogos";
 import { puedeEscribirTabla } from "../../lib/permisos";
+import { useConsecutivosRetirados } from "../../hooks/useConsecutivosRetirados";
 import { getQuoteActiveProposal, normalizeProposalItems } from "../../lib/cotizaciones";
 import { BARRA_GUARDAR_MOVIL, FUENTE, ROTULO_CON_BOTONES } from "../../styles/designTokens";
 import PanelCoordinadorFirma from "./PanelCoordinadorFirma";
@@ -111,6 +112,9 @@ export default function Informes({ctx}){
   // Puede borrar quien puede modificar informes: la misma regla que aplica la
   // base (migracion 069). El rol Consulta no ve el boton.
   const puedeEliminar = puedeEscribirTabla(ctx?.membresia, "informes");
+  // Al numerar se saltan los numeros de informes borrados: si se borra
+  // INF-046, el siguiente es INF-047 y no otro INF-046.
+  const conRetirados = useConsecutivosRetirados("informes", informes);
 
   // Borra el informe entero. Se pregunta con el numero y el proyecto a la
   // vista porque no se puede deshacer; las certificaciones que salieron de
@@ -1018,7 +1022,7 @@ export default function Informes({ctx}){
     const inf={
       ...(editId
         ? {id:editId,...form,personal:personalFinal,coordinador:coordinadorFinal,obraId:obraIdNormalizado,cliente:clienteFinal,contratante:clienteFinal,cotizacionNumero:cotNumFinal,cotizacionRef:cotNumFinal,actividades,actividad:legacyActividad.titulo,descripcion:legacyActividad.descripcion,observaciones:legacyActividad.observaciones,fotos:legacyActividad.fotos}
-        : {id:siguienteIdUnico(informes,"INF"),...form,personal:personalFinal,coordinador:coordinadorFinal,obraId:obraIdNormalizado,cliente:clienteFinal,contratante:clienteFinal,cotizacionNumero:cotNumFinal,cotizacionRef:cotNumFinal,actividades,actividad:legacyActividad.titulo,descripcion:legacyActividad.descripcion,observaciones:legacyActividad.observaciones,fotos:legacyActividad.fotos}),
+        : {id:siguienteIdUnico(conRetirados(informes),"INF"),...form,personal:personalFinal,coordinador:coordinadorFinal,obraId:obraIdNormalizado,cliente:clienteFinal,contratante:clienteFinal,cotizacionNumero:cotNumFinal,cotizacionRef:cotNumFinal,actividades,actividad:legacyActividad.titulo,descripcion:legacyActividad.descripcion,observaciones:legacyActividad.observaciones,fotos:legacyActividad.fotos}),
       creadoPor: prev?.creadoPor || miUserId,
       creadoPorNombre: prev?.creadoPorNombre ? normalizarNombrePersona(prev.creadoPorNombre, "Camila Sepúlveda") : (resolverAutorGuardado(ctx?.membresia) || "Camila Sepúlveda"),
       creadoEn: prev?.creadoEn || new Date().toISOString(),

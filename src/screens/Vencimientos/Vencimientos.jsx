@@ -10,10 +10,13 @@ import { B, CD, SI, ST } from "../../styles/tokens";
 import { fmtD, today } from "../../lib/format";
 import { siguienteIdUnico } from "../../lib/identificadores";
 import { useIsMobile } from "../../hooks/useMediaQuery";
+import { useConsecutivosRetirados } from "../../hooks/useConsecutivosRetirados";
 import { borradorRecertificacion } from "../../lib/recertificacionCotizacion";
 export default function Vencimientos({ctx}){
   const isMobile = useIsMobile();
   const {certs,setCerts,obras}=ctx;
+  // Un numero de certificacion borrada no se vuelve a usar.
+  const conRetirados = useConsecutivosRetirados("certificaciones", certs);
   const hoy=new Date();
 
   const puedeCotizar = typeof ctx?.setCotDraft === "function" && typeof ctx?.irAPantalla === "function";
@@ -60,7 +63,7 @@ export default function Vencimientos({ctx}){
     if(!recertData.fecha||!recertData.proxMant||guardandoRef.current)return;
     guardandoRef.current=true;
     setTimeout(()=>{guardandoRef.current=false;},800);
-    const newId=siguienteIdUnico(certs,"CERT");
+    const newId=siguienteIdUnico(conRetirados(certs),"CERT");
     const nuevaCert={id:newId,...recertData,estado:"Vigente"};
     // Marca la cert anterior como "Recertificado" y guarda nueva fecha
     setCerts(p=>[

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { corregirTexto, diferencias } from "../../lib/correctorTexto";
+import Button from "./Button";
 
 // Boton que repasa la ortografia de un campo de texto.
 //
@@ -39,21 +40,22 @@ export default function BotonCorregir({ valor, onChange, titulo = "Revisar ortog
 
   return (
     <>
-      <button
-        type="button"
+      {/* Mismo boton del kit que el resto del formulario (secundario, chico,
+          con icono). Era una pildora gris mas pequeña que se veia distinta
+          al lado de los demas botones. `compacto` se conserva por los
+          llamados existentes: hoy se ve igual. */}
+      <Button
+        variante="secondary"
+        tam="sm"
+        icono="lapiz"
         onClick={revisar}
         disabled={!hayTexto || trabajando}
+        cargando={trabajando}
         title={hayTexto ? titulo : "Escribe algo primero"}
-        style={{
-          background: "var(--btn-cancelar-bg, #f1f5f9)", color: "var(--btn-cancelar-text, #475569)", border: "1px solid var(--border, #e2e8f0)",
-          borderRadius: 7, padding: compacto ? "3px 8px" : "4px 10px",
-          fontSize: compacto ? 10.5 : 11, fontWeight: 600, fontFamily: "inherit",
-          cursor: hayTexto && !trabajando ? "pointer" : "default",
-          opacity: hayTexto ? 1 : 0.5, whiteSpace: "nowrap",
-        }}
+        data-compacto={compacto || undefined}
       >
         {trabajando ? "Revisando…" : "Ortografía"}
-      </button>
+      </Button>
 
       {sinCambios && (
         <span style={{ fontSize: 10.5, color: "#166534", marginLeft: 6 }}>

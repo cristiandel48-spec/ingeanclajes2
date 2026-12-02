@@ -302,6 +302,9 @@ export default function PropuestaEditor({
   const medicionActiva = Boolean(p.medicionAutomatica);
   // Lo que se lleva medido, para el titulo de la seccion: «Activa · 4 tramos · 151,98 m».
   const tramosMedidos = Array.isArray(p.geoMediciones) ? p.geoMediciones : [];
+  // Con varias propuestas cada una repite sus pasos 3, 4 y 5: el titulo dice
+  // de cual es para no perderse al bajar.
+  const prefijoPaso = totalPropuestas > 1 ? `Propuesta ${indice + 1} · ` : "";
   const metrosMedidos = tramosMedidos.reduce((s, t) => s + Number(t?.ml || 0), 0);
   const resumenMedicion = tramosMedidos.length
     ? `Activa · ${tramosMedidos.length} tramo${tramosMedidos.length === 1 ? "" : "s"} · ${metrosMedidos.toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m`
@@ -534,7 +537,7 @@ export default function PropuestaEditor({
 
         {/* Paso 3: fotos y medicion. Los rotulos y sus botones van a la
             izquierda, juntos, como en el resto del editor. */}
-        <TituloPaso numero={3} style={{ paddingTop: 16, borderTop: "1px solid var(--border, #eaecf0)" }}>Fotos y medición</TituloPaso>
+        <TituloPaso numero={3} style={{ paddingTop: 16, borderTop: "1px solid var(--border, #eaecf0)" }}>{prefijoPaso}Fotos y medición</TituloPaso>
         <div style={{marginBottom:18}}>
           <div style={{display:"flex",justifyContent:"flex-start",alignItems:"center",marginBottom:10,gap:12,flexWrap:"wrap"}}>
             <span style={{fontSize:12,fontWeight:600,color:"var(--text-main, #1a1a2e)"}}>Fotos de la propuesta</span>
@@ -987,7 +990,7 @@ export default function PropuestaEditor({
               botones quedaban lejos del titulo y se veian perdidos. Mismo
               estilo y orden de uso: catalogo, mediciones, ortografia. */}
           <div style={{marginBottom:12}}>
-            <TituloPaso numero={4} style={{ paddingTop: 16, borderTop: "1px solid var(--border, #eaecf0)", marginBottom: 10 }}>Detalle económico</TituloPaso>
+            <TituloPaso numero={4} style={{ paddingTop: 16, borderTop: "1px solid var(--border, #eaecf0)", marginBottom: 10 }}>{prefijoPaso}Detalle económico</TituloPaso>
             <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center",justifyContent:"flex-start"}}>
               <Button
                 variante="secondary"
@@ -1004,7 +1007,12 @@ export default function PropuestaEditor({
                 tam="sm"
                 icono="ubicacion"
                 onClick={jalarMediciones}
-                title="Agrega al detalle una línea por cada tramo medido en el mapa, con el precio del catálogo"
+                // Sin tramos medidos queda atenuado: antes se veia igual y al
+                // tocarlo solo salia un aviso de que no habia nada que jalar.
+                disabled={tramosMedidos.length === 0}
+                title={tramosMedidos.length
+                  ? "Agrega al detalle una línea por cada tramo medido en el mapa, con el precio del catálogo"
+                  : "Primero mide sobre el mapa: aquí se activa cuando haya tramos medidos"}
               >
                 Jalar mediciones
               </Button>
@@ -1278,7 +1286,7 @@ export default function PropuestaEditor({
           </button>
 
           {/* Paso 5: total y condiciones (regimen, totales, forma de pago...). */}
-          <TituloPaso numero={5} style={{ paddingTop: 16, borderTop: "1px solid var(--border, #eaecf0)" }}>Total y condiciones</TituloPaso>
+          <TituloPaso numero={5} style={{ paddingTop: 16, borderTop: "1px solid var(--border, #eaecf0)" }}>{prefijoPaso}Total y condiciones</TituloPaso>
 
           {/* Selector de Régimen AIU / IVA Pleno */}
           <div style={{

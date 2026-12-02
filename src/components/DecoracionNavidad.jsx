@@ -7,7 +7,7 @@
 // queda quieto.
 import { useEffect, useState } from "react";
 import { enTemporadaNavidad } from "../lib/temporadaNavidad";
-import { alCambiar, alternarMusica, estaSonando, pararMusica } from "../lib/musicaNavidad";
+import { alCambiar, alternarMusica, estaSonando, pararMusica, tocarAlEntrar } from "../lib/musicaNavidad";
 
 const COLORES = ["#ff3b3b", "#ffc83d", "#2ecc71", "#3da5ff", "#ff6bd6", "#ff8a1f"];
 
@@ -138,6 +138,9 @@ export function TarjetaNavidad({ titulo, linea, balance }) {
         </div>
       )}
       <div style={{ position: "relative", marginTop: 12 }}>
+        {/* Si se entra con la sesion ya abierta no hay pantalla de acceso:
+            la musica arranca desde aqui. */}
+        <MusicaAlEntrar />
         <BotonMusicaNavidad claro />
       </div>
     </div>
@@ -145,9 +148,18 @@ export function TarjetaNavidad({ titulo, linea, balance }) {
 }
 
 /**
- * Boton para poner y quitar la musica navideña. Nunca suena sola: hay que
- * tocarlo. Al salir de la pantalla donde esta, la musica se apaga (si no, no
- * habria donde apagarla).
+ * Prende la musica navideña al entrar (ver tocarAlEntrar), solo en
+ * temporada. No pinta nada.
+ */
+export function MusicaAlEntrar({ fecha = new Date() }) {
+  const temporada = enTemporadaNavidad(fecha);
+  useEffect(() => { if (temporada) tocarAlEntrar(); }, [temporada]);
+  return null;
+}
+
+/**
+ * Boton para poner y quitar la musica navideña. Al salir de la pantalla
+ * donde esta, la musica se apaga (si no, no habria donde apagarla).
  */
 export function BotonMusicaNavidad({ fecha = new Date(), claro = false, style }) {
   const [sonando, setSonando] = useState(estaSonando());
@@ -159,6 +171,7 @@ export function BotonMusicaNavidad({ fecha = new Date(), claro = false, style })
   return (
     <button
       type="button"
+      data-musica-navidad=""
       onClick={alternarMusica}
       aria-pressed={sonando}
       title={sonando ? "Apagar la música navideña" : "Poner música navideña (Jingle Bells)"}

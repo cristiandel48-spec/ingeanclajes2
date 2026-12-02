@@ -2,9 +2,10 @@
 // campanitas sinteticas del propio navegador (Web Audio): no hay archivo de
 // audio que descargar ni grabacion con derechos.
 //
-// Nunca suena sola: los navegadores no lo permiten y en una oficina molesta.
-// Arranca cuando alguien toca el boton y se apaga con otro toque o al salir
-// de la pantalla del boton.
+// Suena sola al entrar (tocarAlEntrar): lo pidio el dueño. Los navegadores
+// no dejan que una pagina suene antes de que la persona la toque, asi que si
+// lo bloquean arranca con el primer clic o tecla (escribir el correo, por
+// ejemplo). Se apaga con el boton del inicio o al salir de esa pantalla.
 
 const NOTAS = { C: 523.25, D: 587.33, E: 659.25, F: 698.46, G: 783.99, A: 880.0, Cg: 261.63, Gg: 196.0 };
 
@@ -68,15 +69,20 @@ export async function tocarMusica() {
   if (sonando) return;
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!Ctx) return;
-  ctx = new Ctx();
-  if (ctx.state === "suspended") await ctx.resume();
+  // Se marca antes de esperar a resume(): si en ese intervalo llega otro
+  // toque (el boton y el arranque automatico a la vez) no se abre un segundo
+  // contexto sonando encima.
+  sonando = true;
+  const propio = new Ctx();
+  ctx = propio;
   maestro = ctx.createGain();
   maestro.gain.value = 0.35;
   maestro.connect(ctx.destination);
-  sonando = true;
   avisar();
+  if (ctx.state === "suspended") await ctx.resume().catch(() => {});
+  if (!sonando || ctx !== propio) return; // la apagaron mientras arrancaba
   const vuelta = () => {
-    if (!sonando) return;
+    if (!sonando || !ctx) return;
     const fin = programarVuelta(ctx.currentTime + 0.08);
     // Medio segundo de respiro entre vueltas.
     siguiente = setTimeout(vuelta, (fin - ctx.currentTime + 0.5) * 1000);
@@ -99,3 +105,39 @@ export function pararMusica() {
 }
 
 export const alternarMusica = () => (sonando ? pararMusica() : tocarMusica());
+
+// Una sola vez por carga de la pagina: volver al inicio no la vuelve a
+// prender si alguien ya la apago.
+let pedidaAlEntrar = false;
+
+/**
+ * Prende la musica al entrar. Si el navegador deja sonar sin tocar nada,
+ * suena ya; si no, con el primer clic o tecla en cualquier parte. Un toque
+ * sobre el propio boton de musica no cuenta: ese boton ya hace lo suyo.
+ */
+export function tocarAlEntrar() {
+  if (pedidaAlEntrar || typeof window === "undefined") return;
+  pedidaAlEntrar = true;
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return;
+
+  // Solo eventos que el navegador cuenta como «la persona toco la pagina»:
+  // touchstart no lo es, y gastaba el intento sin poder sonar.
+  const eventos = ["pointerdown", "keydown"];
+  const quitar = () => eventos.forEach((e) => window.removeEventListener(e, arrancar, true));
+  function arrancar(evento) {
+    quitar();
+    if (evento?.target?.closest?.("[data-musica-navidad]")) return;
+    tocarMusica();
+  }
+
+  // ¿Deja el navegador sonar ya? Un contexto de prueba lo dice sin sonar.
+  let permitido = false;
+  try {
+    const prueba = new Ctx();
+    permitido = prueba.state === "running";
+    prueba.close().catch(() => {});
+  } catch { /* sin audio: nada que hacer */ }
+  if (permitido) { tocarMusica(); return; }
+  eventos.forEach((e) => window.addEventListener(e, arrancar, true));
+}

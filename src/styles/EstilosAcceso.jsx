@@ -7,10 +7,9 @@
 // reglas del armazon (alto de ventana, scroll bloqueado, impresion), que en
 // una pagina suelta y centrada estorban.
 //
-// El tema lo decide aqui el SISTEMA OPERATIVO, no un interruptor: quien
-// entra todavia no ha iniciado sesion, asi que no hay preferencia guardada
-// que respetar. Si el Mac o el telefono estan en oscuro, la pantalla de
-// acceso tambien, que es lo que uno espera de una aplicacion nativa.
+// La pantalla de acceso va SIEMPRE en oscuro, la vea quien la vea: asi lo
+// pidio el dueño. Antes seguia al sistema operativo y en un Windows en claro
+// salia blanca.
 //
 // Los valores salen de VARS_OSCURO, los mismos que usa el armazon, para que
 // no haya dos listas de colores oscuros que se vayan separando con el
@@ -25,10 +24,8 @@ export default function EstilosAcceso() {
 ${tokensCss}
 ${componentesCss}
 
-    @media (prefers-color-scheme: dark) {
-      :root {
+    :root {
 ${VARS_OSCURO}
-      }
     }
 
     @keyframes spin { to { transform: rotate(360deg); } }

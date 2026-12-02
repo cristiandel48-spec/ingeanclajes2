@@ -1,0 +1,80 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// Un AudioContext de mentira: solo lo que usa el modulo. `estado` dice si el
+// navegador deja sonar sin que la persona haya tocado la pagina.
+class ContextoFalso {
+  static estado = "suspended";
+  static creados = [];
+  constructor() {
+    this.state = ContextoFalso.estado;
+    this.currentTime = 0;
+    this.destination = {};
+    ContextoFalso.creados.push(this);
+  }
+  createGain() {
+    const param = { value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {} };
+    return { gain: param, connect: (x) => x };
+  }
+  createOscillator() {
+    return { type: "", frequency: { value: 0 }, connect: (x) => x, start() {}, stop() {} };
+  }
+  resume() { this.state = "running"; return Promise.resolve(); }
+  close() { return Promise.resolve(); }
+}
+
+let musica;
+beforeEach(async () => {
+  vi.useFakeTimers();
+  vi.resetModules();
+  ContextoFalso.creados = [];
+  const ventana = new EventTarget();
+  ventana.AudioContext = ContextoFalso;
+  vi.stubGlobal("window", ventana);
+  musica = await import("./musicaNavidad");
+});
+afterEach(() => {
+  musica.pararMusica();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+describe("tocarAlEntrar", () => {
+  it("si el navegador deja sonar, suena enseguida", () => {
+    ContextoFalso.estado = "running";
+    musica.tocarAlEntrar();
+    expect(musica.estaSonando()).toBe(true);
+  });
+
+  it("si el navegador la bloquea, espera al primer clic o tecla", () => {
+    ContextoFalso.estado = "suspended";
+    musica.tocarAlEntrar();
+    expect(musica.estaSonando()).toBe(false);
+    window.dispatchEvent(new Event("keydown"));
+    expect(musica.estaSonando()).toBe(true);
+  });
+
+  it("arranca una sola vez aunque haya mas toques", () => {
+    ContextoFalso.estado = "suspended";
+    musica.tocarAlEntrar();
+    window.dispatchEvent(new Event("pointerdown"));
+    window.dispatchEvent(new Event("keydown"));
+    // El de prueba y el que suena: nada mas.
+    expect(ContextoFalso.creados).toHaveLength(2);
+  });
+
+  it("un toque sobre el boton de musica no la arranca por su cuenta", () => {
+    ContextoFalso.estado = "suspended";
+    musica.tocarAlEntrar();
+    window.closest = () => ({}); // el toque cae dentro de [data-musica-navidad]
+    window.dispatchEvent(new Event("pointerdown"));
+    expect(musica.estaSonando()).toBe(false);
+  });
+
+  it("no se vuelve a pedir en la misma carga de la pagina", () => {
+    ContextoFalso.estado = "running";
+    musica.tocarAlEntrar();
+    musica.pararMusica();
+    musica.tocarAlEntrar();
+    expect(musica.estaSonando()).toBe(false);
+  });
+});

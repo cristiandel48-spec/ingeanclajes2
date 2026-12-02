@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import * as backend from "./lib/backend";
 import CreditoDesarrollo from "./components/CreditoDesarrollo";
-import { BotonMusicaNavidad, GorroNavidad, GuirnaldaNavidad, NieveNavidad } from "./components/DecoracionNavidad";
+import { GorroNavidad, GuirnaldaNavidad, MusicaAlEntrar, NieveNavidad } from "./components/DecoracionNavidad";
 import { enTemporadaNavidad, esAnoNuevo } from "./lib/temporadaNavidad";
 import logoIngeanclajes from "./assets/logo-ingeanclajes.jpeg";
 import { SERVICIO_SUSPENDIDO } from "./lib/servicioEstado";
@@ -591,11 +591,9 @@ export default function SupabaseGate({ children }) {
             {esAnoNuevo() ? "🎆 ¡Feliz Año Nuevo! 🎆" : "🎄 ¡Felices fiestas! 🎁"}
           </Subtitulo>
         )}
-        {enTemporadaNavidad() && (
-          <div style={{ display: "flex", justifyContent: "center", marginTop: 10 }}>
-            <BotonMusicaNavidad />
-          </div>
-        )}
+        {/* Sin boton: la musica se prende sola al entrar (con el primer
+            clic o tecla si el navegador no la deja sonar antes). */}
+        <MusicaAlEntrar />
         <div style={{ height: 20 }} />
 
         {error ? <div style={{ marginBottom: 18 }}><Callout tono="peligro">{error}</Callout></div> : null}

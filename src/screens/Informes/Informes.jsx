@@ -47,7 +47,7 @@ import { resolverAutorGuardado, normalizarNombrePersona } from "../../lib/autorA
 import { Button, Callout, useToast } from "../../components/ui";
 import { confirmar } from "../../lib/dialogos";
 import { getQuoteActiveProposal, normalizeProposalItems } from "../../lib/cotizaciones";
-import { FUENTE } from "../../styles/designTokens";
+import { BARRA_GUARDAR_MOVIL, FUENTE } from "../../styles/designTokens";
 import PanelCoordinadorFirma from "./PanelCoordinadorFirma";
 import {
   TIPOS_FIRMA_ACEPTADOS,
@@ -1489,11 +1489,14 @@ export default function Informes({ctx}){
           </section>
 
           <section style={BLOQUE}><TituloPaso as="h2" numero={7} style={{marginBottom:12}} acciones={<BotonCorregir valor={form.recomendaciones} onChange={(v)=>setForm(p=>({...p,recomendaciones:v}))} compacto/>}>Recomendaciones generales</TituloPaso><textarea value={form.recomendaciones} onChange={e=>setForm(p=>({...p,recomendaciones:e.target.value}))} onBlur={e=>{const v=normalizarParrafos(e.target.value);if(v!==form.recomendaciones)setForm(p=>({...p,recomendaciones:v}));}} rows={6} placeholder="Recomendaciones para el cliente..." spellCheck lang="es" style={{...CAMPO,resize:"vertical",minHeight:130,lineHeight:1.5,fontSize:13}}/></section>
-          <div style={{display:"flex",gap:8,alignItems:"center",justifyContent:"flex-end",flexWrap:"wrap",paddingTop:8}}>
+          {/* En el telefono queda pegada abajo: el formulario es largo. */}
+          <div style={{display:"flex",gap:8,alignItems:"center",justifyContent:"flex-end",flexWrap:"wrap",paddingTop:8,
+            ...(isMobile ? {...BARRA_GUARDAR_MOVIL, paddingTop:8} : {})}}>
             <Button variante="texto" onClick={()=>{setNuevo(false);setEditId(null);}}>Cancelar</Button>
             <Button
               variante="oscuro"
               tam="lg"
+              style={isMobile ? {flex:1} : undefined}
               onClick={guardar}
               disabled={!!subiendoFotos}
               title={faltaActaEnObra ? avisoActa : ""}

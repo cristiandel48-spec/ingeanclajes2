@@ -41,6 +41,26 @@ export const DOS_RENGLONES = {
   whiteSpace: "normal",
 };
 
+// Fila de Guardar / Cancelar de un formulario largo en el telefono: queda
+// pegada abajo mientras se baja por el formulario. Antes estaba solo al final,
+// despues de las fotos y los textos, y para guardar habia que bajar todo.
+export const BARRA_GUARDAR_MOVIL = {
+  position: "sticky",
+  // En el telefono <main> lleva 90px de relleno abajo (GlobalStyles, para los
+  // avisos flotantes) y el pegado se mide desde ese relleno: con bottom 8 la
+  // barra quedaba flotando a 98px del borde. -82 la deja a 8px del borde.
+  bottom: -82,
+  zIndex: 30,
+  background: "color-mix(in srgb, var(--surface, #ffffff) 92%, transparent)",
+  backdropFilter: "saturate(180%) blur(16px)",
+  WebkitBackdropFilter: "saturate(180%) blur(16px)",
+  border: "1px solid var(--separator, #e5e7eb)",
+  borderRadius: 16,
+  padding: "8px 10px",
+  boxShadow: "0 8px 24px -12px rgba(0,0,0,.25)",
+  flexWrap: "nowrap",
+};
+
 // -- Espaciado, radios, alturas ----------------------------------------------
 export const ESPACIO = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32, max: 40 };
 

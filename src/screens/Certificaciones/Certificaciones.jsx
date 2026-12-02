@@ -40,6 +40,7 @@ import { certificacionRepetida } from "../../lib/duplicados";
 import { AVISO_ACTA_SIN_FIRMAR, motivoActaPendiente } from "../../lib/actaEntrega";
 import { useEstadosFirmaActas } from "../../hooks/useEnviosFirma";
 import TituloPaso from "../../components/TituloPaso";
+import { BARRA_GUARDAR_MOVIL } from "../../styles/designTokens";
 
 // Separacion entre pasos dentro de la misma tarjeta del formulario.
 const PASO_SEPARADO = { marginTop: 18, paddingTop: 16, borderTop: "1px solid var(--separator)" };
@@ -1133,8 +1134,10 @@ export default function Certificaciones({ctx}){
               </Button>
             </div>
           </div>
-          <div style={{display:"flex",gap:10,marginTop:18,paddingTop:14,borderTop:"1px solid var(--separator)"}}>
-            <Button variante="oscuro" tam="lg" onClick={guardar}>
+          {/* En el telefono queda pegada abajo: el formulario es largo. */}
+          <div style={{display:"flex",gap:10,marginTop:18,paddingTop:14,borderTop:"1px solid var(--separator)",
+            ...(isMobile ? BARRA_GUARDAR_MOVIL : {})}}>
+            <Button variante="oscuro" tam="lg" style={isMobile ? {flex:1} : undefined} onClick={guardar}>
               {editId ? "Guardar cambios" : "Guardar certificación"}
             </Button>
             <Button variante="texto" onClick={()=>{setNueva(false);setEditId(null);}}>

@@ -1,6 +1,6 @@
 import { useMemo, useState, useEffect, useRef } from "react";
 import { fmtD } from "../../lib/format";
-import { useIsMobile, useMediaQuery } from "../../hooks/useMediaQuery";
+import { useIsMobile } from "../../hooks/useMediaQuery";
 import { BarraFija, CABECERA_FIJA, ConmutadorVista, EmptyState, StatusPill } from "../../components/ui";
 import { ESTADO_FIRMA } from "../../lib/firmaRecibido";
 import Icono from "../../components/ui/Icono";
@@ -74,7 +74,19 @@ function MarcaFirma({ estado }) {
 
 export default function ListaInformes({ informes = [], acciones = {}, estadosFirma = {} }) {
   const isMobile = useIsMobile();
-  const tablaEstrecha = useMediaQuery("(max-width: 1200px)");
+  // Se mide el espacio que de verdad tiene la tabla, no la ventana: la tabla
+  // va al lado del menu lateral y con zoom del navegador (125-150 %) la
+  // ventana parecia ancha pero la tabla no cabia; su final -Editar y la
+  // papelera- quedaba recortado sin forma de llegar a el.
+  const [nodoTabla, setNodoTabla] = useState(null);
+  const [anchoTabla, setAnchoTabla] = useState(Infinity);
+  useEffect(() => {
+    if (!nodoTabla || typeof ResizeObserver !== "function") return undefined;
+    const observador = new ResizeObserver(() => setAnchoTabla(nodoTabla.clientWidth));
+    observador.observe(nodoTabla);
+    return () => observador.disconnect();
+  }, [nodoTabla]);
+  const tablaEstrecha = anchoTabla < ANCHO_MINIMO_TABLA;
   const [busqueda, setBusqueda] = useState("");
   const [estadoFiltro, setEstadoFiltro] = useState("Todos");
   const [orden, setOrden] = useState("recientes");
@@ -360,6 +372,7 @@ export default function ListaInformes({ informes = [], acciones = {}, estadosFir
         </div>
       ) : (
         <div
+          ref={setNodoTabla}
           style={{
             background: "var(--surface, #ffffff)",
             border: "none",

@@ -490,6 +490,10 @@ export const entityConfig = {
       prox_mant: item.proxMant ?? null,
       // Solo si ya lo tiene: mandar null borraria el codigo que va en el QR.
       ...(item.codigoVerificacion ? { codigo_verificacion: item.codigoVerificacion } : {}),
+      // Cuando y a quien se envio (migracion 089). Solo si se envio: asi, sin
+      // la migracion aplicada, el resto de certificaciones se guarda igual y
+      // solo la enviada cae a la fila de respaldo.
+      ...(item.enviadaEn ? { enviada_en: item.enviadaEn, enviada_a: item.enviadaA ?? null } : {}),
     }),
     // Si la base todavia no tiene la migracion 062, se guarda sin el codigo.
     toLegacyRow: (item) => ({
@@ -526,6 +530,8 @@ export const entityConfig = {
       matricula: row.matricula,
       estado: row.estado,
       proxMant: row.prox_mant,
+      enviadaEn: row.enviada_en ?? null,
+      enviadaA: row.enviada_a ?? null,
       creadoPor: row.creado_por ?? null,
       creadoPorNombre: row.creado_por_nombre ?? "",
       creadoEn: row.creado_en ?? null,

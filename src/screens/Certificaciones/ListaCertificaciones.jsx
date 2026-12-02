@@ -700,6 +700,14 @@ function TarjetaCertificacionApple({ cert: c, acciones }) {
         {Array.isArray(c.elementos) && c.elementos.length > 0 && (
           <span>{c.elementos.length} comp.</span>
         )}
+        {/* Si ya salio por correo, cuando y a quien: asi no se manda dos veces
+            ni queda la duda de si el cliente la tiene. */}
+        {c.enviadaEn && (
+          <span title={c.enviadaA ? `Enviada a ${c.enviadaA}` : undefined} style={{ color: "var(--success-text, #027a48)" }}>
+            <Icono nombre="enviar" size={13} style={{ display: "inline-block", verticalAlign: "-2px", marginRight: 4 }} />
+            Enviada el {fmtD(String(c.enviadaEn).slice(0, 10))}
+          </span>
+        )}
       </div>
 
       {/* Botonera de Acciones Apple */}

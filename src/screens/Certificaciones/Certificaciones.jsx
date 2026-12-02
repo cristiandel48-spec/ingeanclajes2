@@ -40,6 +40,7 @@ import { certificacionRepetida } from "../../lib/duplicados";
 import { AVISO_ACTA_SIN_FIRMAR, motivoActaPendiente } from "../../lib/actaEntrega";
 import { useEstadosFirmaActas } from "../../hooks/useEnviosFirma";
 import TituloPaso from "../../components/TituloPaso";
+import EnviarCertificacion from "./EnviarCertificacion";
 import { BARRA_GUARDAR_MOVIL } from "../../styles/designTokens";
 
 // Separacion entre pasos dentro de la misma tarjeta del formulario.
@@ -623,6 +624,45 @@ export default function Certificaciones({ctx}){
     setHojaFichas({ cert: c, accion: "imprimir" });
   };
 
+  // Enviar por correo: primero se eligen las fichas (como al descargar) y
+  // despues se revisa el correo. { cert, fichas } mientras esta abierta.
+  const [enviandoCert, setEnviandoCert] = useState(null);
+  const enviarPorCorreo = (c) => {
+    if (!c || descargandoPdf) return;
+    setHojaFichas({ cert: c, accion: "enviar" });
+  };
+  // El PDF que va adjunto: el mismo que se descarga, armado desde la hoja en
+  // pantalla y con las fichas elegidas.
+  const pdfParaEnviar = async (c, fichas = []) => {
+    if (!sel || sel.id !== c.id) {
+      setSel(c);
+      await new Promise((r) => setTimeout(r, 260));
+    }
+    let nodo = document.getElementById("pz");
+    const topeQr = Date.now() + 1200;
+    while (Date.now() < topeQr && (!nodo || !nodo.querySelector('img[alt="QR Validación"]'))) {
+      await new Promise((r) => setTimeout(r, 50));
+      nodo = document.getElementById("pz");
+    }
+    if (!nodo) throw new Error("No se encontró el documento para generar el PDF.");
+    const anexos = fichas.map((f) => ({ url: urlFicha(f), nombre: f.nombre }));
+    return prepararDocumentoPdf(nodo, tituloDe(c), { anexos, dibujo: DIBUJO_LIVIANO });
+  };
+  // A quien va: quien recibe en la obra o, si no, el correo de la ficha del
+  // cliente.
+  const destinatarioDe = (c) => {
+    const obra = (obras || []).find((o) => o.id === c?.obraId);
+    const ficha = obra ? clienteDeObra(clientes || [], obra) : null;
+    return {
+      correo: obra?.recibeEmail || ficha?.email || "",
+      contacto: obra?.recibeEmail ? (obra?.recibeNombre || "") : (ficha?.contacto || obra?.recibeNombre || ""),
+    };
+  };
+  const marcarCertEnviada = (certId, { para, fecha }) => {
+    setCerts((prev) => prev.map((x) => (x.id === certId ? { ...x, enviadaEn: fecha, enviadaA: para } : x)));
+    setSel((prev) => (prev && prev.id === certId ? { ...prev, enviadaEn: fecha, enviadaA: para } : prev));
+  };
+
   // Sin fichas se imprime como siempre: la pagina tal cual, con su texto
   // nitido. Con fichas se imprime el PDF ya unido (ver generarPdf).
   const imprimirCon = (c, fichas) => {
@@ -645,7 +685,7 @@ export default function Certificaciones({ctx}){
   // o botones de creación (+ Certificación, + Recertificación) en la lista.
   // Mismos botones y mismo orden que en informes y cotizaciones.
   const accionesCertRef = useRef({});
-  useEffect(() => { accionesCertRef.current = { editarCertificacion, descargarPdf, imprimir }; });
+  useEffect(() => { accionesCertRef.current = { editarCertificacion, descargarPdf, imprimir, enviarPorCorreo }; });
   useAccionesPantalla(
     sel && !nueva ? (
       <div style={{ display: "flex", gap: 2, alignItems: "center", flexWrap: "nowrap" }}>
@@ -657,6 +697,10 @@ export default function Certificaciones({ctx}){
         </Button>
         <Button variante="texto" tam="sm" onClick={() => accionesCertRef.current.imprimir(sel)}>
           Imprimir
+        </Button>
+        <Button variante="texto" tam="sm" icono="enviar" title="Enviar la certificación al cliente por correo"
+          onClick={() => accionesCertRef.current.enviarPorCorreo(sel)}>
+          Enviar
         </Button>
         <Button
           variante="oscuro"
@@ -1185,10 +1229,27 @@ export default function Certificaciones({ctx}){
             const { cert, accion } = hojaFichas;
             setHojaFichas(null);
             if (accion === "imprimir") imprimirCon(cert, fichas);
+            else if (accion === "enviar") setEnviandoCert({ cert, fichas });
             else generarPdf(cert, fichas);
           }}
         />
       )}
+
+      {enviandoCert && (() => {
+        const { cert, fichas } = enviandoCert;
+        const { correo, contacto } = destinatarioDe(cert);
+        return (
+          <EnviarCertificacion
+            key={cert.id}
+            cert={cert}
+            correo={correo}
+            contacto={contacto}
+            prepararPdf={() => pdfParaEnviar(cert, fichas)}
+            onCerrar={() => setEnviandoCert(null)}
+            onEnviado={(info) => marcarCertEnviada(cert.id, info)}
+          />
+        );
+      })()}
     </div>
   );
 }

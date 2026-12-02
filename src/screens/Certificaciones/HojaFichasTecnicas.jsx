@@ -60,7 +60,9 @@ export default function HojaFichasTecnicas({ cert, abierta, onCerrar, onDescarga
   const delSistema = fichas.filter((f) => f.aplica);
   const otras = fichas.filter((f) => !f.aplica);
   const cuantas = elegidas.size;
-  const verbo = accion === "imprimir" ? "Imprimir" : "Descargar";
+  // Al enviar por correo este paso solo elige las fichas: el envio viene
+  // despues, en la ventana del correo.
+  const verbo = accion === "imprimir" ? "Imprimir" : accion === "enviar" ? "Continuar" : "Descargar";
   const titulo = (texto) => (
     <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: ".04em", textTransform: "uppercase", color: "var(--text-secondary, #6e6e73)", margin: "14px 0 2px" }}>
       {texto}
@@ -78,7 +80,7 @@ export default function HojaFichasTecnicas({ cert, abierta, onCerrar, onDescarga
           <Button variante="texto" onClick={onCerrar}>Cancelar</Button>
           <Button
             variante="oscuro"
-            icono={accion === "imprimir" ? "imprimir" : "descargar"}
+            icono={accion === "imprimir" ? "imprimir" : accion === "enviar" ? "enviar" : "descargar"}
             onClick={() => onDescargar(fichas.filter((f) => elegidas.has(f.id)))}
           >
             {cuantas ? `${verbo} con ${cuantas} ficha${cuantas === 1 ? "" : "s"}` : `${verbo} sin fichas`}

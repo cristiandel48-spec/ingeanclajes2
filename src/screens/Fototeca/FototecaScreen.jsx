@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import FototecaObra from "../Obras/FototecaObra";
 import Badge from "../../components/ui/Badge";
 import { CD, SI, B } from "../../styles/tokens";
@@ -27,10 +27,17 @@ export default function FototecaScreen({ ctx }) {
     };
   }, [limpiarIntencion]);
 
+  // La obra con la que se llego (desde la ficha de una obra) se abre UNA vez.
+  // Antes se volvia a forzar cada vez que cambiaba la lista de obras: al
+  // elegir otra obra aqui se cargaban sus fotos, la lista cambiaba y la
+  // pantalla saltaba de vuelta a la obra de origen.
+  const intencionAplicada = useRef(obraIdSeleccionada);
   useEffect(() => {
-    if (obraIdIntencion && obras.some((o) => o.id === obraIdIntencion)) {
-      setObraIdSeleccionada(obraIdIntencion);
-    }
+    if (!obraIdIntencion || intencionAplicada.current === obraIdIntencion) return;
+    // Si la obra todavia no ha cargado, se espera a que llegue.
+    if (!obras.some((o) => o.id === obraIdIntencion)) return;
+    intencionAplicada.current = obraIdIntencion;
+    setObraIdSeleccionada(obraIdIntencion);
   }, [obraIdIntencion, obras]);
 
   // Asegurar carga de fotos de la obra seleccionada

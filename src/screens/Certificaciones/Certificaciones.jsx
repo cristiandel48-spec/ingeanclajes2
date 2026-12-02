@@ -731,7 +731,7 @@ export default function Certificaciones({ctx}){
   // abrirNuevaCertificacion tambien va por la ref: el boton de la barra se
   // publica una vez y, sin esto, abria el formulario con las obras y
   // cotizaciones de cuando se entro a la pantalla.
-  useEffect(() => { accionesCertRef.current = { editarCertificacion, descargarPdf, imprimir, enviarPorCorreo, abrirNuevaCertificacion }; });
+  useEffect(() => { accionesCertRef.current = { editarCertificacion, descargarPdf, imprimir, enviarPorCorreo, abrirNuevaCertificacion, eliminarCertificacion }; });
   useAccionesPantalla(
     sel && !nueva ? (
       <div style={{ display: "flex", gap: 2, alignItems: "center", flexWrap: "nowrap" }}>
@@ -748,6 +748,13 @@ export default function Certificaciones({ctx}){
           onClick={() => accionesCertRef.current.enviarPorCorreo(sel)}>
           Enviar
         </Button>
+        {puedeEliminar && (
+          <Button variante="texto" tam="sm" icono="papelera" title="Eliminar esta certificación"
+            style={{ color: "var(--danger, #b3261e)" }}
+            onClick={() => accionesCertRef.current.eliminarCertificacion(sel)}>
+            Eliminar
+          </Button>
+        )}
         <Button
           variante="oscuro"
           tam="sm"

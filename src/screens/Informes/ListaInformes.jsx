@@ -27,6 +27,22 @@ const REJILLA_TABLA = {
 // Por debajo de este ancho las columnas ya no caben: la tabla se desliza de
 // lado en vez de recortar los botones.
 const ANCHO_MINIMO_TABLA = 1184;
+// Cuando la tabla se desliza, la columna de acciones queda pegada al borde
+// derecho: si no, Editar y Eliminar quedaban fuera de la vista y nadie
+// sabia que habia que correr la tabla para verlos. Cubre el relleno de la
+// fila (10px 16px) para que lo que pasa por debajo no asome, y hereda el
+// fondo de la fila (zebra y hover incluidos).
+const ACCIONES_FIJAS = {
+  position: "sticky",
+  right: 0,
+  zIndex: 1,
+  alignSelf: "stretch",
+  alignItems: "center",
+  margin: "-10px -16px -10px -10px",
+  padding: "10px 16px 10px 10px",
+  background: "inherit",
+  boxShadow: "-10px 0 10px -10px rgba(0, 0, 0, 0.18)",
+};
 
 function enMilis(fecha) {
   if (!fecha) return 0;
@@ -380,7 +396,7 @@ export default function ListaInformes({ informes = [], acciones = {}, estadosFir
                 <div>Actividades</div>
                 <div>Personal</div>
                 <div>Fotos</div>
-                <div style={{ textAlign: "right" }}>Acciones</div>
+                <div style={{ textAlign: "right", ...(tablaEstrecha ? { ...ACCIONES_FIJAS, display: "flex", justifyContent: "flex-end" } : {}) }}>Acciones</div>
               </div>
 
               {informesFiltrados.map((inf, idx) => (
@@ -390,6 +406,7 @@ export default function ListaInformes({ informes = [], acciones = {}, estadosFir
                   acciones={acciones}
                   estadoFirma={estadosFirma[inf.id]}
                   zebra={idx % 2 === 1}
+                  accionesFijas={tablaEstrecha}
                 />
               ))}
             </div>
@@ -764,7 +781,7 @@ function TarjetaInformeApple({ informe: inf, acciones, estadoFirma }) {
   );
 }
 
-function FilaTablaInforme({ informe: inf, acciones, estadoFirma, zebra }) {
+function FilaTablaInforme({ informe: inf, acciones, estadoFirma, zebra, accionesFijas = false }) {
   const fotos = contarFotos(inf);
   const actividades = contarActividades(inf);
   const operarios = (inf.personal || []).length;
@@ -860,7 +877,7 @@ function FilaTablaInforme({ informe: inf, acciones, estadoFirma, zebra }) {
         </span>
       </div>
 
-      <div style={{ minWidth: 0, display: "flex", gap: 6, justifyContent: "flex-end", flexWrap: "nowrap", whiteSpace: "nowrap" }} onClick={(e) => e.stopPropagation()}>
+      <div style={{ minWidth: 0, display: "flex", gap: 6, justifyContent: "flex-end", flexWrap: "nowrap", whiteSpace: "nowrap", ...(accionesFijas ? ACCIONES_FIJAS : {}) }} onClick={(e) => e.stopPropagation()}>
         <button
           type="button"
           onClick={() => acciones.ver?.(inf)}

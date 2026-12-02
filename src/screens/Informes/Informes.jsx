@@ -861,6 +861,7 @@ export default function Informes({ctx}){
       imprimir: () => imprimirInforme(sel),
       descargar: () => descargarPdf(sel),
       enviarFirma: () => abrirEnvioFirma(),
+      eliminar: () => eliminarInforme(sel),
     };
   });
   useAccionesPantalla(
@@ -878,6 +879,13 @@ export default function Informes({ctx}){
         <Button variante="texto" tam="sm" onClick={() => accionesInformeRef.current.enviarFirma()} title="Envía el informe al cliente para que firme el recibido">
           Enviar para firma
         </Button>
+        {puedeEliminar && (
+          <Button variante="texto" tam="sm" icono="papelera" title="Eliminar este informe"
+            style={{ color: "var(--danger, #b3261e)" }}
+            onClick={() => accionesInformeRef.current.eliminar()}>
+            Eliminar
+          </Button>
+        )}
         <Button
           variante="oscuro"
           tam="sm"

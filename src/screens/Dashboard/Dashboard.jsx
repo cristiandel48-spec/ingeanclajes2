@@ -1,4 +1,6 @@
 import { fmt, fmtD, today } from "../../lib/format";
+import { lineaDeTemporada, saludoDeTemporada } from "../../lib/temporadaNavidad";
+import { TarjetaNavidad } from "../../components/DecoracionNavidad";
 import { getQuoteActiveProposal } from "../../lib/cotizaciones";
 import { resumenVencimientos, etiquetaVencimiento, UMBRAL_URGENTE } from "../../lib/vencimientos";
 import { resumenSeguimiento, etiquetaSeguimiento, UMBRAL_POR_VENCER } from "../../lib/seguimientoCotizaciones";
@@ -344,6 +346,17 @@ export default function Dashboard({ ctx, go }) {
       ? "Camila"
       : "Equipo");
 
+  // Temporada de fin de año (1 de diciembre - 6 de enero).
+  const ahora = new Date();
+  const saludoTemporada = saludoDeTemporada(nombreUsuario, ahora);
+  const lineaTemporada = lineaDeTemporada(ahora);
+  // El balance es del año que termina: en enero, el anterior.
+  const anoBalance = String(ahora.getMonth() === 0 ? ahora.getFullYear() - 1 : ahora.getFullYear());
+  const obrasDelAno = obras.filter((o) =>
+    ["Finalizado", "Terminada"].includes(o.estado) &&
+    String(o.fechaFin || o.fechaInicio || "").startsWith(anoBalance)).length;
+  const certsDelAno = (Array.isArray(certs) ? certs : []).filter((c) => String(c?.fecha || "").startsWith(anoBalance)).length;
+
   const listaObrasActivas = obras.filter(
     (o) => o.estado !== "Cancelada" && o.estado !== "Finalizado" && o.estado !== "Terminada"
   );
@@ -421,12 +434,35 @@ export default function Dashboard({ ctx, go }) {
         }}
       >
         <div style={{ minWidth: 0 }}>
-          <PageHeader
-            eyebrow={formatFechaLegible(hoyIso) || "Centro de operaciones"}
-            titulo={`${saludo}, ${nombreUsuario}`}
-            subtitulo={atajos.length ? undefined : "Todo al día: sin compromisos, llamadas ni tareas pendientes."}
-            linea={false}
-          />
+          {/* Del 1 de diciembre al 6 de enero el saludo va en una tarjeta
+              festiva -rojo y verde, con el arbol, la campana y destellos-, con
+              cuanto falta para Navidad y el balance del año. El resto del año,
+              el saludo de siempre. */}
+          {saludoTemporada ? (
+            <div style={{ marginBottom: ESPACIO.lg }}>
+              <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: ".06em", textTransform: "uppercase",
+                color: "var(--text-tertiary)", marginBottom: 8 }}>
+                {formatFechaLegible(hoyIso)}
+              </div>
+              <TarjetaNavidad
+                titulo={saludoTemporada}
+                linea={lineaTemporada}
+                balance={(obrasDelAno > 0 || certsDelAno > 0)
+                  ? `En ${anoBalance} ${[
+                      obrasDelAno > 0 ? `entregamos ${obrasDelAno} ${obrasDelAno === 1 ? "obra" : "obras"}` : null,
+                      certsDelAno > 0 ? `emitimos ${certsDelAno} ${certsDelAno === 1 ? "certificación" : "certificaciones"}` : null,
+                    ].filter(Boolean).join(" y ")}. ¡Gracias al equipo!`
+                  : null}
+              />
+            </div>
+          ) : (
+            <PageHeader
+              eyebrow={formatFechaLegible(hoyIso) || "Centro de operaciones"}
+              titulo={`${saludo}, ${nombreUsuario}`}
+              subtitulo={atajos.length ? undefined : "Todo al día: sin compromisos, llamadas ni tareas pendientes."}
+              linea={false}
+            />
+          )}
 
           {atajos.length > 0 && (
             <div style={{ display: "flex", gap: ESPACIO.sm, flexWrap: "wrap", marginBottom: ESPACIO.lg }}>

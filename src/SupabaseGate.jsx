@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import * as backend from "./lib/backend";
 import CreditoDesarrollo from "./components/CreditoDesarrollo";
+import { BotonMusicaNavidad, GorroNavidad, GuirnaldaNavidad, NieveNavidad } from "./components/DecoracionNavidad";
+import { enTemporadaNavidad, esAnoNuevo } from "./lib/temporadaNavidad";
 import logoIngeanclajes from "./assets/logo-ingeanclajes.jpeg";
 import { SERVICIO_SUSPENDIDO } from "./lib/servicioEstado";
 import EstilosAcceso from "./styles/EstilosAcceso";
@@ -90,15 +92,18 @@ function Subtitulo({ children, style }) {
 // sombra dentro de otra caja es una capa de mas, y es justo lo que hacia
 // que esto pareciera un formulario web y no una aplicacion.
 function Pantalla({ children }) {
+  const navidad = enTemporadaNavidad();
   return (
     <div
       style={{
         minHeight: "100dvh",
         background: "var(--bg-app)",
         // Un halo del color de la marca, muy tenue, detras del contenido.
-        // Es lo unico decorativo de la pantalla.
-        backgroundImage:
-          "radial-gradient(60rem 32rem at 50% -8rem, var(--accent-tint), transparent 70%)",
+        // Es lo unico decorativo de la pantalla. En fin de año, dos halos:
+        // rojo arriba y verde abajo.
+        backgroundImage: navidad
+          ? "radial-gradient(50rem 28rem at 15% -6rem, rgba(214, 40, 57, .22), transparent 70%), radial-gradient(50rem 28rem at 85% 110%, rgba(20, 107, 58, .22), transparent 70%)"
+          : "radial-gradient(60rem 32rem at 50% -8rem, var(--accent-tint), transparent 70%)",
         padding: "40px 20px",
         display: "flex",
         alignItems: "center",
@@ -108,7 +113,10 @@ function Pantalla({ children }) {
       }}
     >
       <EstilosAcceso />
-      <div style={{ maxWidth: 380, width: "100%" }}>
+      {/* Fin de año (1 de diciembre - 6 de enero): luces arriba y nieve. */}
+      <GuirnaldaNavidad arriba />
+      <NieveNavidad />
+      <div style={{ maxWidth: 380, width: "100%", position: "relative", zIndex: 31 }}>
         {children}
         <CreditoDesarrollo style={{ marginTop: 32 }} />
       </div>
@@ -121,6 +129,9 @@ function Pantalla({ children }) {
 function Encabezado() {
   return (
     <div style={{ display: "flex", justifyContent: "center", marginBottom: 24 }}>
+      {/* En fin de año el icono lleva gorro navideño, ladeado en la esquina. */}
+      <div style={{ position: "relative" }}>
+      <GorroNavidad style={{ top: -22, right: -20, transform: "rotate(18deg)", zIndex: 2 }} />
       <div
         style={{
           width: 64, height: 64,
@@ -142,6 +153,7 @@ function Encabezado() {
           alt=""
           style={{ width: 52, height: 52, objectFit: "contain" }}
         />
+      </div>
       </div>
     </div>
   );
@@ -574,6 +586,16 @@ export default function SupabaseGate({ children }) {
         <Encabezado />
 
         <Titulo>Inicia sesión</Titulo>
+        {enTemporadaNavidad() && (
+          <Subtitulo style={{ marginTop: 2, maxWidth: "none", fontSize: 16, fontWeight: 700, color: "#d62839" }}>
+            {esAnoNuevo() ? "🎆 ¡Feliz Año Nuevo! 🎆" : "🎄 ¡Felices fiestas! 🎁"}
+          </Subtitulo>
+        )}
+        {enTemporadaNavidad() && (
+          <div style={{ display: "flex", justifyContent: "center", marginTop: 10 }}>
+            <BotonMusicaNavidad />
+          </div>
+        )}
         <div style={{ height: 20 }} />
 
         {error ? <div style={{ marginBottom: 18 }}><Callout tono="peligro">{error}</Callout></div> : null}

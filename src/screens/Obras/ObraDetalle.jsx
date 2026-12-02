@@ -166,12 +166,24 @@ export default function ObraDetalle({obraId,ctx,onVolver}){
     }).then((irAlActa) => { if (irAlActa) setDetTab("acta"); });
   }, [detTab, bloqueada, estadosActasListos, motivoActa, obraId]);
 
+  // `onVolver` (una flecha nueva en cada render de Obras) e `irAPantalla` (que
+  // tampoco es estable) se guardan en una ref y los botones de la barra los
+  // llaman por ahi. Antes eran dependencias de useAccionesPantalla: publicar los
+  // botones re-renderiza Obras, eso traia un onVolver nuevo, que volvia a
+  // publicar los botones... y React avisaba «Maximum update depth exceeded».
+  const vigentes = useRef({ onVolver, irAPantalla });
+  useEffect(() => {
+    vigentes.current = { onVolver, irAPantalla };
+  });
+
+  const volver = () => vigentes.current.onVolver?.();
+
   const irACrearInforme = () => {
-    irAPantalla("informes", { obraId });
+    vigentes.current.irAPantalla("informes", { obraId });
   };
 
   const irACertificar = () => {
-    irAPantalla("certificaciones", { obraId });
+    vigentes.current.irAPantalla("certificaciones", { obraId });
   };
 
   // Volver, Crear informe y Certificar van en la barra de arriba, que no se
@@ -179,7 +191,7 @@ export default function ObraDetalle({obraId,ctx,onVolver}){
     useAccionesPantalla(
     oAct ? (
       <div style={{ display: "flex", gap: 2, alignItems: "center", flexWrap: "nowrap" }}>
-        <Button variante="texto" tam="sm" icono="flechaIzq" onClick={onVolver}>
+        <Button variante="texto" tam="sm" icono="flechaIzq" onClick={volver}>
           Obras
         </Button>
         {/* Con icono: en el telefono los botones quedan solo con el icono y
@@ -208,7 +220,7 @@ export default function ObraDetalle({obraId,ctx,onVolver}){
         </Button>
       </div>
     ) : null,
-    [obraId, Boolean(oAct), oAct?.avance, tieneActa, onVolver, irAPantalla]
+    [obraId, Boolean(oAct), oAct?.avance, tieneActa]
   );
   // En el telefono, junto a los botones, el titulo tiene unos 45px y «Obra
   // OB-0057» quedaba en «Obr…». Alli dice solo «Obra»: el numero ya esta en la

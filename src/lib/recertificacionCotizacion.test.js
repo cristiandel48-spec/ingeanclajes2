@@ -40,6 +40,22 @@ describe("itemsDeRecertificacion", () => {
     expect(r).toHaveLength(1);
     expect(r[0].desc).toContain("LINEA DE VIDA HORIZONTAL");
   });
+  it("los caminaderos van por metro en su propia linea, no en la global", () => {
+    const r = itemsDeRecertificacion([
+      { desc: "CAMINADERO EN REJILLA GALVANIZADA", cant: 30, unit: "ML", vu: 410000 },
+      { desc: "PUNTO DE ANCLAJE", cant: 2, unit: "UND", vu: 1 },
+    ], CAT);
+    expect(r[0]).toEqual({ desc: "RECERTIFICACIÓN CAMINADERO EN REJILLA GALVANIZADA", cant: 30, unit: "ML", vu: 0 });
+    expect(r[1].desc).toBe("RECERTIFICACIÓN ANUAL DE 2 PUNTO DE ANCLAJE");
+  });
+  it("usa el precio de recertificacion de caminaderos del catalogo si existe", () => {
+    const cat = [
+      { descripcion: "RECERTIFICACION CAMINADEROS", categoria: "Servicios", unidad: "ML", precioBase: 38000 },
+      { descripcion: "RECERTIFICACION ANUAL", categoria: "Servicios", unidad: "Global", precioBase: 650000 },
+    ];
+    const r = itemsDeRecertificacion([{ desc: "PASARELA DE SEGURIDAD EN CUBIERTA", cant: 12, unit: "ML", vu: 1 }], cat);
+    expect(r).toEqual([{ desc: "RECERTIFICACIÓN PASARELA DE SEGURIDAD EN CUBIERTA", cant: 12, unit: "ML", vu: 38000 }]);
+  });
   it("sin items usa el sistema de la certificacion", () => {
     expect(itemsDeRecertificacion([], CAT, { sistemaRespaldo: "Línea de vida horizontal" })[0].desc)
       .toBe("RECERTIFICACIÓN ANUAL DE LÍNEA DE VIDA HORIZONTAL");

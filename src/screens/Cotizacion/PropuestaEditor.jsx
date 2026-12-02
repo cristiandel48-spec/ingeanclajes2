@@ -112,7 +112,9 @@ export default function PropuestaEditor({
         vistos.add(key);
         list.push({
           id: key,
-          label: nombre,
+          // Una categoria escrita toda en minuscula en el Catalogo
+          // -«caminaderos»- sale con su inicial en mayuscula, como las demas.
+          label: nombre === nombre.toLowerCase() ? nombre.charAt(0).toUpperCase() + nombre.slice(1) : nombre,
           catIndex: idx,
           rawCategoria: nombre,
         });
@@ -125,6 +127,9 @@ export default function PropuestaEditor({
       { id: "puntos_anclaje", label: "Puntos de anclaje", rawCategoria: "Anclajes" },
       { id: "estructuras_metalicas", label: "Estructuras metálicas", rawCategoria: "Estructuras Metálicas" },
       { id: "obra_blanca", label: "Obra blanca", rawCategoria: "Obra blanca" },
+      // Caminaderos: tiene su titulo, saludo y definiciones propias, asi que
+      // se ofrece aunque el Catalogo todavia no tenga la categoria.
+      { id: "caminaderos", label: "Caminaderos", rawCategoria: "caminaderos" },
     ];
 
     estandares.forEach((est) => {

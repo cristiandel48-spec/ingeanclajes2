@@ -1073,6 +1073,28 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
           </div>
         </div>
       `;
+      // Caminaderos: caian en las definiciones genericas, que hablan de
+      // puntos de anclaje y de la linea de vida y nada del caminadero que se
+      // estaba cotizando.
+      if(tipo === "caminaderos") return `
+        <div class="def-list">
+          <div class="def-row">
+            <div class="def-term">Trabajo en altura</div>
+            <div class="def-body">Se considera toda actividad, labor o trabajo que se deba realizar a una altura física igual o superior a <strong>2 metros desde el piso</strong>.</div>
+          </div>
+          <div class="def-row">
+            <div class="def-term">Caminadero</div>
+            <div class="def-body">
+              <p>Superficie de tránsito fija, instalada sobre la cubierta o la estructura, que permite llegar de forma segura a equipos, canales y zonas de mantenimiento sin pisar directamente la cubierta, que puede no soportar el peso de una persona.</p>
+              <ul class="def-bullets">
+                <li>Se fabrica en rejilla o lámina antideslizante y se fija a la estructura mediante soportes que reparten la carga sobre la cubierta.</li>
+                <li>Cuando el recorrido pasa cerca de un borde o de una zona sin protección, se complementa con baranda o pasamanos, o con una línea de vida a la que el trabajador se conecta mientras transita.</li>
+                <li>El diseño, la instalación y la certificación del sistema se hacen conforme a la Resolución 4272 de 2021.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      `;
       if(tipo === "obra_blanca") return `
         <div class="def-list">
           <div class="def-row">

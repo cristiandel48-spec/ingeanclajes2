@@ -34,6 +34,12 @@ export function precioDelCatalogo(catalogoItems, descripcion) {
   return 0;
 }
 
+// Caminaderos y pasarelas: se recertifican por metro, cada uno en su linea,
+// con el precio de «RECERTIFICACION CAMINADERO» si existe en el Catalogo. Antes
+// quedaban dentro de la linea global de recertificacion anual.
+const DESC_RECERT_CAMINADERO = ["RECERTIFICACION CAMINADERO", "RECERTIFICACION CAMINADEROS", "RECERTIFICACION DE CAMINADEROS"];
+const esCaminadero = (it) => /\b(CAMINADER\w*|PASAREL\w*)\b/.test(sinTildes(it.desc));
+
 const esLineaDeVidaPorMetros = (it) =>
   /\bLINEA(S)? DE VIDA\b/.test(sinTildes(it.desc)) &&
   !/\bESCALERA\b/.test(sinTildes(it.desc)) &&
@@ -58,8 +64,11 @@ export function itemsDeRecertificacion(itemsOriginales = [], catalogoItems = [],
   const precioLinea = precioDelCatalogo(catalogoItems, DESC_RECERT_LINEA);
   const precioAnual = precioDelCatalogo(catalogoItems, DESC_RECERT_ANUAL);
 
-  const lineas = items.filter(esLineaDeVidaPorMetros);
-  const otros = items.filter((it) => !esLineaDeVidaPorMetros(it));
+  const precioCaminadero = DESC_RECERT_CAMINADERO.map((d) => precioDelCatalogo(catalogoItems, d)).find((v) => v > 0) || 0;
+
+  const caminaderos = items.filter(esCaminadero);
+  const lineas = items.filter((it) => !esCaminadero(it) && esLineaDeVidaPorMetros(it));
+  const otros = items.filter((it) => !esCaminadero(it) && !esLineaDeVidaPorMetros(it));
 
   const resultado = lineas.map((it) => ({
     desc: `RECERTIFICACIÓN ${String(it.desc).trim().toUpperCase()}`,
@@ -67,6 +76,17 @@ export function itemsDeRecertificacion(itemsOriginales = [], catalogoItems = [],
     unit: "ML",
     vu: precioLinea,
   }));
+  // Si no hay precio de recertificacion de caminaderos en el Catalogo, la
+  // linea sale en $0 a proposito: mejor que se vea y se llene que cobrar el
+  // metro de linea de vida por un caminadero.
+  for (const it of caminaderos) {
+    resultado.push({
+      desc: `RECERTIFICACIÓN ${String(it.desc).trim().toUpperCase()}`,
+      cant: Number(it.cant) || 0,
+      unit: String(it.unit || "ML"),
+      vu: precioCaminadero,
+    });
+  }
 
   if (otros.length) {
     const nombres = otros.map((it) => {

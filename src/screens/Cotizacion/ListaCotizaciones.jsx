@@ -11,7 +11,7 @@ import {
 import { getQuoteActiveProposal, getTipoCotizacionLabel, resolverTipoCotizacion, totalDeCotizacion } from "../../lib/cotizaciones";
 import { TEXTOS_DOCUMENTO_DEFAULT } from "../../lib/cotizacionTextos";
 import { useMediaQuery, useIsMobile } from "../../hooks/useMediaQuery";
-import { ACCIONES_FIJAS, useTablaEstrecha } from "../../hooks/useTablaEstrecha";
+import { ACCIONES_FIJAS, useCabeceraSincronizada, useTablaEstrecha } from "../../hooks/useTablaEstrecha";
 import { BarraFija, CABECERA_FIJA, ConmutadorVista, EmptyState } from "../../components/ui";
 import { DOS_RENGLONES } from "../../styles/designTokens";
 
@@ -58,7 +58,7 @@ function enMilis(fecha) {
 // Columnas de la tabla, las mismas para la cabecera y para cada fila. La de
 // acciones tiene ancho fijo y cada boton su sitio: antes no cabian, se
 // montaban sobre el estado y la ✕ de rechazar corria a los demas.
-const COLUMNAS_TABLA = "92px minmax(180px, 1.8fr) minmax(160px, 1.5fr) 104px 116px 116px 318px";
+const COLUMNAS_TABLA = "84px minmax(140px, 1.8fr) minmax(130px, 1.5fr) 88px 112px 108px 308px";
 const REJILLA_TABLA = {
   display: "grid",
   gridTemplateColumns: COLUMNAS_TABLA,
@@ -68,7 +68,7 @@ const REJILLA_TABLA = {
 };
 // Por debajo de este ancho las columnas ya no caben: la tabla se desliza de
 // lado con las acciones pegadas a la derecha.
-const ANCHO_MINIMO_TABLA = 1214;
+const ANCHO_MINIMO_TABLA = 1076;
 
 // Botones de la fila, con el mismo aspecto que los de Informes.
 const BOTON_FILA = {
@@ -92,6 +92,7 @@ const BOTON_ICONO = {
 export default function ListaCotizaciones({ cotizaciones = [], acciones = {} }) {
   const isMobile = useMediaQuery("(max-width: 768px)");
   const [refTabla, tablaEstrecha] = useTablaEstrecha(ANCHO_MINIMO_TABLA);
+  const [refCabecera, alDeslizarTabla] = useCabeceraSincronizada();
   const [busqueda, setBusqueda] = useState("");
   const [estadoFiltro, setEstadoFiltro] = useState("Todas");
   const [tipoFiltro, setTipoFiltro] = useState("todos");
@@ -549,14 +550,16 @@ export default function ListaCotizaciones({ cotizaciones = [], acciones = {} }) 
             boxShadow: "none",
           }}
         >
-          <div style={{ overflowX: tablaEstrecha ? "auto" : "visible", width: "100%" }}>
-            <div style={{ minWidth: tablaEstrecha ? ANCHO_MINIMO_TABLA : 0 }}>
+          {/* Los titulos van aparte de las filas y siempre pegados arriba al
+              bajar. Si la tabla no cabe y se desliza de lado, los titulos se
+              corren junto con ella: dentro del mismo contenedor deslizable no
+              podian quedarse pegados arriba y se perdian al bajar. */}
+          <div style={{ ...CABECERA_FIJA, background: "var(--surface-subtle, #fbfbfd)" }}>
+            <div ref={refCabecera} style={{ overflowX: "hidden" }}>
               <div
                 style={{
-                  // Deslizandose de lado la cabecera no puede quedarse pegada
-                  // arriba (el contenedor que se desliza la corta).
-                  ...(tablaEstrecha ? {} : CABECERA_FIJA),
                   ...REJILLA_TABLA,
+                  minWidth: tablaEstrecha ? ANCHO_MINIMO_TABLA : 0,
                   background: "var(--surface-subtle, #fbfbfd)",
                   borderBottom: "1px solid var(--border, rgba(0,0,0,0.08))",
                   fontSize: 11,
@@ -574,19 +577,21 @@ export default function ListaCotizaciones({ cotizaciones = [], acciones = {} }) 
                 <span style={{ textAlign: "center" }}>Estado</span>
                 <span style={{ textAlign: "right", ...(tablaEstrecha ? { ...ACCIONES_FIJAS, display: "flex", justifyContent: "flex-end" } : {}) }}>Acciones</span>
               </div>
+            </div>
+          </div>
 
-              <div style={{ display: "flex", flexDirection: "column" }}>
-                {filtradas.map((c, idx) => (
-                  <FilaTablaCotizacion
-                    key={c.id}
-                    cotizacion={c}
-                    acciones={acciones}
-                    zebra={idx % 2 === 1}
-                    accionesFijas={tablaEstrecha}
-                    onInspeccionar={() => abrirCotizacion(c)}
-                  />
-                ))}
-              </div>
+          <div onScroll={alDeslizarTabla} style={{ overflowX: tablaEstrecha ? "auto" : "visible", width: "100%" }}>
+            <div style={{ minWidth: tablaEstrecha ? ANCHO_MINIMO_TABLA : 0, display: "flex", flexDirection: "column" }}>
+              {filtradas.map((c, idx) => (
+                <FilaTablaCotizacion
+                  key={c.id}
+                  cotizacion={c}
+                  acciones={acciones}
+                  zebra={idx % 2 === 1}
+                  accionesFijas={tablaEstrecha}
+                  onInspeccionar={() => abrirCotizacion(c)}
+                />
+              ))}
             </div>
           </div>
         </div>
@@ -1113,7 +1118,7 @@ function FilaTablaCotizacion({ cotizacion: c, acciones, zebra, onInspeccionar, a
           para que Eliminar no se corra de fila a fila. */}
       <div
         onClick={(e) => e.stopPropagation()}
-        style={{ minWidth: 0, display: "flex", gap: 6, justifyContent: "flex-end", flexWrap: "nowrap", whiteSpace: "nowrap", ...(accionesFijas ? ACCIONES_FIJAS : {}) }}
+        style={{ minWidth: 0, display: "flex", gap: 4, justifyContent: "flex-end", flexWrap: "nowrap", whiteSpace: "nowrap", ...(accionesFijas ? ACCIONES_FIJAS : {}) }}
       >
         <button
           type="button"

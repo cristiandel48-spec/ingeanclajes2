@@ -1,6 +1,7 @@
 import { useMemo, useState, useEffect, useRef } from "react";
 import { fmtD } from "../../lib/format";
 import { useIsMobile } from "../../hooks/useMediaQuery";
+import { ACCIONES_FIJAS, useCabeceraSincronizada, useTablaEstrecha } from "../../hooks/useTablaEstrecha";
 import { BarraFija, CABECERA_FIJA, ConmutadorVista, EmptyState, StatusPill } from "../../components/ui";
 import { ESTADO_FIRMA } from "../../lib/firmaRecibido";
 import Icono from "../../components/ui/Icono";
@@ -27,22 +28,6 @@ const REJILLA_TABLA = {
 // Por debajo de este ancho las columnas ya no caben: la tabla se desliza de
 // lado en vez de recortar los botones.
 const ANCHO_MINIMO_TABLA = 1184;
-// Cuando la tabla se desliza, la columna de acciones queda pegada al borde
-// derecho: si no, Editar y Eliminar quedaban fuera de la vista y nadie
-// sabia que habia que correr la tabla para verlos. Cubre el relleno de la
-// fila (10px 16px) para que lo que pasa por debajo no asome, y hereda el
-// fondo de la fila (zebra y hover incluidos).
-const ACCIONES_FIJAS = {
-  position: "sticky",
-  right: 0,
-  zIndex: 1,
-  alignSelf: "stretch",
-  alignItems: "center",
-  margin: "-10px -16px -10px -10px",
-  padding: "10px 16px 10px 10px",
-  background: "inherit",
-  boxShadow: "-10px 0 10px -10px rgba(0, 0, 0, 0.18)",
-};
 
 function enMilis(fecha) {
   if (!fecha) return 0;
@@ -74,19 +59,10 @@ function MarcaFirma({ estado }) {
 
 export default function ListaInformes({ informes = [], acciones = {}, estadosFirma = {} }) {
   const isMobile = useIsMobile();
-  // Se mide el espacio que de verdad tiene la tabla, no la ventana: la tabla
-  // va al lado del menu lateral y con zoom del navegador (125-150 %) la
-  // ventana parecia ancha pero la tabla no cabia; su final -Editar y la
-  // papelera- quedaba recortado sin forma de llegar a el.
-  const [nodoTabla, setNodoTabla] = useState(null);
-  const [anchoTabla, setAnchoTabla] = useState(Infinity);
-  useEffect(() => {
-    if (!nodoTabla || typeof ResizeObserver !== "function") return undefined;
-    const observador = new ResizeObserver(() => setAnchoTabla(nodoTabla.clientWidth));
-    observador.observe(nodoTabla);
-    return () => observador.disconnect();
-  }, [nodoTabla]);
-  const tablaEstrecha = anchoTabla < ANCHO_MINIMO_TABLA;
+  // Se mide el espacio que de verdad tiene la tabla, no la ventana (ver
+  // useTablaEstrecha).
+  const [setNodoTabla, tablaEstrecha] = useTablaEstrecha(ANCHO_MINIMO_TABLA);
+  const [refCabecera, alDeslizarTabla] = useCabeceraSincronizada();
   const [busqueda, setBusqueda] = useState("");
   const [estadoFiltro, setEstadoFiltro] = useState("Todos");
   const [orden, setOrden] = useState("recientes");
@@ -382,16 +358,16 @@ export default function ListaInformes({ informes = [], acciones = {}, estadosFir
             boxShadow: "none",
           }}
         >
-          <div style={{ overflowX: tablaEstrecha ? "auto" : "visible", width: "100%" }}>
-            <div style={{ minWidth: tablaEstrecha ? ANCHO_MINIMO_TABLA : 0 }}>
-              {/* Cabecera de la tabla. Con la tabla estrecha queda dentro del
-                  contenedor con scroll lateral, y ahi no puede pegarse a la
-                  pantalla: el sticky la empujaba hacia abajo el alto de los
-                  filtros y quedaba encima de las primeras filas. */}
+          {/* Los titulos van aparte de las filas y siempre pegados arriba al
+              bajar. Si la tabla no cabe y se desliza de lado, los titulos se
+              corren junto con ella: dentro del mismo contenedor deslizable no
+              podian quedarse pegados arriba y se perdian al bajar. */}
+          <div style={{ ...CABECERA_FIJA, background: "var(--surface-subtle, #f5f5f7)" }}>
+            <div ref={refCabecera} style={{ overflowX: "hidden" }}>
               <div
                 style={{
-                  ...(tablaEstrecha ? {} : CABECERA_FIJA),
                   ...REJILLA_TABLA,
+                  minWidth: tablaEstrecha ? ANCHO_MINIMO_TABLA : 0,
                   background: "var(--surface-subtle, #f5f5f7)",
                   borderBottom: "1px solid var(--border, rgba(0, 0, 0, 0.08))",
                   fontSize: 11,
@@ -411,7 +387,11 @@ export default function ListaInformes({ informes = [], acciones = {}, estadosFir
                 <div>Fotos</div>
                 <div style={{ textAlign: "right", ...(tablaEstrecha ? { ...ACCIONES_FIJAS, display: "flex", justifyContent: "flex-end" } : {}) }}>Acciones</div>
               </div>
+            </div>
+          </div>
 
+          <div onScroll={alDeslizarTabla} style={{ overflowX: tablaEstrecha ? "auto" : "visible", width: "100%" }}>
+            <div style={{ minWidth: tablaEstrecha ? ANCHO_MINIMO_TABLA : 0 }}>
               {informesFiltrados.map((inf, idx) => (
                 <FilaTablaInforme
                   key={inf.id}

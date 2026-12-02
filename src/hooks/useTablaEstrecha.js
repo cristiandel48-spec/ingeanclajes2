@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
  * ¿Cabe la tabla en el espacio que de verdad tiene? Se mide el contenedor,
@@ -19,6 +19,23 @@ export function useTablaEstrecha(anchoMinimo) {
     return () => observador.disconnect();
   }, [nodo]);
   return [setNodo, ancho < anchoMinimo];
+}
+
+/**
+ * Titulos de la tabla fuera del contenedor que se desliza de lado: asi
+ * quedan pegados arriba al bajar (dentro de ese contenedor no pueden), y se
+ * corren de lado junto con las filas.
+ *
+ * Devuelve [refCabecera, alDeslizar]: `refCabecera` va en el envoltorio de
+ * los titulos (con overflow oculto) y `alDeslizar` en el onScroll del
+ * contenedor de las filas.
+ */
+export function useCabeceraSincronizada() {
+  const refCabecera = useRef(null);
+  const alDeslizar = useCallback((e) => {
+    if (refCabecera.current) refCabecera.current.scrollLeft = e.currentTarget.scrollLeft;
+  }, []);
+  return [refCabecera, alDeslizar];
 }
 
 /**

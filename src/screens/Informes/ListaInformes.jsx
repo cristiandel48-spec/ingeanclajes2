@@ -365,6 +365,7 @@ export default function ListaInformes({ informes = [], acciones = {}, estadosFir
           <div style={{ ...CABECERA_FIJA, background: "var(--surface-subtle, #f5f5f7)" }}>
             <div ref={refCabecera} style={{ overflowX: "hidden" }}>
               <div
+                className="no-collapse-grid"
                 style={{
                   ...REJILLA_TABLA,
                   minWidth: tablaEstrecha ? ANCHO_MINIMO_TABLA : 0,
@@ -784,6 +785,9 @@ function FilaTablaInforme({ informe: inf, acciones, estadoFirma, zebra, acciones
   return (
     <div
       onClick={() => acciones.ver?.(inf)}
+      // En pantallas angostas la app apila en una columna toda rejilla de
+      // la pantalla; la tabla no: conserva sus columnas y se desliza de lado.
+      className="no-collapse-grid"
       style={{
         ...REJILLA_TABLA,
         background: zebra ? "var(--surface-subtle, #fafbfd)" : "var(--surface, #ffffff)",

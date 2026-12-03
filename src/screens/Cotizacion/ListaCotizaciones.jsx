@@ -437,11 +437,16 @@ export default function ListaCotizaciones({ cotizaciones = [], acciones = {} }) 
           ))}
         </select>
 
-        {/* Filtro por Obra */}
+        {/* Filtro por Obra. Con ancho tope: la lista toma el ancho del
+            nombre de obra mas largo y empujaba «Ordenar por» a otro
+            renglon, dejando un hueco grande encima de la tabla. */}
         <select
           value={obraFiltro}
           onChange={(e) => setObraFiltro(e.target.value)}
           style={{
+            width: 240,
+            maxWidth: "100%",
+            textOverflow: "ellipsis",
             background: "var(--surface, #ffffff)",
             border: "1px solid var(--border, rgba(0, 0, 0, 0.1))",
             borderRadius: 8,
@@ -557,6 +562,7 @@ export default function ListaCotizaciones({ cotizaciones = [], acciones = {} }) 
           <div style={{ ...CABECERA_FIJA, background: "var(--surface-subtle, #fbfbfd)" }}>
             <div ref={refCabecera} style={{ overflowX: "hidden" }}>
               <div
+                className="no-collapse-grid"
                 style={{
                   ...REJILLA_TABLA,
                   minWidth: tablaEstrecha ? ANCHO_MINIMO_TABLA : 0,
@@ -1027,6 +1033,9 @@ function FilaTablaCotizacion({ cotizacion: c, acciones, zebra, onInspeccionar, a
   return (
     <div
       onClick={onInspeccionar}
+      // En pantallas angostas la app apila en una columna toda rejilla de
+      // la pantalla; la tabla no: conserva sus columnas y se desliza de lado.
+      className="no-collapse-grid"
       style={{
         ...REJILLA_TABLA,
         background: zebra ? "var(--surface-subtle, #fafbfd)" : "var(--surface, #ffffff)",

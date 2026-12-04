@@ -178,8 +178,7 @@ function AppRoot() {
   }, [scr]);
 
   // Si la persona no tiene acceso a la pantalla actual, cae en la primera que
-  // si tenga. Pasa al entrar por primera vez -el estado arranca en el
-  // dashboard, que ahora es solo del administrador- o si le quitan un modulo
+  // si tenga: el dashboard, que tienen todos. Pasa si le quitan un modulo
   // estando dentro.
   const permitido = puedeVer(membresia, scr);
   const destino = permitido ? scr : pantallaInicial(membresia);

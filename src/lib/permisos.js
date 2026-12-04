@@ -44,17 +44,21 @@ export const MODULOS_CONTADOR = [
   "financiero",
 ];
 
-// Cada quien entra a lo que se le marca, más su lista personal de tareas, que
-// es suya y no muestra datos de nadie mas.
-export const MODULOS_MINIMOS = ["tareas"];
+// Cada quien entra a lo que se le marca, más dos pantallas que tiene todo el
+// mundo:
+// - dashboard: su inicio. Fue solo del Administrador mientras era el resumen
+//   economico; ahora cada quien ve ahi sus tareas, sus compromisos y como va
+//   el año, y de los modulos solo los que tenga marcados. La plata sigue
+//   siendo del Administrador (puedeVerDinero), no de quien entra al inicio.
+// - tareas: su lista personal, que no muestra datos de nadie mas.
+export const MODULOS_MINIMOS = ["dashboard", "tareas"];
 
 // Modulos del rol Administrador y de nadie mas. No se pueden conceder
 // marcando una casilla.
 //
 // - usuarios: si se pudiera dar, cualquiera con ese modulo se daria el resto.
-// - dashboard: es el resumen economico de la empresa.
 // - comisiones: es lo que se le paga a una persona por sus ventas.
-export const MODULOS_SOLO_ADMIN = ["usuarios", "dashboard", "auditoria", "comisiones"];
+export const MODULOS_SOLO_ADMIN = ["usuarios", "auditoria", "comisiones"];
 
 // Y esto solo lo ve el dueño, ni siquiera los demas administradores.
 // La auditoria estuvo abierta a los administradores; volvio a ser solo del
@@ -305,10 +309,11 @@ export function puedeCrearPersonal(membresia) {
   return puedeVer(membresia, "obras") || puedeVer(membresia, "horarios");
 }
 
-// Donde aterriza cada quien al entrar. El administrador cae en el dashboard;
-// los demas, en el primer modulo que tengan asignado, en el orden del menu.
-// null significa que la cuenta no tiene ningun modulo: hay que decirselo en
-// vez de dejar la pantalla en blanco.
+// Donde aterriza cada quien al entrar: en el dashboard, que ahora tiene todo
+// el que tenga la cuenta activa. Lo de abajo queda por si algun dia vuelve a
+// restringirse: entonces se cae en el primer modulo asignado, en el orden del
+// menu. null significa que la cuenta no ve nada (desactivada): hay que
+// decirselo en vez de dejar la pantalla en blanco.
 export function pantallaInicial(membresia) {
   const permitidos = modulosPermitidos(membresia);
   if (!permitidos.length) return null;

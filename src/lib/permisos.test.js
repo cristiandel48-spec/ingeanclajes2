@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   entidadesSinPermiso,
   modulosPermitidos,
+  pantallaInicial,
   puedeEscribirTabla,
+  puedeVerDinero,
   puedeVerPagoEmpleados,
   tieneAccesoTabla,
 } from "./permisos";
@@ -23,13 +25,26 @@ describe("modulos visibles", () => {
     expect(modulosPermitidos(ADMIN)).toEqual(expect.arrayContaining(["usuarios", "dashboard"]));
   });
 
-  it("los demas ven lo marcado mas sus tareas", () => {
-    expect(modulosPermitidos(OPERATIVO).sort()).toEqual(["horarios", "obras", "tareas"]);
+  it("los demas ven lo marcado mas su inicio y sus tareas", () => {
+    expect(modulosPermitidos(OPERATIVO).sort()).toEqual(["dashboard", "horarios", "obras", "tareas"]);
   });
 
-  it("usuarios y dashboard no se conceden marcando la casilla", () => {
-    const m = { ...OPERATIVO, modulos: ["obras", "usuarios", "dashboard", "auditoria"] };
-    expect(modulosPermitidos(m).sort()).toEqual(["obras", "tareas"]);
+  it("usuarios, auditoria y comisiones no se conceden marcando la casilla", () => {
+    const m = { ...OPERATIVO, modulos: ["obras", "usuarios", "auditoria", "comisiones"] };
+    expect(modulosPermitidos(m).sort()).toEqual(["dashboard", "obras", "tareas"]);
+  });
+
+  it("todos entran por el dashboard, tengan o no modulos marcados", () => {
+    expect(pantallaInicial(ADMIN)).toBe("dashboard");
+    expect(pantallaInicial(OPERATIVO)).toBe("dashboard");
+    expect(pantallaInicial({ ...OPERATIVO, modulos: [] })).toBe("dashboard");
+    expect(pantallaInicial({ ...OPERATIVO, activo: false })).toBe(null);
+  });
+
+  it("entrar al dashboard no da permiso de ver la plata", () => {
+    expect(puedeVerDinero(OPERATIVO)).toBe(false);
+    expect(puedeVerDinero(CONSULTA)).toBe(false);
+    expect(puedeVerDinero(ADMIN)).toBe(true);
   });
 
   it("una cuenta desactivada no ve nada", () => {

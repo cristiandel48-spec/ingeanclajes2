@@ -402,11 +402,11 @@ export default function Usuarios({ ctx }) {
 
       <AvisoFlujo tono="info" titulo="Cada persona ve solo lo que le marques">
         El Administrador ve todo y puede crear usuarios. A los demás les marcas los módulos uno
-        por uno, y entran directo al primero que les hayas marcado.
+        por uno.
         <div style={{ marginTop: 5 }}>
-          El <strong>Dashboard no se puede asignar</strong>: resume la plata de la empresa —cobros
-          pendientes, totales— y es solo del Administrador. Si no le marcas ningún módulo a alguien,
-          al entrar verá un aviso de que le falta acceso.
+          <strong>Todos entran por el Dashboard</strong>: ahí cada quien ve sus tareas, sus
+          compromisos y cómo va el año, y de lo demás solo lo de los módulos que le hayas marcado.
+          La plata —cobros pendientes, totales— la sigue viendo solo el Administrador.
         </div>
       </AvisoFlujo>
 

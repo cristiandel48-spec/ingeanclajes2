@@ -4,11 +4,13 @@ import { TarjetaNavidad } from "../../components/DecoracionNavidad";
 import { getQuoteActiveProposal } from "../../lib/cotizaciones";
 import { resumenVencimientos, etiquetaVencimiento, UMBRAL_URGENTE } from "../../lib/vencimientos";
 import { resumenSeguimiento, etiquetaSeguimiento, UMBRAL_POR_VENCER } from "../../lib/seguimientoCotizaciones";
-import { puedeVerDinero } from "../../lib/permisos";
+import { esAdmin, modulosPermitidos, puedeVerDinero } from "../../lib/permisos";
+import { esUsuarioCamila, esUsuarioCristian, filtrarAgendaPorPermiso } from "../../lib/agendaEspecial";
+import { balanceDelAno } from "../../lib/balanceAnual";
 import { TarjetaInstalarAppDashboard } from "../../components/pwa/InstaladorApp";
 import { formatFechaLegible, generarUrlAppleCalendar, generarUrlGoogleCalendar } from "../../lib/agendaEmail";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
-import { useEstadosFirmaActas, useEstadosFirmaInformes } from "../../hooks/useEnviosFirma";
+import { useEstadosFirma, useEstadosFirmaActas } from "../../hooks/useEnviosFirma";
 import { obrasConActaPendiente } from "../../lib/actaEntrega";
 import { obraEstaCerrada } from "../../lib/flujoObra";
 import { ICONS, ICON_COLORS } from "../../config/navigation";
@@ -21,6 +23,13 @@ import { TIPO, CIFRA, ESPACIO } from "../../styles/designTokens";
 // Pantalla de inicio. Era el modulo que menos usaba el sistema: tenia su
 // propio acento (el azul #0071e3), sus propias tarjetas, tres formatos de
 // estado vacio y emojis por iconos. Ahora es todo kit.
+//
+// La ve todo el equipo, no solo el Administrador. Lo que cambia es que trae:
+// - Lo propio (tareas y notas sin marcar) y como va el año: todos.
+// - Agenda, cotizaciones, vencimientos: solo quien tiene ese modulo marcado.
+//   Un bloque que la persona no puede abrir no se le muestra.
+// - La plata (cobro pendiente, totales): solo quien puede verla
+//   (puedeVerDinero), tenga los modulos que tenga.
 
 // Que tono de pastilla le toca a un plazo. Es presentacion, no negocio: las
 // funciones de color de lib/ siguen igual para los modulos que aun no se han
@@ -171,9 +180,12 @@ function CabeceraTarjeta({ titulo, descripcion, accion }) {
 // Acceso directo a un modulo: su icono de color -el mismo del menu-, cuantos
 // hay y, debajo, lo que toca hacer ahi. Antes solo decia el nombre del modulo
 // y una frase fija, y la tarjeta no le servia a nadie para decidir nada.
+//
+// Sin `onClick` es solo un dato: quien no tiene el modulo ve cuantas obras van
+// en el año, pero la tarjeta no se ofrece como boton a un sitio al que no entra.
 function TarjetaAcceso({ modulo, numero, titulo, aviso, onClick }) {
   return (
-    <Card interactivo ajustado onClick={onClick} aria-label={titulo}>
+    <Card interactivo={Boolean(onClick)} ajustado onClick={onClick} aria-label={onClick ? titulo : undefined}>
       <IconoModulo modulo={modulo} />
       <div style={{ ...CIFRA, fontSize: 28, lineHeight: "32px", fontWeight: 600, color: "var(--text-primary)", marginTop: ESPACIO.md }}>
         {numero}
@@ -294,24 +306,47 @@ export default function Dashboard({ ctx, go }) {
   // falta firmar. Mientras no responden (`listo`), no se avisa nada: lo que no
   // se sabe no es lo mismo que «sin firmar».
   const { estados: estadosActas, listo: actasListas } = useEstadosFirmaActas();
-  const { estados: estadosInformes, listo: informesListos } = useEstadosFirmaInformes();
+  // useEstadosFirmaInformes devuelve solo los estados, sin `listo`: leido asi,
+  // el aviso de «informes sin firmar» no salia nunca.
+  const { estados: estadosInformes, listo: informesListos } = useEstadosFirma("informe");
   const isMobile = useMediaQuery("(max-width: 768px)");
   const verDinero = puedeVerDinero(membresia);
+  // Lo que esta persona puede abrir. De ahi sale que bloques se le muestran y
+  // que tarjetas son un boton.
+  const permitidos = new Set(modulosPermitidos(membresia));
+  const ve = (modulo) => permitidos.has(modulo);
+  // El Administrador conserva su tablero tal cual; los demas ven, en vez de
+  // las tres tarjetas de control, como va el año.
+  const inicioPersonal = !esAdmin(membresia);
+  const veVencimientos = ve("vencimientos") || ve("certificaciones");
   // `go` solo cambia de pantalla; `irAPantalla` ademas lleva contexto, que es
   // lo que hace falta para abrir UNA cotizacion y no el listado entero.
   const irAPantalla = ctx.irAPantalla || ((pantalla) => go(pantalla));
 
+  // Sin el modulo no hay nada que resumir: la lista vacia apaga a la vez el
+  // atajo, la tarjeta y la alerta de ese modulo.
+  const cotizacionesVisibles = ve("cotizacion") ? cotizaciones : [];
+  // Las fechas especiales de la agenda son privadas de quien las puso: se
+  // quitan con la misma regla que en la Agenda y en la barra de arriba.
+  const agendaVisible = ve("agenda")
+    ? filtrarAgendaPorPermiso(Array.isArray(agenda) ? agenda : [], {
+        esCristian: esUsuarioCristian(membresia, ctx?.authUserEmail) || Boolean(ctx?.esSuperAdminCristian),
+        esCamila: esUsuarioCamila(membresia, ctx?.authUserEmail),
+        miUserId: membresia?.user_id || "",
+      })
+    : [];
+
   const saldoPendiente = obras.reduce((sum, obra) => sum + Number(obra.saldo || 0), 0);
-  const recientes = [...cotizaciones]
+  const recientes = [...cotizacionesVisibles]
     .sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")))
     .slice(0, 4);
 
   const venc = resumenVencimientos(certs);
-  const seg = resumenSeguimiento(cotizaciones);
+  const seg = resumenSeguimiento(cotizacionesVisibles);
   const pendientes = pendientesSinMarcar(tareasPersonales, documentosEquipo);
 
   const hoyIso = today();
-  const eventosHoy = (Array.isArray(agenda) ? agenda : []).filter(
+  const eventosHoy = agendaVisible.filter(
     (item) => item.fecha === hoyIso && item.estado !== "completado"
   );
 
@@ -322,7 +357,7 @@ export default function Dashboard({ ctx, go }) {
     f.setDate(f.getDate() + DIAS_PROXIMOS);
     return `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, "0")}-${String(f.getDate()).padStart(2, "0")}`;
   })();
-  const proximosPorDia = (Array.isArray(agenda) ? agenda : [])
+  const proximosPorDia = agendaVisible
     .filter((item) => item?.fecha > hoyIso && item.fecha <= limiteProximos && item.estado !== "completado")
     .sort((a, b) => `${a.fecha} ${a.hora || "99"}`.localeCompare(`${b.fecha} ${b.hora || "99"}`))
     .slice(0, MAX_PROXIMOS)
@@ -352,15 +387,14 @@ export default function Dashboard({ ctx, go }) {
   const lineaTemporada = lineaDeTemporada(ahora);
   // El balance es del año que termina: en enero, el anterior.
   const anoBalance = String(ahora.getMonth() === 0 ? ahora.getFullYear() - 1 : ahora.getFullYear());
-  const obrasDelAno = obras.filter((o) =>
-    ["Finalizado", "Terminada"].includes(o.estado) &&
-    String(o.fechaFin || o.fechaInicio || "").startsWith(anoBalance)).length;
-  const certsDelAno = (Array.isArray(certs) ? certs : []).filter((c) => String(c?.fecha || "").startsWith(anoBalance)).length;
+  const balanceTemporada = balanceDelAno({ obras, certs, informes }, anoBalance);
+  const obrasDelAno = balanceTemporada.obrasEntregadas;
+  const certsDelAno = balanceTemporada.certificaciones;
+  // Las tarjetas de «Así va el año» cuentan el año en curso.
+  const anoActual = String(ahora.getFullYear());
+  const balance = balanceDelAno({ obras, certs, informes }, anoActual);
 
-  const listaObrasActivas = obras.filter(
-    (o) => o.estado !== "Cancelada" && o.estado !== "Finalizado" && o.estado !== "Terminada"
-  );
-  const obrasActivas = listaObrasActivas.length;
+  const obrasActivas = balance.obrasEnCurso;
 
   // ── Lo que dice cada tarjeta de arriba ──────────────────────────────────
   // Obras al 90% o mas sin el acta firmada: son las que no se pueden ni
@@ -387,6 +421,41 @@ export default function Dashboard({ ctx, go }) {
   const avisoInformes = !informesListos || informesDelMes.length === 0 ? null
     : informesSinFirmar > 0 ? { tono: "aviso", texto: `${informesSinFirmar} sin firmar` }
     : { tono: "exito", texto: "Todos firmados" };
+
+  // Las tarjetas de arriba. Al Administrador, las tres de control de siempre.
+  // A los demas, como va el año: son conteos -nada de plata- y por eso los ve
+  // cualquiera; el aviso y el clic solo si la persona entra a ese modulo.
+  const abrir = (modulo) => (ve(modulo) ? () => go(modulo) : undefined);
+  const tarjetas = inicioPersonal
+    ? [
+        { clave: "entregadas", modulo: "obras", numero: balance.obrasEntregadas, titulo: "Obras entregadas", onClick: abrir("obras") },
+        {
+          clave: "curso", modulo: "obras", numero: balance.obrasEnCurso, titulo: "Obras en curso",
+          aviso: ve("obras") ? avisoObras : null, onClick: abrir("obras"),
+        },
+        {
+          clave: "certs", modulo: "certificaciones", numero: balance.certificaciones, titulo: "Certificaciones",
+          aviso: ve("certificaciones") ? avisoCerts : null, onClick: abrir("certificaciones"),
+        },
+        {
+          clave: "informes", modulo: "informes", numero: balance.informes, titulo: "Informes",
+          aviso: ve("informes") && informesListos && informesSinFirmar > 0
+            ? { tono: "aviso", texto: `${informesSinFirmar} sin firmar este mes` }
+            : null,
+          onClick: abrir("informes"),
+        },
+      ]
+    : [
+        { clave: "obras", modulo: "obras", numero: obrasActivas, titulo: "Obras en curso", aviso: avisoObras, onClick: () => go("obras") },
+        { clave: "certs", modulo: "certificaciones", numero: certsVigentes, titulo: "Certificaciones", aviso: avisoCerts, onClick: () => go("certificaciones") },
+        { clave: "informes", modulo: "informes", numero: informesDelMes.length, titulo: "Informes del mes", aviso: avisoInformes, onClick: () => go("informes") },
+      ];
+
+  // Que hay en la columna derecha de abajo. Si a la persona no le toca nada de
+  // eso, la izquierda ocupa todo el ancho en vez de dejar media pantalla vacia.
+  const hayAgenda = ve("agenda");
+  const hayAlertas = verDinero || veVencimientos || ve("cotizacion");
+  const dosColumnasAbajo = !isMobile && (hayAgenda || hayAlertas);
 
   // El resumen del dia ya no es una frase: son atajos con su numero que llevan
   // a donde se resuelve cada cosa. Solo salen los que tienen algo.
@@ -472,48 +541,52 @@ export default function Dashboard({ ctx, go }) {
 
           {/* La unica accion principal de la pantalla es la primera.
               A Clientes se llega desde el menu. */}
-          <Toolbar>
-            <Button variante="primary" icono="mas" onClick={() => go("cotizacion")}>
-              Nueva cotización
-            </Button>
-            <Button variante="secondary" icono="calendario" onClick={() => go("agenda")}>
-              Agendar visita
-            </Button>
-          </Toolbar>
+          {(ve("cotizacion") || ve("agenda") || inicioPersonal) && (
+            <Toolbar>
+              {ve("cotizacion") && (
+                <Button variante="primary" icono="mas" onClick={() => go("cotizacion")}>
+                  Nueva cotización
+                </Button>
+              )}
+              {ve("agenda") && (
+                <Button variante="secondary" icono="calendario" onClick={() => go("agenda")}>
+                  Agendar visita
+                </Button>
+              )}
+              {/* Quien no cotiza ni agenda tiene a mano lo suyo: sus tareas. */}
+              {inicioPersonal && (
+                <Button
+                  variante={ve("cotizacion") ? "secondary" : "primary"}
+                  icono="mas"
+                  onClick={() => go("tareas")}
+                >
+                  Anotar una tarea
+                </Button>
+              )}
+            </Toolbar>
+          )}
         </div>
 
-        <div
-          style={{
-            display: "grid",
-            // Siempre las tres en una fila: si bajaba una a otra fila, la
-            // columna crecia y dejaba un hueco encima del saludo. minmax y no
-            // 1fr a secas para que no se salgan de la columna.
-            gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-            gap: ESPACIO.sm,
-            minWidth: 0,
-          }}
-        >
-          <TarjetaAcceso
-            modulo="obras"
-            numero={obrasActivas}
-            titulo="Obras en curso"
-            aviso={avisoObras}
-            onClick={() => go("obras")}
-          />
-          <TarjetaAcceso
-            modulo="certificaciones"
-            numero={certsVigentes}
-            titulo="Certificaciones"
-            aviso={avisoCerts}
-            onClick={() => go("certificaciones")}
-          />
-          <TarjetaAcceso
-            modulo="informes"
-            numero={informesDelMes.length}
-            titulo="Informes del mes"
-            aviso={avisoInformes}
-            onClick={() => go("informes")}
-          />
+        <div style={{ minWidth: 0 }}>
+          {inicioPersonal && (
+            <div style={{ ...TIPO.eyebrow, color: "var(--text-tertiary)", marginBottom: ESPACIO.sm }}>
+              Así va {anoActual}
+            </div>
+          )}
+          <div
+            style={{
+              display: "grid",
+              // Las tres del Administrador siempre en una fila: si bajaba una a
+              // otra fila, la columna crecia y dejaba un hueco encima del
+              // saludo. Las cuatro del año van de dos en dos. minmax y no 1fr a
+              // secas para que no se salgan de la columna.
+              gridTemplateColumns: `repeat(${inicioPersonal ? 2 : 3}, minmax(0, 1fr))`,
+              gap: ESPACIO.sm,
+              minWidth: 0,
+            }}
+          >
+            {tarjetas.map(({ clave, ...tarjeta }) => <TarjetaAcceso key={clave} {...tarjeta} />)}
+          </div>
         </div>
       </div>
 
@@ -522,7 +595,7 @@ export default function Dashboard({ ctx, go }) {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: isMobile ? "minmax(0, 1fr)" : "minmax(0, 1.22fr) minmax(0, 1fr)",
+          gridTemplateColumns: dosColumnasAbajo ? "minmax(0, 1.22fr) minmax(0, 1fr)" : "minmax(0, 1fr)",
           gap: ESPACIO.lg,
           alignItems: "start",
         }}
@@ -586,6 +659,7 @@ export default function Dashboard({ ctx, go }) {
             )}
           </Card>
 
+          {ve("cotizacion") && (
           <Card ajustado>
             <CabeceraTarjeta
               titulo="Cotizaciones recientes"
@@ -649,10 +723,13 @@ export default function Dashboard({ ctx, go }) {
               </Lista>
             )}
           </Card>
+          )}
         </div>
 
         {/* ── Agenda de hoy y alertas ────────────────────────────────── */}
+        {(hayAgenda || hayAlertas) && (
         <div style={{ display: "flex", flexDirection: "column", gap: ESPACIO.lg, minWidth: 0 }}>
+          {hayAgenda && (
           <Card ajustado>
             <CabeceraTarjeta
               titulo={
@@ -824,7 +901,9 @@ export default function Dashboard({ ctx, go }) {
               </div>
             )}
           </Card>
+          )}
 
+          {hayAlertas && (
           <Card ajustado>
             <CabeceraTarjeta titulo="Alertas operativas" descripcion="Lo que necesita atención" />
 
@@ -833,7 +912,7 @@ export default function Dashboard({ ctx, go }) {
                 <BloqueAlerta
                   titulo="Cobro pendiente en obras"
                   resumen={
-                    Number(saldoPendiente) > 0 && (
+                    Number(saldoPendiente) > 0 && ve("obras") && (
                       <Button variante="tertiary" tam="sm" iconoDerecha="flechaDer" onClick={() => go("obras")}>
                         Ver obras
                       </Button>
@@ -849,6 +928,7 @@ export default function Dashboard({ ctx, go }) {
                 </BloqueAlerta>
               )}
 
+              {veVencimientos && (
               <BloqueAlerta
                 titulo="Vencimiento de certificaciones"
                 resumen={
@@ -870,9 +950,15 @@ export default function Dashboard({ ctx, go }) {
                         />
                       ))}
                     </div>
-                    <Button variante="secondary" bloque tam="sm" onClick={() => go("vencimientos")}>
-                      Generar recertificación
-                    </Button>
+                    {ve("vencimientos") ? (
+                      <Button variante="secondary" bloque tam="sm" onClick={() => go("vencimientos")}>
+                        Generar recertificación
+                      </Button>
+                    ) : (
+                      <Button variante="secondary" bloque tam="sm" onClick={() => go("certificaciones")}>
+                        Ver certificaciones
+                      </Button>
+                    )}
                   </>
                 ) : (
                   <div style={{ ...TIPO.callout, color: "var(--text-tertiary)" }}>
@@ -880,7 +966,9 @@ export default function Dashboard({ ctx, go }) {
                   </div>
                 )}
               </BloqueAlerta>
+              )}
 
+              {ve("cotizacion") && (
               <BloqueAlerta
                 titulo="Cotizaciones sin respuesta"
                 resumen={
@@ -912,9 +1000,12 @@ export default function Dashboard({ ctx, go }) {
                   </div>
                 )}
               </BloqueAlerta>
+              )}
             </div>
           </Card>
+          )}
         </div>
+        )}
       </div>
     </div>
   );

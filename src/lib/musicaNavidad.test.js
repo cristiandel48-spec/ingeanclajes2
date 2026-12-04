@@ -79,6 +79,18 @@ describe("tocarAlEntrar", () => {
   });
 });
 
+describe("melodia", () => {
+  it("cada nota tiene su frecuencia", () => {
+    const sinFrecuencia = musica.MELODIA.filter(([nota]) => !(musica.NOTAS[nota] > 0));
+    expect(sinFrecuencia).toEqual([]);
+  });
+
+  it("empieza por la estrofa y termina con el estribillo", () => {
+    expect(musica.MELODIA[0][0]).toBe("g"); // «Dash-»
+    expect(musica.MELODIA.at(-1)).toEqual(["C", 4]); // final del estribillo
+  });
+});
+
 describe("apagarAlAbrirPrograma", () => {
   it("apaga la musica que venia sonando desde la entrada", () => {
     ContextoFalso.estado = "running";

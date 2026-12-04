@@ -8,15 +8,33 @@
 // ejemplo). Suena en el inicio de sesion y mientras carga; al abrir el
 // programa se apaga sola (apagarAlAbrirPrograma).
 
-const NOTAS = { C: 523.25, D: 587.33, E: 659.25, F: 698.46, G: 783.99, A: 880.0, Cg: 261.63, Gg: 196.0 };
+// Mayusculas: octava aguda (C5-A5). Minusculas: las tres de abajo que usa la
+// estrofa (G4, A4, B4). Cg y Gg: el bajo.
+export const NOTAS = {
+  C: 523.25, D: 587.33, E: 659.25, F: 698.46, G: 783.99, A: 880.0,
+  g: 392.0, a: 440.0, b: 493.88,
+  Cg: 261.63, Gg: 196.0,
+};
 
-// [nota, tiempos]. El estribillo dos veces, con su final distinto.
+// [nota, tiempos]. La estrofa («Dashing through the snow…») y despues el
+// estribillo dos veces, con su final distinto.
+const ESTROFA = [
+  ["g", 1], ["E", 1], ["D", 1], ["C", 1], ["g", 3], ["g", 0.5], ["g", 0.5],
+  ["g", 1], ["E", 1], ["D", 1], ["C", 1], ["a", 4],
+  ["a", 1], ["F", 1], ["E", 1], ["D", 1], ["b", 4],
+  ["G", 1], ["G", 1], ["F", 1], ["D", 1], ["E", 4],
+  ["g", 1], ["E", 1], ["D", 1], ["C", 1], ["g", 4],
+  ["g", 1], ["E", 1], ["D", 1], ["C", 1], ["a", 3], ["a", 1],
+  ["a", 1], ["F", 1], ["E", 1], ["D", 1], ["G", 1], ["G", 1], ["G", 1], ["G", 1],
+  ["A", 1], ["G", 1], ["F", 1], ["D", 1], ["C", 4],
+];
 const ESTRIBILLO = [
   ["E", 1], ["E", 1], ["E", 2], ["E", 1], ["E", 1], ["E", 2],
   ["E", 1], ["G", 1], ["C", 1.5], ["D", 0.5], ["E", 4],
   ["F", 1], ["F", 1], ["F", 1.5], ["F", 0.5], ["F", 1], ["E", 1], ["E", 1], ["E", 0.5], ["E", 0.5],
 ];
 export const MELODIA = [
+  ...ESTROFA,
   ...ESTRIBILLO, ["E", 1], ["D", 1], ["D", 1], ["E", 1], ["D", 2], ["G", 2],
   ...ESTRIBILLO, ["G", 1], ["G", 1], ["F", 1], ["D", 1], ["C", 4],
 ];

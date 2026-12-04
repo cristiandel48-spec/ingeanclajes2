@@ -1174,15 +1174,18 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
       : `${apertura}.`;
     const lineasPresentacion = lineasDeTexto(textos.presentacion);
 
+    // Los parrafos van «a-margen»: al ancho del encabezado y del resto del
+    // documento. Centrados en una columna de 160 mm quedaban con una sangria
+    // a cada lado que las demas hojas no tienen.
     const saludoHtml = `
       <h2 class="doc-h2">Cordial saludo${c?.cliente ? `, ${escapeHtml(normalizarMayusculas(c.cliente))}` : ""}</h2>
-      <p class="doc-copy" style="color:var(--tinta);">${conObra}</p>
+      <p class="doc-copy a-margen" style="color:var(--tinta);">${conObra}</p>
       <!-- El texto propio de esta cotizacion («De acuerdo con la visita
            tecnica…») va enseguida del saludo, antes de la presentacion de la
            empresa. Iba al final, despues de «Quedamos atentos…», que es la
            frase de cierre de la carta. -->
-      ${textoInicial ? `<p class="doc-copy" style="color:var(--tinta);">${escapeHtml(textoInicial)}</p>` : ""}
-      ${lineasPresentacion.map((parrafo)=>`<p class="doc-copy junto" style="color:var(--tinta);">${escapeHtml(parrafo)}</p>`).join("")}
+      ${textoInicial ? `<p class="doc-copy a-margen" style="color:var(--tinta);">${escapeHtml(textoInicial)}</p>` : ""}
+      ${lineasPresentacion.map((parrafo)=>`<p class="doc-copy a-margen junto" style="color:var(--tinta);">${escapeHtml(parrafo)}</p>`).join("")}
     `;
     const textoSaludoPlano = `${c?.cliente || ""} ${textos.saludo || ""} ${c?.obra || ""} ${textos.presentacion || ""} ${textoInicial || ""}`;
     const altoSaludo = 16 + Math.ceil(textoSaludoPlano.length / 86) * 5.2 + (textoInicial ? 5 : 0)

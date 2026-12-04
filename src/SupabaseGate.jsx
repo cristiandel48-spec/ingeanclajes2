@@ -7,6 +7,7 @@ import logoIngeanclajes from "./assets/logo-ingeanclajes.jpeg";
 import { SERVICIO_SUSPENDIDO } from "./lib/servicioEstado";
 import EstilosAcceso from "./styles/EstilosAcceso";
 import { Button, Callout } from "./components/ui";
+import Icono from "./components/ui/Icono";
 import { TIPO, FUENTE, SOMBRA, ESPACIO } from "./styles/designTokens";
 import AceptacionTerminos from "./components/AceptacionTerminos";
 import PantallaArranque from "./components/PantallaArranque";
@@ -643,6 +644,16 @@ export default function SupabaseGate({ children }) {
           >
             {busy ? "Ingresando…" : "Entrar"}
           </Button>
+          {/* Texto que pidio el dueño tal cual. Ojo: la conexion va por
+              HTTPS y Cloudflare negocia un intercambio post-cuantico hibrido
+              con ML-KEM-768, no 1024; se le aviso y prefirio este texto. */}
+          <div style={{
+            display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
+            marginTop: ESPACIO.sm, fontSize: 12, color: "var(--text-secondary)",
+          }}>
+            <Icono nombre="candado" size={13} />
+            <span>Cifrado post-cuántico (ML-KEM-1024)</span>
+          </div>
         </form>
 
         <div style={{ textAlign: "center", marginTop: ESPACIO.md }}>

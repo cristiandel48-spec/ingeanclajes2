@@ -8,6 +8,7 @@ import { CLAVE_AVISO_HORARIOS, CLAVE_AVISO_INVENTARIO, avisoComisionesPendiente,
 import { today } from "./lib/format";
 import AvisoNovedades, { contenidoNovedades } from "./components/AvisoNovedades";
 import AvisoMedicionGoogle from "./components/AvisoMedicionGoogle";
+import AvisoGuiaPrograma from "./components/AvisoGuiaPrograma";
 import AvisoInteligenteAgenda from "./components/agenda/AvisoInteligenteAgenda";
 import AvisoFirmaCoordinador from "./components/AvisoFirmaCoordinador";
 import AvisoModuloInventario from "./components/AvisoModuloInventario";
@@ -259,6 +260,11 @@ function AppRoot() {
       <AvisoMedicionGoogle
         pausado={antesDeLaAlertaGoogle}
         onIrACotizaciones={() => setScr("cotizacion")}
+      />
+      {/* La invitacion a la guia va de ultima en la fila. */}
+      <AvisoGuiaPrograma
+        pausado={antesDeLaAlertaGoogle}
+        onVerGuia={() => setScr("guia")}
       />
     </AppShell>
   );

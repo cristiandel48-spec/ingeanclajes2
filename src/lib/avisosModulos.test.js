@@ -1,5 +1,17 @@
 import { describe, it, expect } from "vitest";
-import { CLAVE_AVISO_COMISIONES, CLAVE_AVISO_HORARIOS, olvidarAhoraNoComisiones } from "./avisosModulos";
+import {
+  CLAVE_AVISO_COMISIONES,
+  CLAVE_AVISO_GUIA,
+  CLAVE_AVISO_HORARIOS,
+  VECES_AVISO_GUIA,
+  avisoGuiaPendiente,
+  claveAvisoGuia,
+  contarAvisoGuia,
+  guardarMarcaAviso,
+  olvidarAhoraNoComisiones,
+  personaDestinoAvisoGuia,
+  vecesAvisoGuia,
+} from "./avisosModulos";
 
 // Un almacen como el del navegador, con lo justo para recorrerlo y borrar.
 const almacen = (inicial = {}) => {
@@ -42,5 +54,91 @@ describe("olvidarAhoraNoComisiones", () => {
     const roto = { get length() { throw new Error("bloqueado"); } };
     expect(() => olvidarAhoraNoComisiones(roto)).not.toThrow();
     expect(() => olvidarAhoraNoComisiones(undefined)).not.toThrow();
+  });
+});
+
+describe("invitación a la guía del programa", () => {
+  const FELIPE = { nombre: "Felipe Bustamante", email: "felipe@prueba.local", role: "operator", activo: true };
+  const CLAVE = `${CLAVE_AVISO_GUIA}:felipe@prueba.local`;
+
+  // Un inicio de sesión: la pestaña arranca limpia, sale la invitación (si le
+  // toca), se cuenta y la persona la cierra con cualquiera de los botones.
+  const entrar = (local) => {
+    const sesion = almacen();
+    const salio = avisoGuiaPendiente(CLAVE, local, sesion);
+    if (salio) {
+      contarAvisoGuia(CLAVE, local, sesion);
+      guardarMarcaAviso(sesion, CLAVE);
+    }
+    return salio;
+  };
+
+  it("es solo para Felipe", () => {
+    expect(personaDestinoAvisoGuia(FELIPE)).toBe("Felipe");
+    expect(claveAvisoGuia(FELIPE)).toBe(CLAVE);
+    expect(personaDestinoAvisoGuia({ ...FELIPE, activo: false })).toBe(null);
+    expect(personaDestinoAvisoGuia({ nombre: "Paola Escobar", email: "paola@prueba.local", activo: true })).toBe(null);
+    expect(personaDestinoAvisoGuia({ nombre: "Camila Sepúlveda", email: "camila@prueba.local", activo: true })).toBe(null);
+    expect(claveAvisoGuia({ nombre: "Richard Buelvas", email: "richard@prueba.local", activo: true })).toBe("");
+    expect(personaDestinoAvisoGuia(null)).toBe(null);
+  });
+
+  it("al dueño no le sale aunque se llame Felipe", () => {
+    expect(personaDestinoAvisoGuia({ nombre: "Cristian Felipe Flórez", email: "cristiandel48@gmail.com", role: "admin", activo: true })).toBe(null);
+  });
+
+  it("sale en cinco inicios de sesión y en el sexto ya no", () => {
+    const local = almacen();
+    const salidas = Array.from({ length: 7 }, () => entrar(local));
+    expect(salidas).toEqual([true, true, true, true, true, false, false]);
+    expect(vecesAvisoGuia(local, CLAVE)).toBe(VECES_AVISO_GUIA);
+  });
+
+  it("cerrarla no la quita: en el siguiente ingreso vuelve a salir", () => {
+    const local = almacen();
+    const sesion = almacen();
+    contarAvisoGuia(CLAVE, local, sesion);
+    guardarMarcaAviso(sesion, CLAVE);
+    expect(avisoGuiaPendiente(CLAVE, local, sesion)).toBe(false);
+    expect(avisoGuiaPendiente(CLAVE, local, almacen())).toBe(true);
+  });
+
+  it("recargar la página con la invitación abierta no gasta otra vez", () => {
+    const local = almacen();
+    const sesion = almacen();
+    contarAvisoGuia(CLAVE, local, sesion);
+    contarAvisoGuia(CLAVE, local, sesion);
+    contarAvisoGuia(CLAVE, local, sesion);
+    expect(vecesAvisoGuia(local, CLAVE)).toBe(1);
+    expect(avisoGuiaPendiente(CLAVE, local, sesion)).toBe(true);
+  });
+
+  it("en la quinta vez sigue en pantalla hasta que la cierre, aunque recargue", () => {
+    const local = almacen({ [CLAVE]: "4" });
+    const sesion = almacen();
+    contarAvisoGuia(CLAVE, local, sesion);
+    expect(vecesAvisoGuia(local, CLAVE)).toBe(5);
+    expect(avisoGuiaPendiente(CLAVE, local, sesion)).toBe(true);
+    guardarMarcaAviso(sesion, CLAVE);
+    expect(avisoGuiaPendiente(CLAVE, local, sesion)).toBe(false);
+  });
+
+  it("salir y volver a entrar en la misma pestaña cuenta como otro ingreso", () => {
+    const local = almacen();
+    const sesion = almacen();
+    contarAvisoGuia(CLAVE, local, sesion);
+    guardarMarcaAviso(sesion, CLAVE);
+    olvidarAhoraNoComisiones(sesion);
+    expect(sesion.claves()).toEqual([]);
+    expect(avisoGuiaPendiente(CLAVE, local, sesion)).toBe(true);
+    contarAvisoGuia(CLAVE, local, sesion);
+    expect(vecesAvisoGuia(local, CLAVE)).toBe(2);
+  });
+
+  it("una cuenta dañada o un navegador sin almacén no la rompen", () => {
+    expect(vecesAvisoGuia(almacen({ [CLAVE]: "hola" }), CLAVE)).toBe(0);
+    expect(vecesAvisoGuia(undefined, CLAVE)).toBe(0);
+    expect(avisoGuiaPendiente("", almacen(), almacen())).toBe(false);
+    expect(() => contarAvisoGuia(CLAVE, undefined, undefined)).not.toThrow();
   });
 });

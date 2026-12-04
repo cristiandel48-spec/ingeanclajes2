@@ -13,6 +13,11 @@ export const CLAVE_AVISO_NOVEDADES = "ingeanclajes_aviso_novedades_2026_11";
 // una vez por dia; despues no vuelve a salir.
 export const CLAVE_AVISO_MEDICION_GOOGLE = "ingeanclajes_aviso_medicion_google_v1";
 export const DIAS_AVISO_MEDICION_GOOGLE = ["2026-12-01", "2026-12-02", "2026-12-03"];
+// Invitacion a leer la guia del programa, para Felipe Bustamante, que es
+// nuevo. Se pidio que le salga en cinco inicios de sesion, la abra o la salte:
+// aqui no hay «ya lo vi», lo unico que la quita es haber salido cinco veces.
+export const CLAVE_AVISO_GUIA = "ingeanclajes_aviso_guia_v1";
+export const VECES_AVISO_GUIA = 5;
 
 // Dias en que el instructivo de Comisiones vuelve a salir aunque la persona ya
 // lo haya visto: se pidio repetirlo el lunes 30 de noviembre, el martes 1 y el
@@ -33,10 +38,16 @@ export function claveAvisoComisionesDelDia(claveBase, dia) {
 // quien salia y volvia a entrar en la misma pestaña no lo veia mas. Se borra
 // al iniciar y al cerrar sesion para que salga en cada ingreso. Las marcas de
 // «ya lo vi» van en otro almacen y no se tocan.
-// Lo mismo vale para el aviso de novedades y el de la medicion con Google.
+// Lo mismo vale para el aviso de novedades, el de la medicion con Google y la
+// invitacion a la guia (con sus dos marcas: la de «cerrada» y la de «contada»).
 export function olvidarAhoraNoComisiones(almacen) {
   try {
-    const prefijos = [`${CLAVE_AVISO_COMISIONES}:`, `${CLAVE_AVISO_NOVEDADES}:`, `${CLAVE_AVISO_MEDICION_GOOGLE}:`];
+    const prefijos = [
+      `${CLAVE_AVISO_COMISIONES}:`,
+      `${CLAVE_AVISO_NOVEDADES}:`,
+      `${CLAVE_AVISO_MEDICION_GOOGLE}:`,
+      `${CLAVE_AVISO_GUIA}:`,
+    ];
     const claves = [];
     for (let i = 0; i < almacen.length; i += 1) {
       const clave = almacen.key(i);
@@ -139,6 +150,58 @@ export function guardarMarcaAviso(almacen, clave) {
   } catch {
     // Sin almacenamiento disponible: el aviso se cierra igual en pantalla.
   }
+}
+
+// La invitacion a la guia es para Felipe Bustamante. Al dueño no le sale
+// aunque su nombre tenga un «Felipe».
+export function personaDestinoAvisoGuia(membresia, authUserEmail) {
+  if (!membresia || membresia.activo === false) return null;
+  if (esUsuarioCristian(membresia, authUserEmail)) return null;
+  const texto = `${membresia.nombre || ""} ${membresia.email || authUserEmail || ""}`.toLowerCase();
+  return texto.includes("felipe") || texto.includes("bustamante") ? "Felipe" : null;
+}
+
+export function claveAvisoGuia(membresia, authUserEmail) {
+  return claveAvisoUsuario(CLAVE_AVISO_GUIA, membresia, authUserEmail, personaDestinoAvisoGuia(membresia, authUserEmail));
+}
+
+// Marca de «en esta sesion ya se conto». Va aparte de la de «cerrada» para
+// que recargar la pagina con la invitacion abierta no gaste otra de las cinco.
+const claveGuiaContada = (clave) => `${clave}#contada`;
+
+// En cuantos inicios de sesion ha salido ya la invitacion en este navegador.
+export function vecesAvisoGuia(almacen, clave) {
+  if (!clave) return 0;
+  try {
+    const veces = Number.parseInt(almacen.getItem(clave), 10);
+    return Number.isFinite(veces) && veces > 0 ? veces : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * ¿Sale la invitacion a la guia? Sale mientras no se haya cerrado en esta
+ * sesion y queden veces por gastar. Si esta sesion ya se conto, sigue saliendo
+ * hasta que se cierre, aunque con ella se hayan completado las cinco.
+ * `local` guarda la cuenta (dura entre sesiones); `sesion`, las marcas de hoy.
+ */
+export function avisoGuiaPendiente(clave, local, sesion) {
+  if (!clave) return false;
+  if (leerMarcaAviso(sesion, clave)) return false;
+  if (leerMarcaAviso(sesion, claveGuiaContada(clave))) return true;
+  return vecesAvisoGuia(local, clave) < VECES_AVISO_GUIA;
+}
+
+// Suma un inicio de sesion a la cuenta, una sola vez por sesion.
+export function contarAvisoGuia(clave, local, sesion) {
+  if (!clave || leerMarcaAviso(sesion, claveGuiaContada(clave))) return;
+  try {
+    local.setItem(clave, String(vecesAvisoGuia(local, clave) + 1));
+  } catch {
+    // Sin almacenamiento no hay cuenta: la invitacion saldra en cada ingreso.
+  }
+  guardarMarcaAviso(sesion, claveGuiaContada(clave));
 }
 
 export function avisoModuloPendiente(base, modulo, membresia, authUserEmail) {

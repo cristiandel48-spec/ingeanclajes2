@@ -2,38 +2,34 @@ import { normalizarTextoCertificacion } from "../../lib/normalizarEntrada";
 
 const STRONG_STYLE = { fontWeight: 700, color: "#0f172a" };
 
-function conNegritasFallback(texto, datos) {
+function partesConNegritasFallback(texto, datos) {
   const trozos = [...new Set((datos || []).map((d) => String(d || "").trim()).filter((d) => d.length > 2))]
     .sort((a, b) => b.length - a.length);
-  if (!trozos.length) return texto;
+  if (!trozos.length) return null;
 
   const escapar = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const patron = new RegExp(`(${trozos.map(escapar).join("|")})`, "gi");
 
   return String(texto || "")
     .split(patron)
-    .map((parte, i) =>
-      trozos.some((t) => t.toLowerCase() === parte.toLowerCase()) ? (
-        <strong key={i} style={STRONG_STYLE}>
-          {parte}
-        </strong>
-      ) : (
-        <span key={i}>{parte}</span>
-      )
-    );
+    .map((parte) => [parte, trozos.some((t) => t.toLowerCase() === parte.toLowerCase())]);
 }
 
 /**
- * Formatea de manera unificada el párrafo de certificación resaltando en negrita
- * exactamente el verbo oficial y los 4 datos variables de la certificación:
+ * El párrafo de certificación partido en trozos [texto, negrita]: en negrita
+ * van exactamente el verbo oficial y los 4 datos variables de la certificación:
  * 1. Sistema / actividad certificada
  * 2. Obra / lugar de instalación
  * 3. Cliente y NIT
  * 4. Dirección del cliente
+ *
+ * Lo usan el documento en pantalla (renderTextoSistema) y el Word, para que
+ * los dos resalten lo mismo. Devuelve [] si no hay texto y `{ texto }` cuando
+ * no hay nada que resaltar.
  */
-export function renderTextoSistema(cert) {
+export function partesTextoSistema(cert) {
   const raw = String(cert?.sistema || "").trim();
-  if (!raw) return null;
+  if (!raw) return [];
 
   // Normalizar variantes como "INGEANCLAJES S.A.S CERTIFICA: los sistemas..." -> "CERTIFICA que los sistemas..."
   const preNormalizado = raw
@@ -44,7 +40,7 @@ export function renderTextoSistema(cert) {
 
   const mVerbo = textoLimpio.match(/^(CERTIFICA|RECERTIFICA)(\s+que\s+)([\s\S]*)$/i);
   if (!mVerbo) {
-    return conNegritasFallback(textoLimpio, [
+    return partesConNegritasFallback(textoLimpio, [
       "CERTIFICA",
       "RECERTIFICA",
       cert?.detalle,
@@ -53,7 +49,7 @@ export function renderTextoSistema(cert) {
       cert?.nit,
       cert?.direccion,
       ...(textoLimpio.match(/\(NIT:\s*[^)]+\)/gi) || []),
-    ]);
+    ]) || { texto: textoLimpio };
   }
 
   const verbo = mVerbo[1].toUpperCase();
@@ -64,31 +60,23 @@ export function renderTextoSistema(cert) {
   const CLAUSULA_RE =
     /(los\s+sistemas\s+de\s+protecci[oó]n\s+contra\s+ca[ií]das\s+consistentes\s+en:\s*)([\s\S]+?)(?=,\s*(?:instalad[ao]s?\s+en|a\s+solicitud\s+de|con\s+NIT|con\s+direcci[oó]n|ubicad[ao]\s+en|fueron\s+inspeccionados)\b|$)|(,\s*instalad[ao]s?\s+en\s+(?:la\s+obra\s+|la\s+sede\s+|el\s+proyecto\s+|las\s+instalaciones\s+de\s+)?)([\s\S]+?)(?=,\s*(?:a\s+solicitud\s+de|con\s+NIT|con\s+direcci[oó]n|ubicad[ao]\s+en|fueron\s+inspeccionados)\b|$)|(,\s*a\s+solicitud\s+de\s+)([\s\S]+?)(?=,\s*(?:con\s+direcci[oó]n|ubicad[ao]\s+en|fueron\s+inspeccionados|cumplen\s+a\s+cabalidad)\b|$)|(,\s*con\s+NIT:\s*)([\s\S]+?)(?=,\s*(?:con\s+direcci[oó]n|ubicad[ao]\s+en|fueron\s+inspeccionados|cumplen\s+a\s+cabalidad)\b|$)|(,\s*(?:con\s+direcci[oó]n(?:\s+en)?|ubicad[ao]\s+en)\s*(?:la\s+|el\s+)?)([\s\S]+?)(?=,\s*(?:fueron\s+inspeccionados|cumplen\s+a\s+cabalidad)\b|$)/gi;
 
-  const nodos = [
-    <strong key="verbo" style={STRONG_STYLE}>
-      {verbo}
-    </strong>,
-    <span key="que">{conectorQue}</span>,
-  ];
+  const partes = [[verbo, true], [conectorQue, false]];
 
   let cursor = 0;
   let match;
-  let k = 0;
+  let clausulas = 0;
 
   while ((match = CLAUSULA_RE.exec(cuerpo)) !== null) {
     if (match.index > cursor) {
-      nodos.push(<span key={`txt-${k++}`}>{cuerpo.slice(cursor, match.index)}</span>);
+      partes.push([cuerpo.slice(cursor, match.index), false]);
     }
 
     // Pares (prefijo normal, valor en negrita): [1,2], [3,4], [5,6], [7,8], [9,10]
     for (let g = 1; g <= 9; g += 2) {
       if (match[g] !== undefined) {
-        nodos.push(<span key={`pre-${k++}`}>{match[g]}</span>);
-        nodos.push(
-          <strong key={`val-${k++}`} style={STRONG_STYLE}>
-            {match[g + 1]}
-          </strong>
-        );
+        partes.push([match[g], false]);
+        partes.push([match[g + 1], true]);
+        clausulas++;
         break;
       }
     }
@@ -97,12 +85,12 @@ export function renderTextoSistema(cert) {
   }
 
   if (cursor < cuerpo.length) {
-    nodos.push(<span key="resto">{cuerpo.slice(cursor)}</span>);
+    partes.push([cuerpo.slice(cursor), false]);
   }
 
   // Si el cuerpo no coincidió con ninguna cláusula estándar (redacción libre tras "CERTIFICA que"), usar fallback
-  if (k === 0) {
-    return conNegritasFallback(textoLimpio, [
+  if (clausulas === 0) {
+    return partesConNegritasFallback(textoLimpio, [
       verbo,
       cert?.detalle,
       cert?.lugar,
@@ -110,8 +98,27 @@ export function renderTextoSistema(cert) {
       cert?.nit,
       cert?.direccion,
       ...(textoLimpio.match(/\(NIT:\s*[^)]+\)/gi) || []),
-    ]);
+    ]) || { texto: textoLimpio };
   }
 
-  return nodos;
+  return partes;
+}
+
+/**
+ * Formatea de manera unificada el párrafo de certificación resaltando en negrita
+ * exactamente el verbo oficial y los 4 datos variables de la certificación.
+ */
+export function renderTextoSistema(cert) {
+  const partes = partesTextoSistema(cert);
+  if (!Array.isArray(partes)) return partes.texto;
+  if (!partes.length) return null;
+  return partes.map(([texto, negrita], i) =>
+    negrita ? (
+      <strong key={i} style={STRONG_STYLE}>
+        {texto}
+      </strong>
+    ) : (
+      <span key={i}>{texto}</span>
+    )
+  );
 }

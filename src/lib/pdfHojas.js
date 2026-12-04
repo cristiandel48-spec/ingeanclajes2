@@ -213,6 +213,95 @@ export function rehacerImagenes(hoja, ventana) {
   }
 }
 
+// Como se fotografia una hoja (o una parte) con html2canvas: lo mismo para el
+// PDF y para las laminas que se meten en el Word.
+function opcionesDeFoto(escala) {
+  return {
+    scale: escala,
+    useCORS: true,
+    allowTaint: true,
+    backgroundColor: "#ffffff",
+    logging: false,
+    windowWidth: ANCHO_HOJA,
+    windowHeight: ALTO_HOJA,
+    imageTimeout: 15000,
+    onclone: (clonedDoc) => {
+      // Garantizar suavizado tipográfico y renderizado sin desenfoque en el clon
+      const style = clonedDoc.createElement("style");
+      style.textContent = `
+            * {
+              -webkit-font-smoothing: antialiased !important;
+              -moz-osx-font-smoothing: grayscale !important;
+              text-rendering: geometricPrecision !important;
+            }
+            img {
+              image-rendering: -webkit-optimize-contrast !important;
+              image-rendering: crisp-edges !important;
+            }
+          `;
+      clonedDoc.head?.appendChild(style);
+    },
+  };
+}
+
+/**
+ * Fotografias de PARTES de un documento ya dibujado (no hojas enteras): el
+ * mapa de medicion y las fichas tecnicas de la cotizacion, que en el Word
+ * van como imagen porque son laminas diseñadas.
+ *
+ * `elegir(doc)` devuelve [{ el, etiqueta }]. Cada foto se recorta al alto de
+ * lo que el elemento tiene dentro, para no llevar el blanco que sobra de la
+ * hoja. Devuelve [{ etiqueta, datos (ArrayBuffer JPEG), ancho, alto, tipo }]
+ * en el mismo orden; la que falle se salta.
+ */
+export async function fotosDeElementos(html, { elegir, antesDeFotografiar, escala = 2, calidad = 0.9 } = {}) {
+  const { html2canvas } = await cargarLibreriasPdf();
+  await asegurarLetraEnPagina();
+  let marco = null;
+  try {
+    const abierto = await abrirEnMarco(html);
+    marco = abierto.marco;
+    const { doc, ventana } = abierto;
+    await esperarRecursos(doc, ventana);
+    if (antesDeFotografiar) antesDeFotografiar(doc, ventana);
+    doc.querySelectorAll(".page").forEach((hoja) => rehacerImagenes(hoja, ventana));
+    await esperarRecursos(doc, ventana);
+
+    const fotos = [];
+    for (const { el, etiqueta } of elegir(doc) || []) {
+      try {
+        await dejarPintar();
+        // Hasta donde llega lo que tiene dentro (las cajas de las hojas se
+        // estiran para llenar el papel).
+        const caja = el.getBoundingClientRect();
+        let fondo = caja.top;
+        for (const hijo of el.children) fondo = Math.max(fondo, hijo.getBoundingClientRect().bottom);
+        const alto = Math.min(caja.height, Math.ceil(fondo - caja.top) + 2) || caja.height;
+        // Se fotografia la HOJA y se recorta a la parte pedida: las imagenes
+        // rehechas (rehacerImagenes) cuelgan de la hoja, no de la parte, y
+        // fotografiando solo la parte salian en blanco.
+        const hoja = el.closest(".page") || el;
+        const base = hoja.getBoundingClientRect();
+        const lienzo = await html2canvas(hoja, {
+          ...opcionesDeFoto(escala),
+          x: caja.left - base.left,
+          y: caja.top - base.top,
+          width: caja.width,
+          height: alto,
+        });
+        const blob = await new Promise((listo) => lienzo.toBlob(listo, "image/jpeg", calidad));
+        if (!blob) continue;
+        fotos.push({ etiqueta, datos: await blob.arrayBuffer(), ancho: lienzo.width, alto: lienzo.height, tipo: "jpg" });
+      } catch (fallo) {
+        console.warn("No se pudo fotografiar una parte del documento:", fallo);
+      }
+    }
+    return fotos;
+  } finally {
+    marco?.remove();
+  }
+}
+
 /**
  * PDF de un documento ya dividido en hojas (.page) de tamaño carta: una
  * fotografia por hoja. Devuelve el Blob del PDF.
@@ -268,33 +357,8 @@ export async function pdfDeHojas(
       avance.hoja(i + 1, hojas.length);
       await dejarPintar();
 
-      const lienzo = await html2canvas(hojas[i], {
-        // Escala >= 3.5 (~336 DPI) proporciona nitidez de imprenta profesional
-        scale: escala,
-        useCORS: true,
-        allowTaint: true,
-        backgroundColor: "#ffffff",
-        logging: false,
-        windowWidth: ANCHO_HOJA,
-        windowHeight: ALTO_HOJA,
-        imageTimeout: 15000,
-        onclone: (clonedDoc) => {
-          // Garantizar suavizado tipográfico y renderizado sin desenfoque en el clon
-          const style = clonedDoc.createElement("style");
-          style.textContent = `
-            * {
-              -webkit-font-smoothing: antialiased !important;
-              -moz-osx-font-smoothing: grayscale !important;
-              text-rendering: geometricPrecision !important;
-            }
-            img {
-              image-rendering: -webkit-optimize-contrast !important;
-              image-rendering: crisp-edges !important;
-            }
-          `;
-          clonedDoc.head?.appendChild(style);
-        },
-      });
+      // Escala >= 3.5 (~336 DPI) proporciona nitidez de imprenta profesional
+      const lienzo = await html2canvas(hojas[i], opcionesDeFoto(escala));
 
       if (i > 0) pdf.addPage([ANCHO_HOJA, ALTO_HOJA], "portrait");
 

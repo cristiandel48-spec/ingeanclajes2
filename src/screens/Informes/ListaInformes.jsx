@@ -17,7 +17,7 @@ const ORDENES = [
 // Columnas de la lista, las mismas para la cabecera y para cada fila. La firma
 // tiene columna propia: debajo del numero no cabia («Enviado a firma» es mas
 // ancha que el codigo) y se montaba sobre el nombre del proyecto.
-const COLUMNAS_TABLA = "92px minmax(190px, 2.3fr) minmax(160px, 1.5fr) 136px 96px 78px 64px 252px";
+const COLUMNAS_TABLA = "92px minmax(190px, 2.3fr) minmax(160px, 1.5fr) 136px 96px 78px 64px 302px";
 const REJILLA_TABLA = {
   display: "grid",
   gridTemplateColumns: COLUMNAS_TABLA,
@@ -27,7 +27,7 @@ const REJILLA_TABLA = {
 };
 // Por debajo de este ancho las columnas ya no caben: la tabla se desliza de
 // lado en vez de recortar los botones.
-const ANCHO_MINIMO_TABLA = 1184;
+const ANCHO_MINIMO_TABLA = 1234;
 
 function enMilis(fecha) {
   if (!fecha) return 0;
@@ -730,6 +730,26 @@ function TarjetaInformeApple({ informe: inf, acciones, estadoFirma }) {
             </button>
           )}
 
+          {acciones.word && (
+            <button
+              type="button"
+              title="Descargar en Word para editarlo"
+              onClick={() => acciones.word(inf)}
+              style={{
+                background: "transparent",
+                color: "var(--info-text, #175CD3)",
+                border: "1px solid rgba(46, 144, 250, 0.3)",
+                borderRadius: 8,
+                padding: "6px 9px",
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              Word
+            </button>
+          )}
+
           {acciones.certificar && (
             <button
               type="button"
@@ -927,6 +947,25 @@ function FilaTablaInforme({ informe: inf, acciones, estadoFirma, zebra, acciones
             }}
           >
             PDF
+          </button>
+        )}
+        {acciones.word && (
+          <button
+            type="button"
+            title="Descargar en Word para editarlo"
+            onClick={() => acciones.word(inf)}
+            style={{
+              background: "transparent",
+              color: "var(--info-text, #175CD3)",
+              border: "1px solid rgba(46, 144, 250, 0.3)",
+              borderRadius: 6,
+              padding: "4px 8px",
+              fontSize: 11,
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            Word
           </button>
         )}
         <button

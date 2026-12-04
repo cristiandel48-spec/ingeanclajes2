@@ -834,6 +834,28 @@ export default function Informes({ctx}){
     }
   };
 
+  // El mismo informe en Word, para editarlo, con las firmas que tenga. La
+  // libreria de Word se trae solo al pedirla.
+  const [generandoWord, setGenerandoWord] = useState(false);
+  const descargarWord = async (infEntrada = sel) => {
+    if (!infEntrada || generandoWord) return;
+    setGenerandoWord(true);
+    try {
+      const inf = await informeCompleto(infEntrada);
+      if (!inf) return;
+      const listo = enriquecerInforme(inf);
+      const firmaCliente = (await envioFirmadoDe(inf)) || (await firmaDelActaDeLaObra(listo));
+      const { generarInformeWord } = await import("../../lib/word/informeWord");
+      const { blob, nombre } = await generarInformeWord(listo, { empresaConfig, firmaImg, firmaCliente });
+      descargarBlob(blob, nombre);
+    } catch (fallo) {
+      console.error("Error al generar el Word del informe:", fallo);
+      window.alert("No se pudo generar el Word. Inténtalo de nuevo.");
+    } finally {
+      setGenerandoWord(false);
+    }
+  };
+
   const imprimirInforme = async (infEntrada = sel) => {
     if (!infEntrada) return;
     const inf = await informeCompleto(infEntrada);
@@ -864,6 +886,7 @@ export default function Informes({ctx}){
       editar: () => editarInforme(sel),
       imprimir: () => imprimirInforme(sel),
       descargar: () => descargarPdf(sel),
+      word: () => descargarWord(sel),
       enviarFirma: () => abrirEnvioFirma(),
       eliminar: () => eliminarInforme(sel),
     };
@@ -890,6 +913,10 @@ export default function Informes({ctx}){
             Eliminar
           </Button>
         )}
+        <Button variante="texto" tam="sm" icono="documento" disabled={generandoWord}
+          onClick={() => accionesInformeRef.current.word()} title="Descargar el informe en Word para editarlo">
+          {generandoWord ? "Generando…" : "Word"}
+        </Button>
         <Button
           variante="oscuro"
           tam="sm"
@@ -903,7 +930,7 @@ export default function Informes({ctx}){
         </Button>
       </div>
     ) : null,
-    [sel, nuevo, editId, generandoPdf, enviosFirma]
+    [sel, nuevo, editId, generandoPdf, generandoWord, enviosFirma]
   );
   useTituloPantalla(viendoInforme ? `Informe ${String(sel?.id || sel?.numero || "").trim()}`.trim() : null);
 
@@ -1565,6 +1592,7 @@ export default function Informes({ctx}){
             // cuando la obra tiene varios -una sede por informe-.
             certificar: (inf)=>irAPantalla("certificaciones",{obraId:inf.obraId,informeId:inf.id}),
             descargarPdf: (inf)=>descargarPdf(inf),
+            word: (inf)=>descargarWord(inf),
             imprimir: (inf)=>imprimirInforme(inf),
             ...(puedeEliminar ? { eliminar: (inf)=>eliminarInforme(inf) } : {}),
           }}

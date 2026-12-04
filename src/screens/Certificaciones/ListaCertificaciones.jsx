@@ -6,7 +6,7 @@ import { BarraFija, CABECERA_FIJA, ConmutadorVista, EmptyState } from "../../com
 import Icono from "../../components/ui/Icono";
 
 const COLUMNAS_TABLA =
-  "96px minmax(160px, 2fr) 128px 152px minmax(180px, 2.2fr) 224px";
+  "96px minmax(160px, 2fr) 128px 152px minmax(180px, 2.2fr) 272px";
 
 const ORDENES = [
   {
@@ -788,6 +788,26 @@ function TarjetaCertificacionApple({ cert: c, acciones }) {
             </button>
           )}
 
+          {acciones.word && (
+            <button
+              type="button"
+              onClick={alPulsar(acciones.word)}
+              title="Descargar en Word para editarla"
+              style={{
+                background: "transparent",
+                color: "var(--info-text, #175CD3)",
+                border: "none",
+                borderRadius: 10,
+                padding: "7px 10px",
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              Word
+            </button>
+          )}
+
           {acciones.eliminar && (
             <button
               type="button"
@@ -1035,6 +1055,27 @@ function FilaTablaCertificacion({ cert: c, acciones, zebra }) {
             }}
           >
             PDF
+          </button>
+        )}
+        {acciones.word && (
+          <button
+            type="button"
+            onClick={alPulsar(acciones.word)}
+            title="Descargar en Word para editarla"
+            style={{
+              background: "var(--surface, #ffffff)",
+              color: "var(--info-text, #175CD3)",
+              border: "1px solid rgba(46, 144, 250, 0.3)",
+              borderRadius: 8,
+              padding: "4px 8px",
+              fontSize: 11,
+              fontWeight: 700,
+              cursor: "pointer",
+              flexShrink: 0,
+              whiteSpace: "nowrap",
+            }}
+          >
+            Word
           </button>
         )}
         {acciones.editar && (

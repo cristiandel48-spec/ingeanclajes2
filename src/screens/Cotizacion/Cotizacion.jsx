@@ -821,6 +821,24 @@ export default function Cotizacion({ctx}){
     }
   };
 
+  // La misma cotizacion en Word, para editarla. La libreria de Word se trae
+  // solo al pedirla. `cual` marca el boton que queda en «Generando…».
+  const [bajandoWord,setBajandoWord]=useState(null);
+  const descargarWord = async (cotizacion, cual = cotizacion?.id)=>{
+    if(bajandoWord || !cotizacion) return;
+    setBajandoWord(cual);
+    try{
+      const { generarCotizacionWord } = await import("../../lib/word/cotizacionWord");
+      const {blob,nombre} = await generarCotizacionWord(cotizacion,{firmaImg,empresaConfig});
+      downloadGeneratedFile(new File([blob],nombre,{type:blob.type}));
+    }catch(e){
+      console.error("No se pudo generar el Word de la cotizacion:",e);
+      window.alert("No se pudo generar el Word. Inténtalo de nuevo.");
+    }finally{
+      setBajandoWord(null);
+    }
+  };
+
   const descargarPdfDesdeEditor = async ()=>{
     if(bajandoPdf) return;
     setBajandoPdf("editor");
@@ -882,6 +900,7 @@ export default function Cotizacion({ctx}){
       editar: () => { setEditCot(previewCot.id); hydrate(previewCot); setTab("form"); setPreviewCot(null); },
       enviar: () => setEnviarCot(previewCot),
       descargar: () => descargarPdf(previewCot),
+      word: () => descargarWord(previewCot, "vista"),
       imprimir: () => {
         const html = buildCotizacionPrintHtml(previewCot, { firmaImg, sello: selloCotizacion });
         openPrintTab(html, nombreCotizacion(previewCot));
@@ -907,6 +926,16 @@ export default function Cotizacion({ctx}){
             Imprimir
           </Button>
           <Button
+            variante="texto"
+            tam="sm"
+            icono="documento"
+            disabled={Boolean(bajandoWord)}
+            onClick={() => accionesCotRef.current.word()}
+            title="Descargar la cotización en Word para editarla"
+          >
+            {bajandoWord === "vista" ? "Generando…" : "Word"}
+          </Button>
+          <Button
             variante="oscuro"
             tam="sm"
             icono="descargar"
@@ -923,7 +952,7 @@ export default function Cotizacion({ctx}){
         </Button>
       )
     ) : null,
-    [tab, previewCot, bajandoPdf]
+    [tab, previewCot, bajandoPdf, bajandoWord]
   );
   useTituloPantalla(tab === "lista" && previewCot ? `Cotización ${previewCot.numero || previewCot.id}` : null);
 
@@ -1637,6 +1666,7 @@ export default function Cotizacion({ctx}){
               openPrintTab(html, nombreCotizacion(completa));
             },
             pdf: async (c)=>descargarPdf((await asegurarDetalle("cotizaciones", c.id)) || c),
+            word: async (c)=>descargarWord((await asegurarDetalle("cotizaciones", c.id)) || c),
             enviar: async (c)=>setEnviarCot((await asegurarDetalle("cotizaciones", c.id)) || c),
             ...(puedeEliminar ? { eliminar: eliminarCotizacion } : {}),
           }}
@@ -1821,6 +1851,20 @@ export default function Cotizacion({ctx}){
             title="Descarga el documento de la cotización en formato PDF directamente"
           >
             {bajandoPdf === "editor" ? "Generando…" : "PDF"}
+          </Button>
+
+          <Button
+            variante="secondary"
+            tam="sm"
+            icono="documento"
+            disabled={Boolean(bajandoWord)}
+            onClick={() => {
+              const guardada = persistCotizacion({ volverALista: false });
+              descargarWord(guardada || cotizacionEnVivo, "editor");
+            }}
+            title="Guarda y descarga la cotización en Word para editarla"
+          >
+            {bajandoWord === "editor" ? "Generando…" : "Word"}
           </Button>
           </div>
         </div>

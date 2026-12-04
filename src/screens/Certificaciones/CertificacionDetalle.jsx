@@ -18,6 +18,8 @@ import SegmentedControl from "../../components/ui/SegmentedControl";
 import HojaFichasTecnicas from "./HojaFichasTecnicas";
 import { urlFicha } from "../../lib/fichasTecnicas";
 import { avisar } from "../../lib/dialogos";
+import { useAppData } from "../../context/AppDataContext";
+import { descargarCertificacionWord } from "./descargarCertificacionWord";
 
 export default function CertificacionDetalle({
   cert,
@@ -37,6 +39,20 @@ export default function CertificacionDetalle({
   const [descargando, setDescargando] = useState(false);
   const [previewExpandido, setPreviewExpandido] = useState(false);
   const [hojaFichas, setHojaFichas] = useState(false);
+  const { empresaConfig, clientes, obras } = useAppData();
+  const [bajandoWord, setBajandoWord] = useState(false);
+  const descargarWord = async () => {
+    if (bajandoWord) return;
+    setBajandoWord(true);
+    try {
+      await descargarCertificacionWord(cert, { empresaConfig, clientes, obras });
+    } catch (e) {
+      console.error("Error al generar el Word de la certificación:", e);
+      alert("No se pudo generar el Word. Inténtalo de nuevo.");
+    } finally {
+      setBajandoWord(false);
+    }
+  };
 
   // Medir ancho para auto-ajuste responsivo
   useEffect(() => {
@@ -226,6 +242,10 @@ export default function CertificacionDetalle({
             <>
               <Button variante="texto" tam="sm" onClick={imprimir}>
                 Imprimir
+              </Button>
+              <Button variante="texto" tam="sm" icono="documento" disabled={bajandoWord} onClick={descargarWord}
+                title="Descargar la certificación en Word para editarla">
+                {bajandoWord ? "Generando…" : "Word"}
               </Button>
               <Button variante="oscuro" tam="sm" icono="descargar" disabled={descargando} onClick={descargarPdf}>
                 {descargando ? "Generando…" : "Descargar PDF"}

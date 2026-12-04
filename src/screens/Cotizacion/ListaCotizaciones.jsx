@@ -58,7 +58,7 @@ function enMilis(fecha) {
 // Columnas de la tabla, las mismas para la cabecera y para cada fila. La de
 // acciones tiene ancho fijo y cada boton su sitio: antes no cabian, se
 // montaban sobre el estado y la ✕ de rechazar corria a los demas.
-const COLUMNAS_TABLA = "84px minmax(140px, 1.8fr) minmax(130px, 1.5fr) 88px 112px 108px 308px";
+const COLUMNAS_TABLA = "84px minmax(140px, 1.8fr) minmax(130px, 1.5fr) 88px 112px 108px 358px";
 const REJILLA_TABLA = {
   display: "grid",
   gridTemplateColumns: COLUMNAS_TABLA,
@@ -68,7 +68,7 @@ const REJILLA_TABLA = {
 };
 // Por debajo de este ancho las columnas ya no caben: la tabla se desliza de
 // lado con las acciones pegadas a la derecha.
-const ANCHO_MINIMO_TABLA = 1076;
+const ANCHO_MINIMO_TABLA = 1126;
 
 // Botones de la fila, con el mismo aspecto que los de Informes.
 const BOTON_FILA = {
@@ -1149,6 +1149,16 @@ function FilaTablaCotizacion({ cotizacion: c, acciones, zebra, onInspeccionar, a
             style={{ ...BOTON_FILA, color: "var(--danger-text)", border: "1px solid rgba(185, 28, 28, 0.25)" }}
           >
             PDF
+          </button>
+        )}
+        {acciones.word && (
+          <button
+            type="button"
+            title="Descargar en Word para editarla"
+            onClick={alPulsar(acciones.word)}
+            style={{ ...BOTON_FILA, color: "var(--info-text, #175CD3)", border: "1px solid rgba(46, 144, 250, 0.3)" }}
+          >
+            Word
           </button>
         )}
         {acciones.editar && (

@@ -36,6 +36,7 @@ import { obrasMasNuevasPrimero } from "../../lib/identificadores";
 import { avisar, confirmar } from "../../lib/dialogos";
 import { urlFicha } from "../../lib/fichasTecnicas";
 import HojaFichasTecnicas from "./HojaFichasTecnicas";
+import { descargarCertificacionWord } from "./descargarCertificacionWord";
 import { puedeEscribirTabla } from "../../lib/permisos";
 import { useConsecutivosRetirados } from "../../hooks/useConsecutivosRetirados";
 import { certificacionRepetida } from "../../lib/duplicados";
@@ -121,7 +122,7 @@ function detectarTipoSistema(texto = "") {
 
 export default function Certificaciones({ctx}){
   const isMobile = useIsMobile();
-  const {certs,setCerts,obras,clientes,cotizaciones,informes,intencion,limpiarIntencion,irAPantalla}=ctx;
+  const {certs,setCerts,obras,clientes,cotizaciones,informes,intencion,limpiarIntencion,irAPantalla,empresaConfig}=ctx;
   // Estado de firma de las actas, solo para el aviso del formulario: sin acta
   // firmada se avisa, pero igual se puede certificar.
   const { estados: estadosActas, listo: estadosActasListos } = useEstadosFirmaActas();
@@ -618,6 +619,21 @@ export default function Certificaciones({ctx}){
     setHojaFichas({ cert: c, accion: "descargar" });
   };
 
+  // La certificacion en Word, para editarla (sin las fichas tecnicas: son PDF).
+  const [bajandoWord, setBajandoWord] = useState(false);
+  const descargarWord = async (c = sel) => {
+    if (!c || bajandoWord) return;
+    setBajandoWord(true);
+    try {
+      await descargarCertificacionWord(c, { empresaConfig, clientes, obras });
+    } catch (e) {
+      console.error("Error al generar el Word de la certificación:", e);
+      alert("No se pudo generar el Word. Inténtalo de nuevo.");
+    } finally {
+      setBajandoWord(false);
+    }
+  };
+
   const tituloDe = (c) => nombreDocumento(c?.tipo || "Certificación", [c?.numero || c?.id, c?.lugar, c?.cliente]);
 
   // Con `ventana` (la pestaña de impresion ya abierta) el PDF se manda a
@@ -735,7 +751,7 @@ export default function Certificaciones({ctx}){
   // abrirNuevaCertificacion tambien va por la ref: el boton de la barra se
   // publica una vez y, sin esto, abria el formulario con las obras y
   // cotizaciones de cuando se entro a la pantalla.
-  useEffect(() => { accionesCertRef.current = { editarCertificacion, descargarPdf, imprimir, enviarPorCorreo, abrirNuevaCertificacion, eliminarCertificacion }; });
+  useEffect(() => { accionesCertRef.current = { editarCertificacion, descargarPdf, descargarWord, imprimir, enviarPorCorreo, abrirNuevaCertificacion, eliminarCertificacion }; });
   useAccionesPantalla(
     sel && !nueva ? (
       <div style={{ display: "flex", gap: 2, alignItems: "center", flexWrap: "nowrap" }}>
@@ -759,6 +775,11 @@ export default function Certificaciones({ctx}){
             Eliminar
           </Button>
         )}
+        <Button variante="texto" tam="sm" icono="documento" disabled={bajandoWord}
+          title="Descargar la certificación en Word para editarla"
+          onClick={() => accionesCertRef.current.descargarWord(sel)}>
+          {bajandoWord ? "Generando…" : "Word"}
+        </Button>
         <Button
           variante="oscuro"
           tam="sm"
@@ -785,7 +806,7 @@ export default function Certificaciones({ctx}){
         </Button>
       </div>
     ) : null,
-    [sel, nueva, descargandoPdf, isMobile]
+    [sel, nueva, descargandoPdf, bajandoWord, isMobile]
   );
   useTituloPantalla(sel && !nueva ? `Certificación ${sel.numero || sel.id}` : null);
 
@@ -1303,6 +1324,7 @@ export default function Certificaciones({ctx}){
             ver: (c)=>setSel(c),
             editar: (c)=>editarCertificacion(c),
             descargarPdf: (c)=>descargarPdf(c),
+            word: (c)=>descargarWord(c),
             imprimir: (c)=>imprimir(c),
             // Sin permiso de escritura (rol Consulta, por ejemplo) no sale.
             ...(puedeEliminar ? { eliminar: (c)=>eliminarCertificacion(c) } : {}),

@@ -14,6 +14,199 @@ import { nombreCotizacion } from "./nombreArchivo";
 import { CSS_COTIZACION } from "./cotizacion/estilos";
 import { FICHA_ESCALERA_GATO, FICHA_LINEA_CAMIONERA, FICHA_LINEA_VIDA_VERTICAL, FICHA_LINEA_VIDA_VERTICAL_SOLA, FICHA_PLACA_IDENTIFICACION, crearFichaSistema, fichaPuntoAnclaje, paginasComponentes } from "./cotizacion/fichasTecnicas";
 
+// Renglones de «Esta cotización incluye» tal como salen en el documento.
+export function lineasDeIncluye(texto) {
+  const crudas = String(texto || "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  // Una linea NO siempre es una vinieta: hay textos escritos cortando los
+  // renglones donde cabian en la pantalla, y ahi cada trozo salia como punto
+  // aparte -"Los" en una vinieta y "elementos utilizados..." en la siguiente-.
+  //
+  // Lo que delata una continuacion es que la linea EMPIECE EN MINUSCULA: un
+  // punto nuevo de la lista se escribe con mayuscula. Con eso solo se pegan
+  // los pedazos de una misma frase -"Los" + "elementos utilizados..."- y
+  // siguen separados dos puntos distintos aunque el primero no lleve punto
+  // final, como "Obras estructurales de ser necesario".
+  const lines = [];
+  for (const cruda of crudas) {
+    const marcada = /^[-–—•*·]\s*/.test(cruda);
+    const limpia = cruda.replace(/^[-–—•*·]\s*/, "").trim();
+    if (!limpia) continue;
+
+    const anterior = lines[lines.length - 1];
+    const continua =
+      anterior &&
+      !marcada &&
+      /^[a-záéíóúüñ]/.test(limpia) &&
+      !/[.;:!?]$/.test(anterior);
+
+    if (continua) lines[lines.length - 1] = `${anterior} ${limpia}`;
+    else lines.push(limpia);
+  }
+  return lines;
+}
+
+// Definiciones que estructuran el alcance, en HTML. Van aparte para que el
+// Word (cotizacionWord.js) lleve el mismo texto que el PDF.
+export function htmlDefinicionesCotizacion(c, { textos = getTextosDocumento(c), propuestas = getQuotePrintableProposals(c) } = {}) {
+  const tipoDe = tipoDocumentoDePropuesta;
+      // Si la cotizacion trae un marco tecnico propio, reemplaza a las
+      // definiciones automaticas por tipo.
+      const propio = String(textos.marcoTecnico || "").trim();
+      if (propio) {
+        return `<div class="def-list-libre">${
+          propio.split(/\n{2,}/).map((parrafo)=>
+            `<p class="doc-copy">${lineasDeTexto(parrafo).map((l)=>escapeHtml(l)).join(" ")}</p>`
+          ).join("")
+        }</div>`;
+      }
+      const tipo = (propuestas[0] && tipoDe(propuestas[0])) || tipoCotizacionCanonico(c?.tipoCotizacion || "linea_vida");
+      const TIPOS_CON_DEFINICIONES = ["linea_vida", "linea_vida_camionera", TIPO_VERTICAL, "puntos_anclaje", "obra_blanca", "estructuras_metalicas", "escaleras", "caminaderos", "sistemas_completos", "servicios"];
+      if (!TIPOS_CON_DEFINICIONES.includes(tipo)) return "";
+      if(tipo === "linea_vida_camionera") return `
+        <div class="def-list">
+          <div class="def-row">
+            <div class="def-term">Trabajo en altura</div>
+            <div class="def-body">Se considera toda actividad, labor o trabajo que se deba realizar a una altura física igual o superior a <strong>2 metros desde el piso</strong>, como la que se hace sobre el techo o la carga de un vehículo.</div>
+          </div>
+          <div class="def-row">
+            <div class="def-term">Línea de vida camionera</div>
+            <div class="def-body">
+              <p>Sistema aéreo de protección contra caídas para el personal que trabaja sobre carrotanques, volquetas y vehículos de carga. Un cable de acero tensionado entre postes tipo cuello de cisne, por encima del vehículo, permite que el trabajador se desplace a lo largo de él conectado en todo momento.</p>
+              <ul class="def-bullets">
+                <li>El trabajador se conecta con arnés de cuerpo completo y una línea autorretráctil a un carro que se desliza por el cable.</li>
+                <li>La altura del cable y la luz entre postes se definen en la memoria de cálculo, según el vehículo y la distancia de detención de la caída.</li>
+                <li>Los postes y sus dados de cimentación se diseñan para la carga de detención de la caída; el sistema lo diseña y certifica una persona calificada, conforme a la Resolución 4272 de 2021.</li>
+                <li>Se respetan las distancias de seguridad a redes eléctricas (RETIE) en el diseño y el montaje.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      `;
+      if(tipo === TIPO_VERTICAL) return `
+        <div class="def-list">
+          <div class="def-row">
+            <div class="def-term">Trabajo en altura</div>
+            <div class="def-body">Se considera toda actividad, labor o trabajo que se deba realizar a una altura física igual o superior a <strong>2 metros desde el piso</strong>.</div>
+          </div>
+          <div class="def-row">
+            <div class="def-term">Línea de vida vertical</div>
+            <div class="def-body">
+              <p>Sistema de protección contra caídas para el ascenso y descenso en alturas. Un cable de acero tensionado entre un soporte superior y uno inferior, fijados a la estructura, guía el arrestador de caídas al que va conectado el trabajador.</p>
+              <ul class="def-bullets">
+                <li>El trabajador se conecta con arnés de cuerpo completo a un arrestador de caídas que se desliza por el cable y se bloquea ante una caída.</li>
+                <li>El soporte superior lleva un absorbedor de energía que limita la fuerza que llega al trabajador y a la estructura.</li>
+                <li>La línea de vida está constituida por un solo cable continuo, con su tensor en el extremo inferior.</li>
+                <li>Los anclajes a los cuales se fija la línea de vida deben resistir al menos 5.000 libras por cada persona asegurada.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      `;
+      // Caminaderos: caian en las definiciones genericas, que hablan de
+      // puntos de anclaje y de la linea de vida y nada del caminadero que se
+      // estaba cotizando.
+      if(tipo === "caminaderos") return `
+        <div class="def-list">
+          <div class="def-row">
+            <div class="def-term">Trabajo en altura</div>
+            <div class="def-body">Se considera toda actividad, labor o trabajo que se deba realizar a una altura física igual o superior a <strong>2 metros desde el piso</strong>.</div>
+          </div>
+          <div class="def-row">
+            <div class="def-term">Caminadero</div>
+            <div class="def-body">
+              <p>Superficie de tránsito fija, instalada sobre la cubierta o la estructura, que permite llegar de forma segura a equipos, canales y zonas de mantenimiento sin pisar directamente la cubierta, que puede no soportar el peso de una persona.</p>
+              <ul class="def-bullets">
+                <li>Se fabrica en rejilla o lámina antideslizante y se fija a la estructura mediante soportes que reparten la carga sobre la cubierta.</li>
+                <li>Cuando el recorrido pasa cerca de un borde o de una zona sin protección, se complementa con baranda o pasamanos, o con una línea de vida a la que el trabajador se conecta mientras transita.</li>
+                <li>El diseño, la instalación y la certificación del sistema se hacen conforme a la Resolución 4272 de 2021.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      `;
+      if(tipo === "obra_blanca") return `
+        <div class="def-list">
+          <div class="def-row">
+            <div class="def-term">Obra blanca</div>
+            <div class="def-body">
+              <p>Comprende todas las actividades de acabado y revestimiento en edificaciones, incluyendo instalación de sistemas de protección integrados a la estructura arquitectónica del proyecto.</p>
+              <ul class="def-bullets">
+                <li>Instalación de elementos empotrados en la fase de obra para garantizar la mejor estética y durabilidad.</li>
+                <li>Cumplimiento estricto de los estándares constructivos y de seguridad vigentes.</li>
+                <li>Coordinación con el equipo de obra para minimizar el impacto en los cronogramas de construcción.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      `;
+      if(tipo === "estructuras_metalicas") return `
+        <div class="def-list">
+          <div class="def-row">
+            <div class="def-term">Estructuras metálicas</div>
+            <div class="def-body">
+              <p>Comprende el diseño, suministro, fabricación, montaje y adecuación de elementos estructurales, plataformas y perfilería metálica en acero de alta resistencia para soporte de equipos, cubiertas y obras civiles o industriales.</p>
+              <ul class="def-bullets">
+                <li>Fabricación bajo especificaciones y normas técnicas estructurales vigentes (NSR-10 / AISC), garantizando capacidades portantes seguras.</li>
+                <li>Procesos de soldadura y anclajes certificados de alta resistencia química y mecánica.</li>
+                <li>Tratamiento de superficies con aplicación de pintura anticorrosiva y acabados de alta durabilidad para intemperie.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      `;
+      if(tipo === "puntos_anclaje") return `
+        <div class="def-list">
+          <div class="def-row">
+            <div class="def-term">Trabajo en altura</div>
+            <div class="def-body">Se considera toda actividad, labor o trabajo que se deba realizar a una altura física igual o superior a <strong>2 metros desde el piso</strong>.</div>
+          </div>
+          <div class="def-row">
+            <div class="def-term">Puntos de anclaje</div>
+            <div class="def-body">Son componentes en acero, anclados con un epóxico químico, con perno de <span class="tnum">5/8"</span> a una profundidad de <span class="tnum">12 cm</span> o más según el caso, instalados en estructuras de concreto, con capacidad de resistir una fuerza de caída de más de <strong>5.000 Lbs (2.268 kg)</strong>.</div>
+          </div>
+          <div class="def-row">
+            <div class="def-term">Línea de vida</div>
+            <div class="def-body">
+              <p>Son componentes de un sistema/equipo de protección de caídas, consistentes en una cuerda de nylon o cable de acero instalada en forma horizontal o vertical, tensionada y sujeta en dos o más puntos de anclaje para otorgar movilidad al personal que trabaja en áreas elevadas.</p>
+              <ul class="def-bullets">
+                <li>La línea de vida permite la fijación o enganche en forma directa o indirecta al arnés completo para el cuerpo, o a un dispositivo de impacto o amortiguador.</li>
+                <li>Los pernos son grado 8 &mdash; B7, resistentes a corrosión y condiciones ambientales extremas.</li>
+                <li>Las líneas de vida estarán constituidas por un solo cable continuo.</li>
+                <li>Los anclajes a los cuales se fijarán las líneas de vida deben resistir al menos 5.000 libras por cada persona asegurada.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      `;
+      return `
+        <div class="def-list">
+          <div class="def-row">
+            <div class="def-term">Trabajo en altura</div>
+            <div class="def-body">Se considera toda actividad, labor o trabajo que se deba realizar a una altura física igual o superior a <strong>2 metros desde el piso</strong>.</div>
+          </div>
+          <div class="def-row">
+            <div class="def-term">Puntos de anclaje</div>
+            <div class="def-body">Son componentes en acero, anclados con un epóxico químico, con perno de <span class="tnum">5/8"</span> a una profundidad de <span class="tnum">12 cm</span> o más según el caso, instalados en estructuras de concreto, con capacidad de resistir una fuerza de caída de más de <strong>5.000 Lbs (2.268 kg)</strong>.</div>
+          </div>
+          <div class="def-row">
+            <div class="def-term">Línea de vida</div>
+            <div class="def-body">
+              <p>Son componentes de un sistema/equipo de protección de caídas, consistentes en una cuerda de nylon o cable de acero instalada en forma horizontal o vertical, tensionada y sujeta en dos o más puntos de anclaje para otorgar movilidad al personal que trabaja en áreas elevadas.</p>
+              <ul class="def-bullets">
+                <li>La línea de vida permite la fijación o enganche en forma directa o indirecta al arnés completo para el cuerpo, o a un dispositivo de impacto o amortiguador.</li>
+                <li>Las líneas de vida estarán constituidas por un solo cable continuo.</li>
+                <li>Los anclajes a los cuales se fijarán las líneas de vida deben resistir al menos 5.000 libras por cada persona asegurada.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      `;
+}
+
 export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
   const propuestas = getQuotePrintableProposals(c);
   const textoInicial = String(c?.textoInicial || "").trim();
@@ -503,36 +696,7 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
   // son largas: a dos columnas cada una se partia en tres renglones y el bloque
   // se leia apretado.
   const renderIncluyeBlock = (texto) => {
-    const crudas = String(texto || "")
-      .split("\n")
-      .map((line) => line.trim())
-      .filter(Boolean);
-
-    // Una linea NO siempre es una vinieta: hay textos escritos cortando los
-    // renglones donde cabian en la pantalla, y ahi cada trozo salia como punto
-    // aparte -"Los" en una vinieta y "elementos utilizados..." en la siguiente-.
-    //
-    // Lo que delata una continuacion es que la linea EMPIECE EN MINUSCULA: un
-    // punto nuevo de la lista se escribe con mayuscula. Con eso solo se pegan
-    // los pedazos de una misma frase -"Los" + "elementos utilizados..."- y
-    // siguen separados dos puntos distintos aunque el primero no lleve punto
-    // final, como "Obras estructurales de ser necesario".
-    const lines = [];
-    for (const cruda of crudas) {
-      const marcada = /^[-–—•*·]\s*/.test(cruda);
-      const limpia = cruda.replace(/^[-–—•*·]\s*/, "").trim();
-      if (!limpia) continue;
-
-      const anterior = lines[lines.length - 1];
-      const continua =
-        anterior &&
-        !marcada &&
-        /^[a-záéíóúüñ]/.test(limpia) &&
-        !/[.;:!?]$/.test(anterior);
-
-      if (continua) lines[lines.length - 1] = `${anterior} ${limpia}`;
-      else lines.push(limpia);
-    }
+    const lines = lineasDeIncluye(texto);
 
     if (!lines.length) return "";
 
@@ -1023,160 +1187,7 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
     bloques.push({ tipo: "bloque", alto: altoSaludo, html: saludoHtml });
 
     // Sin definiciones (propuesta en «Ninguno») tampoco sale el titulo.
-    const cuerpoDef = (()=>{
-      // Si la cotizacion trae un marco tecnico propio, reemplaza a las
-      // definiciones automaticas por tipo.
-      const propio = String(textos.marcoTecnico || "").trim();
-      if (propio) {
-        return `<div class="def-list-libre">${
-          propio.split(/\n{2,}/).map((parrafo)=>
-            `<p class="doc-copy">${lineasDeTexto(parrafo).map((l)=>escapeHtml(l)).join(" ")}</p>`
-          ).join("")
-        }</div>`;
-      }
-      const tipo = (propuestas[0] && tipoDe(propuestas[0])) || tipoCotizacionCanonico(c?.tipoCotizacion || "linea_vida");
-      const TIPOS_CON_DEFINICIONES = ["linea_vida", "linea_vida_camionera", TIPO_VERTICAL, "puntos_anclaje", "obra_blanca", "estructuras_metalicas", "escaleras", "caminaderos", "sistemas_completos", "servicios"];
-      if (!TIPOS_CON_DEFINICIONES.includes(tipo)) return "";
-      if(tipo === "linea_vida_camionera") return `
-        <div class="def-list">
-          <div class="def-row">
-            <div class="def-term">Trabajo en altura</div>
-            <div class="def-body">Se considera toda actividad, labor o trabajo que se deba realizar a una altura física igual o superior a <strong>2 metros desde el piso</strong>, como la que se hace sobre el techo o la carga de un vehículo.</div>
-          </div>
-          <div class="def-row">
-            <div class="def-term">Línea de vida camionera</div>
-            <div class="def-body">
-              <p>Sistema aéreo de protección contra caídas para el personal que trabaja sobre carrotanques, volquetas y vehículos de carga. Un cable de acero tensionado entre postes tipo cuello de cisne, por encima del vehículo, permite que el trabajador se desplace a lo largo de él conectado en todo momento.</p>
-              <ul class="def-bullets">
-                <li>El trabajador se conecta con arnés de cuerpo completo y una línea autorretráctil a un carro que se desliza por el cable.</li>
-                <li>La altura del cable y la luz entre postes se definen en la memoria de cálculo, según el vehículo y la distancia de detención de la caída.</li>
-                <li>Los postes y sus dados de cimentación se diseñan para la carga de detención de la caída; el sistema lo diseña y certifica una persona calificada, conforme a la Resolución 4272 de 2021.</li>
-                <li>Se respetan las distancias de seguridad a redes eléctricas (RETIE) en el diseño y el montaje.</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      `;
-      if(tipo === TIPO_VERTICAL) return `
-        <div class="def-list">
-          <div class="def-row">
-            <div class="def-term">Trabajo en altura</div>
-            <div class="def-body">Se considera toda actividad, labor o trabajo que se deba realizar a una altura física igual o superior a <strong>2 metros desde el piso</strong>.</div>
-          </div>
-          <div class="def-row">
-            <div class="def-term">Línea de vida vertical</div>
-            <div class="def-body">
-              <p>Sistema de protección contra caídas para el ascenso y descenso en alturas. Un cable de acero tensionado entre un soporte superior y uno inferior, fijados a la estructura, guía el arrestador de caídas al que va conectado el trabajador.</p>
-              <ul class="def-bullets">
-                <li>El trabajador se conecta con arnés de cuerpo completo a un arrestador de caídas que se desliza por el cable y se bloquea ante una caída.</li>
-                <li>El soporte superior lleva un absorbedor de energía que limita la fuerza que llega al trabajador y a la estructura.</li>
-                <li>La línea de vida está constituida por un solo cable continuo, con su tensor en el extremo inferior.</li>
-                <li>Los anclajes a los cuales se fija la línea de vida deben resistir al menos 5.000 libras por cada persona asegurada.</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      `;
-      // Caminaderos: caian en las definiciones genericas, que hablan de
-      // puntos de anclaje y de la linea de vida y nada del caminadero que se
-      // estaba cotizando.
-      if(tipo === "caminaderos") return `
-        <div class="def-list">
-          <div class="def-row">
-            <div class="def-term">Trabajo en altura</div>
-            <div class="def-body">Se considera toda actividad, labor o trabajo que se deba realizar a una altura física igual o superior a <strong>2 metros desde el piso</strong>.</div>
-          </div>
-          <div class="def-row">
-            <div class="def-term">Caminadero</div>
-            <div class="def-body">
-              <p>Superficie de tránsito fija, instalada sobre la cubierta o la estructura, que permite llegar de forma segura a equipos, canales y zonas de mantenimiento sin pisar directamente la cubierta, que puede no soportar el peso de una persona.</p>
-              <ul class="def-bullets">
-                <li>Se fabrica en rejilla o lámina antideslizante y se fija a la estructura mediante soportes que reparten la carga sobre la cubierta.</li>
-                <li>Cuando el recorrido pasa cerca de un borde o de una zona sin protección, se complementa con baranda o pasamanos, o con una línea de vida a la que el trabajador se conecta mientras transita.</li>
-                <li>El diseño, la instalación y la certificación del sistema se hacen conforme a la Resolución 4272 de 2021.</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      `;
-      if(tipo === "obra_blanca") return `
-        <div class="def-list">
-          <div class="def-row">
-            <div class="def-term">Obra blanca</div>
-            <div class="def-body">
-              <p>Comprende todas las actividades de acabado y revestimiento en edificaciones, incluyendo instalación de sistemas de protección integrados a la estructura arquitectónica del proyecto.</p>
-              <ul class="def-bullets">
-                <li>Instalación de elementos empotrados en la fase de obra para garantizar la mejor estética y durabilidad.</li>
-                <li>Cumplimiento estricto de los estándares constructivos y de seguridad vigentes.</li>
-                <li>Coordinación con el equipo de obra para minimizar el impacto en los cronogramas de construcción.</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      `;
-      if(tipo === "estructuras_metalicas") return `
-        <div class="def-list">
-          <div class="def-row">
-            <div class="def-term">Estructuras metálicas</div>
-            <div class="def-body">
-              <p>Comprende el diseño, suministro, fabricación, montaje y adecuación de elementos estructurales, plataformas y perfilería metálica en acero de alta resistencia para soporte de equipos, cubiertas y obras civiles o industriales.</p>
-              <ul class="def-bullets">
-                <li>Fabricación bajo especificaciones y normas técnicas estructurales vigentes (NSR-10 / AISC), garantizando capacidades portantes seguras.</li>
-                <li>Procesos de soldadura y anclajes certificados de alta resistencia química y mecánica.</li>
-                <li>Tratamiento de superficies con aplicación de pintura anticorrosiva y acabados de alta durabilidad para intemperie.</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      `;
-      if(tipo === "puntos_anclaje") return `
-        <div class="def-list">
-          <div class="def-row">
-            <div class="def-term">Trabajo en altura</div>
-            <div class="def-body">Se considera toda actividad, labor o trabajo que se deba realizar a una altura física igual o superior a <strong>2 metros desde el piso</strong>.</div>
-          </div>
-          <div class="def-row">
-            <div class="def-term">Puntos de anclaje</div>
-            <div class="def-body">Son componentes en acero, anclados con un epóxico químico, con perno de <span class="tnum">5/8"</span> a una profundidad de <span class="tnum">12 cm</span> o más según el caso, instalados en estructuras de concreto, con capacidad de resistir una fuerza de caída de más de <strong>5.000 Lbs (2.268 kg)</strong>.</div>
-          </div>
-          <div class="def-row">
-            <div class="def-term">Línea de vida</div>
-            <div class="def-body">
-              <p>Son componentes de un sistema/equipo de protección de caídas, consistentes en una cuerda de nylon o cable de acero instalada en forma horizontal o vertical, tensionada y sujeta en dos o más puntos de anclaje para otorgar movilidad al personal que trabaja en áreas elevadas.</p>
-              <ul class="def-bullets">
-                <li>La línea de vida permite la fijación o enganche en forma directa o indirecta al arnés completo para el cuerpo, o a un dispositivo de impacto o amortiguador.</li>
-                <li>Los pernos son grado 8 &mdash; B7, resistentes a corrosión y condiciones ambientales extremas.</li>
-                <li>Las líneas de vida estarán constituidas por un solo cable continuo.</li>
-                <li>Los anclajes a los cuales se fijarán las líneas de vida deben resistir al menos 5.000 libras por cada persona asegurada.</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      `;
-      return `
-        <div class="def-list">
-          <div class="def-row">
-            <div class="def-term">Trabajo en altura</div>
-            <div class="def-body">Se considera toda actividad, labor o trabajo que se deba realizar a una altura física igual o superior a <strong>2 metros desde el piso</strong>.</div>
-          </div>
-          <div class="def-row">
-            <div class="def-term">Puntos de anclaje</div>
-            <div class="def-body">Son componentes en acero, anclados con un epóxico químico, con perno de <span class="tnum">5/8"</span> a una profundidad de <span class="tnum">12 cm</span> o más según el caso, instalados en estructuras de concreto, con capacidad de resistir una fuerza de caída de más de <strong>5.000 Lbs (2.268 kg)</strong>.</div>
-          </div>
-          <div class="def-row">
-            <div class="def-term">Línea de vida</div>
-            <div class="def-body">
-              <p>Son componentes de un sistema/equipo de protección de caídas, consistentes en una cuerda de nylon o cable de acero instalada en forma horizontal o vertical, tensionada y sujeta en dos o más puntos de anclaje para otorgar movilidad al personal que trabaja en áreas elevadas.</p>
-              <ul class="def-bullets">
-                <li>La línea de vida permite la fijación o enganche en forma directa o indirecta al arnés completo para el cuerpo, o a un dispositivo de impacto o amortiguador.</li>
-                <li>Las líneas de vida estarán constituidas por un solo cable continuo.</li>
-                <li>Los anclajes a los cuales se fijarán las líneas de vida deben resistir al menos 5.000 libras por cada persona asegurada.</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      `;
-    })();
+    const cuerpoDef = htmlDefinicionesCotizacion(c, { textos, propuestas });
 
     if (cuerpoDef) {
       const filasDef = (cuerpoDef.match(/class="def-row"/g) || []).length;

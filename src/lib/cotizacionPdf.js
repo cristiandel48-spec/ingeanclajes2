@@ -11,7 +11,7 @@
 import { buildCotizacionPrintHtml } from "./cotizacionPrint";
 import { MARGEN_HOJA } from "./hojaImpresion";
 import { nombreCotizacion } from "./nombreArchivo";
-import { pdfDeHojas } from "./pdfHojas";
+import { fotosDeElementos, pdfDeHojas } from "./pdfHojas";
 import { repaginarHojas } from "./repaginarHojas";
 
 // La letra y los colores son los mismos de la cotizacion impresa. Antes aqui
@@ -77,6 +77,18 @@ export async function generarCotizacionPdf(cotizacion, { firmaImg = "", sello = 
       : { escala: 3, formato: "JPEG", calidad: 0.93 }),
   });
   return { blob, nombre: nombreDeCotizacion(cotizacion) };
+}
+
+/**
+ * Fotografias de partes de la cotizacion ya dibujada, para el Word: el mapa
+ * de medicion y las fichas tecnicas son laminas diseñadas y alla van como
+ * imagen. `elegir(doc)` dice cuales (ver fotosDeElementos). Si la cotizacion
+ * no lleva ninguna de esas partes no se dibuja nada.
+ */
+export async function fotosDeCotizacion(cotizacion, { firmaImg = "", sello = null, elegir, hayAlgo = () => true } = {}) {
+  const html = prepararHtmlParaPdf(buildCotizacionPrintHtml(cotizacion, { firmaImg, sello }));
+  if (!hayAlgo(html)) return [];
+  return fotosDeElementos(html, { elegir, antesDeFotografiar: repartirCotizacionConMedidasReales });
 }
 
 // El nombre lleva numero, cliente y obra, como el de los informes y las

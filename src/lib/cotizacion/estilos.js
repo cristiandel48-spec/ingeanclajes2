@@ -148,7 +148,9 @@ export const CSS_COTIZACION = `
       .cover-sello { font-family:var(--letra); font-size:10px; color:var(--tinta); white-space:nowrap; font-weight:700; }
       .cover-sello b { color:var(--tinta); font-weight:800; }
 
-      .def-list { border-top:1px solid #DDD; max-width:170mm; margin:0 auto; }
+      /* De margen a margen, como el saludo y la tabla: centrada en 170 mm
+         quedaba con una sangria a cada lado que el resto de la hoja no tiene. */
+      .def-list { border-top:1px solid #DDD; margin:0; }
       .def-row { display:grid; grid-template-columns:44mm 1fr; gap:7mm; padding:4.5mm 0; border-bottom:1px solid #DDD; }
       .def-term { font-size: var(--titulo); font-weight:700; font-family:var(--letra); color:var(--tinta); }
       .def-body { font-size: var(--texto); line-height:1.65; color:var(--tinta); }

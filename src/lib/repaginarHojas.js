@@ -36,6 +36,8 @@
 // Entonces en la hoja se deja lo que quepa y el resto sigue en la siguiente,
 // sin el titulo, como un texto que continua.
 
+import { rellenarTablasLargas } from "./rellenarTablasLargas";
+
 // Hoja Carta a 96 ppp = 11in = 1056px.
 export const ALTO_HOJA_PX = 1056;
 
@@ -337,9 +339,18 @@ function repaginarSecciones(secciones, { altoUtil, ventana }) {
  * @returns {{hojas:number, movidos:number}|null}
  */
 export function repaginarHojas(doc, { altoUtil, ventana } = {}) {
-  const todas = [...doc.querySelectorAll(".page")];
-  if (!todas.length) return null;
+  if (!doc.querySelector(".page")) return null;
   const win = ventana || doc.defaultView;
+
+  // Primero las tablas de precios largas: se llena cada una de sus hojas
+  // fijas con las filas que quepan (puede quitar hojas), y despues se reparte
+  // lo demas. Si la medicion falla se queda el reparto con que vino.
+  try {
+    rellenarTablasLargas(doc, { ventana: win, altoUtilDe: calcularAltoUtil });
+  } catch {
+    // Sin medidas no se mueve ninguna fila.
+  }
+  const todas = [...doc.querySelectorAll(".page")];
 
   // Documentos con hojas fijas (portada, fichas tecnicas) y tramos fluidos
   // marcados con `data-flujo` (ej. cotizaciones): cada tramo contiguo se

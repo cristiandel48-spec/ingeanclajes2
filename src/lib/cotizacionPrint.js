@@ -819,7 +819,7 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
   };
 
   const renderItemsTable = (propuesta, itemsHoja = null, opciones = {}) => {
-    const { conTotales = true, desde = 0 } = opciones;
+    const { conTotales = true, desde = 0, tablaLarga = "" } = opciones;
     const lista = itemsHoja ?? propuesta.items ?? [];
     const rows = lista.map((item, i) => {
       const idx = desde + i;
@@ -833,7 +833,7 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
       const value = money(item?.vu || 0);
       const subtotal = money((Number(item?.cant || 0) * Number(item?.vu || 0)));
       return `
-        <tr>
+        <tr data-fila="item">
           <td>${desc}</td>
           <td class="t-center tnum">${qty}</td>
           <td class="t-center">${unit}</td>
@@ -844,7 +844,7 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
     }).join("");
 
     return `
-      <div class="price-table">
+      <div class="price-table"${tablaLarga ? ` data-tabla-larga="${tablaLarga}"` : ""}>
         <table class="table">
           <thead>
             <tr>
@@ -858,31 +858,31 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
           <tbody>
             ${rows}
             ${conTotales ? `
-            <tr class="sub-row">
+            <tr class="sub-row" data-fila="total">
               <td colspan="4">Subtotal</td>
               <td class="t-right tnum strong">${money(propuesta.sub || 0)}</td>
             </tr>
             ${propuesta.sinAiu ? `
-            <tr class="soft-row">
+            <tr class="soft-row" data-fila="total">
               <td colspan="4">IVA (19%)</td>
               <td class="t-right tnum">${money(propuesta.iva || 0)}</td>
             </tr>
             ` : `
-            <tr class="soft-row">
+            <tr class="soft-row" data-fila="total">
               <td colspan="4">Utilidades (${numberFmt(porcentajeUtilidad(propuesta.quote?.util))}% del valor de la obra)</td>
               <td class="t-right tnum">${money(propuesta.ut || 0)}</td>
             </tr>
-            <tr class="soft-row">
+            <tr class="soft-row" data-fila="total">
               <td colspan="4">IVA (19% sobre utilidades)</td>
               <td class="t-right tnum">${money(propuesta.iva || 0)}</td>
             </tr>
             `}
-            <tr class="grand-total">
+            <tr class="grand-total" data-fila="total">
               <td colspan="4" class="total-label">Total propuesta</td>
               <td class="t-right tnum total-amount">${money(propuesta.tot || 0)}</td>
             </tr>
             ` : `
-            <tr class="soft-row">
+            <tr class="soft-row" data-fila="continua">
               <td colspan="5" class="t-right">Continúa en la página siguiente</td>
             </tr>
             `}
@@ -968,8 +968,11 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
         const esUltima = i === totalHojas - 1;
         const arranque = desde;
         desde += itemsHoja.length;
-        const encabezadoTabla = `<h2 class="doc-h2">${tituloBase}${totalHojas > 1 ? ` &middot; Parte ${i + 1} de ${totalHojas}` : ""}</h2>`;
-        const contenidoTabla = `${encabezadoTabla}${renderItemsTable(propuesta, itemsHoja, { conTotales: esUltima, desde: arranque })}`;
+        // Las marcas (data-titulo-tabla, tablaLarga) son para que el navegador
+        // llene cada hoja con las filas que de verdad quepan y renumere las
+        // partes: ver lib/rellenarTablasLargas.js.
+        const encabezadoTabla = `<h2 class="doc-h2" data-titulo-tabla="${tituloBase}">${tituloBase}${totalHojas > 1 ? ` &middot; Parte ${i + 1} de ${totalHojas}` : ""}</h2>`;
+        const contenidoTabla = `${encabezadoTabla}${renderItemsTable(propuesta, itemsHoja, { conTotales: esUltima, desde: arranque, tablaLarga: `p${idx}` })}`;
         if (!esUltima) {
           piezas.push({
             tipo: "paginaFija",

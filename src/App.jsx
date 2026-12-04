@@ -60,6 +60,7 @@ const Usuarios = pantalla(() => import("./screens/Usuarios/Usuarios"));
 const Auditoria = pantalla(() => import("./screens/Auditoria/Auditoria"));
 const Agenda = pantalla(() => import("./screens/Agenda/Agenda"));
 const MisTareas = pantalla(() => import("./screens/MisTareas/MisTareas"));
+const Guia = pantalla(() => import("./screens/Guia/Guia"));
 const RadarObras = pantalla(() => import("./screens/Radar/RadarObras"));
 const Pagos = pantalla(() => import("./screens/Pagos/Pagos"));
 const CuentasPagar = pantalla(() => import("./screens/CuentasPagar/CuentasPagar"));
@@ -73,6 +74,7 @@ const Horarios = pantalla(() => import("./screens/Horarios/Horarios"));
 const SCREENS = {
   dashboard: Dashboard,
   tareas: MisTareas,
+  guia: Guia,
   agenda: Agenda,
   cotizacion: Cotizacion,
   comisiones: Comisiones,

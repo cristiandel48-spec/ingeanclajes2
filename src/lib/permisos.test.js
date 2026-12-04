@@ -25,13 +25,13 @@ describe("modulos visibles", () => {
     expect(modulosPermitidos(ADMIN)).toEqual(expect.arrayContaining(["usuarios", "dashboard"]));
   });
 
-  it("los demas ven lo marcado mas su inicio y sus tareas", () => {
-    expect(modulosPermitidos(OPERATIVO).sort()).toEqual(["dashboard", "horarios", "obras", "tareas"]);
+  it("los demas ven lo marcado mas su inicio, sus tareas y la guia", () => {
+    expect(modulosPermitidos(OPERATIVO).sort()).toEqual(["dashboard", "guia", "horarios", "obras", "tareas"]);
   });
 
   it("usuarios, auditoria y comisiones no se conceden marcando la casilla", () => {
     const m = { ...OPERATIVO, modulos: ["obras", "usuarios", "auditoria", "comisiones"] };
-    expect(modulosPermitidos(m).sort()).toEqual(["dashboard", "obras", "tareas"]);
+    expect(modulosPermitidos(m).sort()).toEqual(["dashboard", "guia", "obras", "tareas"]);
   });
 
   it("todos entran por el dashboard, tengan o no modulos marcados", () => {

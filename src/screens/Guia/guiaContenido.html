@@ -1,0 +1,703 @@
+<style>
+/* Guia del programa, dentro del programa.
+   Vive en un «shadow root» (ver Guia.jsx): estos estilos no tocan al resto de
+   la aplicacion ni los de ella entran aqui. Lo que si se hereda son los
+   colores del tema (--surface, --text-primary...), y por eso la guia se ve
+   bien en claro y en oscuro. */
+:host { display: block; }
+* { box-sizing: border-box; }
+.guia {
+  --rojo: #E0342A; --grafito: #14151a;
+  --texto: var(--text-primary, #101828); --suave: var(--text-secondary, #475467); --tenue: var(--text-tertiary, #667085);
+  --linea: var(--separator, #EAECF0); --relleno: var(--fill, #F4F5F7); --papel: var(--surface, #ffffff);
+  max-width: 900px; margin: 0 auto; padding-bottom: 32px;
+  color: var(--texto); font-size: 14px; line-height: 1.55;
+}
+/* Los dibujos de telefono y los avisos son siempre claros, con el tema que sea. */
+.tel, .consejo {
+  --texto: #101828; --suave: #475467; --tenue: #667085; --linea: #EAECF0; --relleno: #F4F5F7;
+  color: #101828;
+}
+
+.page { position: relative; background: var(--papel); border: 1px solid var(--linea); border-radius: 18px;
+  padding: 30px 34px 32px; margin-bottom: 16px; scroll-margin-top: 76px; }
+
+.ceja { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--rojo); }
+h1 { font-size: 27px; line-height: 1.16; letter-spacing: -.02em; margin: 7px 0 8px; font-weight: 700; }
+h2 { font-size: 16.5px; margin: 0 0 6px; font-weight: 700; letter-spacing: -.01em; }
+h3 { font-size: 14px; margin: 0 0 3px; font-weight: 700; }
+p { margin: 0 0 8px; }
+.entrada { font-size: 15.5px; color: var(--suave); max-width: 640px; margin-bottom: 14px; }
+.nota { font-size: 12.4px; color: var(--tenue); }
+
+/* Un boton del programa, escrito tal como sale en pantalla. */
+.b { display: inline-block; font-weight: 700; font-size: 12.6px; line-height: 1.35; padding: 1px 7px; border-radius: 6px;
+  background: var(--relleno); border: 1px solid var(--linea); color: var(--texto); }
+.b.r { background: var(--rojo); border-color: var(--rojo); color: #fff; }
+
+/* Botones de verdad: saltar a una parte de la guia o abrir el modulo. */
+button { font: inherit; cursor: pointer; }
+.ir { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 18px; padding: 8px 14px; border-radius: 999px;
+  border: 1px solid var(--linea); background: var(--relleno); color: var(--texto); font-weight: 700; font-size: 13px; }
+.ir:hover { border-color: var(--rojo); color: var(--rojo); }
+.ir[hidden] { display: none; }
+.num-pag { display: inline-block; margin-top: 4px; padding: 0; border: none; background: none; color: var(--rojo); font-weight: 700; font-size: 12.6px; }
+.num-pag:hover { text-decoration: underline; }
+button:focus-visible { outline: 2px solid var(--rojo); outline-offset: 2px; }
+
+.tarjeta { border: 1px solid var(--linea); border-radius: 14px; padding: 15px 16px; background: var(--papel); }
+.tarjeta.gris { background: var(--relleno); border-color: transparent; }
+.consejo { background: #FEF3F2; border-radius: 12px; padding: 12px 15px; border-left: 4px solid var(--rojo); }
+.consejo h3 { color: #B42318; }
+.consejo p:last-child, .tarjeta p:last-child { margin-bottom: 0; }
+
+.fila { display: flex; gap: 20px; }
+.col { flex: 1; min-width: 0; }
+.rejilla2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.rejilla3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.ilus-mapa { width: 320px; flex-shrink: 0; }
+
+ol.pasos { list-style: none; margin: 0; padding: 0; counter-reset: paso; }
+ol.pasos > li { counter-increment: paso; position: relative; padding: 0 0 11px 36px; }
+ol.pasos > li::before { content: counter(paso); position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--texto); color: var(--papel); font-weight: 700; font-size: 12px; display: flex; align-items: center; justify-content: center; }
+ol.pasos > li:last-child { padding-bottom: 0; }
+ul.lista { margin: 0; padding: 0 0 0 17px; }
+ul.lista li { margin-bottom: 4px; }
+ul.lista li::marker { color: var(--rojo); }
+
+/* Cuadro de color de cada modulo, como en el menu. */
+.ico { width: 34px; height: 34px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;
+  color: #fff; flex-shrink: 0; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.1), 0 1px 2px rgba(0,0,0,.16); }
+.ico svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.c-cot { background: #0A84FF; } .c-obra { background: #FF7A00; } .c-inf { background: #0FA3E0; } .c-cert { background: #28B446; }
+.c-venc { background: #F2B100; } .c-age { background: #FF375F; } .c-tar { background: #F5A300; } .c-hor { background: #AF52DE; }
+.c-foto { background: #E64AA6; } .c-inv { background: #00A878; } .c-dash { background: #E0342A; } .c-ia { background: #3A3D47; }
+.c-cli { background: #5E5CE6; }
+.titulo-ico { display: flex; align-items: center; gap: 10px; margin-bottom: 7px; }
+.titulo-ico h2, .titulo-ico h3 { margin: 0; }
+
+/* Portada */
+.portada { background: var(--grafito); color: #fff; padding: 0; border-color: transparent; overflow: hidden; }
+.portada .franja { position: absolute; left: 0; top: 0; bottom: 0; width: 10px; background: var(--rojo); }
+.portada .dentro { padding: 36px 38px 38px 48px; }
+.portada .logo { width: 86px; height: 86px; border-radius: 20px; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.portada .logo img { width: 72px; height: 72px; object-fit: contain; }
+.portada .hero-texto { margin-top: 26px; }
+.portada .ceja { color: #FF8A80; }
+.portada h1 { font-size: 42px; line-height: 1.05; margin: 8px 0 14px; letter-spacing: -.03em; }
+.portada .sub { font-size: 17px; color: #C9CDD6; max-width: 520px; line-height: 1.45; }
+.portada .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 26px; max-width: 600px; }
+.portada .chip { border: 1px solid #2E313B; background: #1B1D24; border-radius: 13px; padding: 12px 14px; font-size: 13.4px; color: #E6E8EC; display: flex; gap: 10px; align-items: center; }
+.portada .chip b { color: #fff; }
+.portada .punto { width: 9px; height: 9px; border-radius: 50%; background: var(--rojo); flex-shrink: 0; }
+
+/* Recorrido del trabajo */
+.viaje { display: flex; align-items: flex-start; justify-content: space-between; gap: 2px; }
+.viaje .et { width: 84px; text-align: center; font-size: 11.6px; line-height: 1.25; font-weight: 700; }
+.viaje .et .ico { margin: 0 auto 6px; display: flex; }
+.viaje .et span { display: block; font-weight: 400; color: var(--tenue); font-size: 10.6px; margin-top: 2px; }
+.viaje .fl { color: var(--tenue); font-size: 16px; padding-top: 7px; }
+
+/* Telefono dibujado */
+.tel { width: 232px; flex-shrink: 0; border: 7px solid #14151a; border-radius: 30px; background: #fff; padding: 20px 12px 14px; position: relative;
+  box-shadow: 0 10px 26px rgba(16,24,40,.22); }
+.tel::before { content: ""; position: absolute; top: 6px; left: 50%; transform: translateX(-50%); width: 54px; height: 6px; border-radius: 6px; background: #14151a; }
+.tel .t { font-weight: 700; font-size: 12.6px; margin-bottom: 8px; }
+.tel .campo { border: 1px solid var(--linea); border-radius: 9px; padding: 8px 9px; font-size: 11px; color: var(--suave); line-height: 1.4; background: #FCFCFD; }
+.tel .eti { font-size: 9.4px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--tenue); margin: 9px 0 4px; }
+.tel .btn { display: block; text-align: center; font-weight: 700; font-size: 11.2px; border-radius: 9px; padding: 7px 6px; margin-top: 8px; background: var(--relleno); }
+.tel .btn.r { background: var(--rojo); color: #fff; }
+.tel .linea { display: flex; justify-content: space-between; gap: 6px; font-size: 10.8px; padding: 4px 0; border-bottom: 1px solid var(--linea); }
+.tel .linea b { font-weight: 700; } .tel .linea span { color: var(--tenue); }
+.oyendo { display: flex; align-items: center; gap: 7px; font-size: 11.2px; font-weight: 700; color: var(--rojo); margin-top: 8px; }
+.oyendo i { width: 22px; height: 22px; border-radius: 50%; background: var(--rojo); display: inline-flex; align-items: center; justify-content: center; }
+.oyendo i svg { width: 12px; height: 12px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; }
+.firma-caja { border: 1.5px dashed #C4C9D4; border-radius: 10px; height: 78px; display: flex; align-items: center; justify-content: center; background: #FCFCFD; }
+.pie-ilus { font-size: 11px; color: var(--tenue); text-align: center; margin-top: 8px; }
+
+.estados { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.pastilla { font-size: 11.6px; font-weight: 700; border-radius: 999px; padding: 3px 10px; }
+.p-gris { background: #EEF0F3; color: #475467; } .p-amb { background: #FEF0C7; color: #93370D; } .p-ver { background: #D1FADF; color: #05603A; }
+
+/* En el celular todo va en una sola columna. */
+@media (max-width: 760px) {
+  .guia { font-size: 14.5px; }
+  .page { padding: 22px 16px 22px; border-radius: 14px; margin-bottom: 12px; }
+  h1 { font-size: 23px; }
+  .entrada { font-size: 15px; }
+  .fila { flex-direction: column; gap: 14px; }
+  .fila > div:not(.col):not(.estados) { align-self: center; }
+  .rejilla2, .rejilla3 { grid-template-columns: 1fr; }
+  .ilus-mapa { width: 100%; max-width: 360px; }
+  .portada .dentro { padding: 26px 20px 26px 28px; }
+  .portada h1 { font-size: 32px; }
+  .portada .sub { font-size: 15.5px; }
+  .portada .chips { grid-template-columns: 1fr; }
+  .viaje { flex-wrap: wrap; justify-content: flex-start; gap: 14px 6px; }
+  .viaje .fl { display: none; }
+  .viaje .et { width: calc(33.33% - 4px); }
+  .tarjeta .fila[style] { align-items: flex-start !important; }
+}
+</style>
+<div class="guia">
+<section id="portada" class="page portada">
+  <div class="franja"></div>
+  <div class="dentro">
+    <div class="logo"><img data-logo alt="Ingeanclajes" /></div>
+    <div class="hero-texto">
+      <div class="ceja" style="color:#FF8A80;">Guía de bienvenida</div>
+      <h1>Hola, <span data-nombre>equipo</span>.<br />Así trabaja<br />el programa por ti.</h1>
+      <div class="sub">Lo que antes se hacía a lápiz, por correo o en tres archivos distintos, aquí se hace una sola vez y desde el celular.</div>
+      <div class="chips">
+        <div class="chip"><span class="punto"></span><span><b>Cotiza hablando</b>, sin teclear</span></div>
+        <div class="chip"><span class="punto"></span><span><b>Actas digitales</b> que el cliente firma en su celular</span></div>
+        <div class="chip"><span class="punto"></span><span><b>Mide cubiertas</b> sobre la foto satelital</span></div>
+        <div class="chip"><span class="punto"></span><span><b>Informes y certificados</b> en PDF y Word</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="inicio" class="page">
+  <div class="ceja">Empieza por aquí</div>
+  <h1>Seis cosas que te van a ahorrar horas</h1>
+  <p class="entrada">No tienes que aprenderte todo el programa el primer día. Con estas seis funciones ya trabajas más rápido que con papel y correo.</p>
+
+  <div class="rejilla2">
+    <div class="tarjeta">
+      <div class="titulo-ico"><span class="ico c-cot"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="21"/></svg></span><h3>Cotizar hablando</h3></div>
+      <p>Le cuentas al programa qué pide el cliente y él arma la cotización con los precios del catálogo.</p>
+      <button type="button" class="num-pag" data-ancla="dictar">Ver cómo →</button>
+    </div>
+    <div class="tarjeta">
+      <div class="titulo-ico"><span class="ico c-ia"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span><h3>La IA que te ayuda</h3></div>
+      <p>Lee la solicitud que mandó el cliente, corrige la ortografía y propone los ítems. Tú decides.</p>
+      <button type="button" class="num-pag" data-ancla="ia">Ver cómo →</button>
+    </div>
+    <div class="tarjeta">
+      <div class="titulo-ico"><span class="ico c-cli"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.500C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg></span><h3>Medir sin subir a la cubierta</h3></div>
+      <p>Marcas los tramos sobre la foto satelital de Google y los metros pasan solos a la cotización.</p>
+      <button type="button" class="num-pag" data-ancla="medir">Ver cómo →</button>
+    </div>
+    <div class="tarjeta">
+      <div class="titulo-ico"><span class="ico c-obra"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="10" height="18" rx="1.500"/><rect x="14" y="9" width="6" height="12" rx="1.500"/><line x1="7" y1="7" x2="7" y2="7.010"/><line x1="11" y1="7" x2="11" y2="7.010"/><line x1="7" y1="11" x2="7" y2="11.010"/><line x1="11" y1="11" x2="11" y2="11.010"/></svg></span><h3>La obra, desde el celular</h3></div>
+      <p>Horarios por WhatsApp, avance del día con fotos de la cámara y descripción dictada.</p>
+      <button type="button" class="num-pag" data-ancla="obra">Ver cómo →</button>
+    </div>
+    <div class="tarjeta">
+      <div class="titulo-ico"><span class="ico c-dash"><svg viewBox="0 0 24 24"><path d="M4 17c2.500-3.500 4-6 5.500-6s1.500 4 3 4 2-5 3.500-5 2 3 4 3"/><line x1="4" y1="21" x2="20" y2="21"/></svg></span><h3>Acta de entrega digital</h3></div>
+      <p>Nada de diligenciar a lápiz en la obra: el cliente firma con el dedo en su celular y listo.</p>
+      <button type="button" class="num-pag" data-ancla="acta">Ver cómo →</button>
+    </div>
+    <div class="tarjeta">
+      <div class="titulo-ico"><span class="ico c-cert"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.500-3 7.700-7 9-4-1.300-7-4.500-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><h3>Informes y certificados</h3></div>
+      <p>Salen con los datos de la obra ya puestos, en PDF y en Word, con firma y código QR.</p>
+      <button type="button" class="num-pag" data-ancla="entregables">Ver cómo →</button>
+    </div>
+  </div>
+
+  <div class="tarjeta gris" style="margin-top: 18px;">
+    <h2>Así viaja un trabajo por el programa</h2>
+    <p style="color: var(--suave); margin-bottom: 14px;">Cada paso alimenta al siguiente: lo que escribes una vez no se vuelve a escribir.</p>
+    <div class="viaje">
+      <div class="et"><span class="ico c-cot"><svg viewBox="0 0 24 24"><path d="M6 2h8l5 5v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"/><path d="M14 2v6h6"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg></span>Cotización<span>se aprueba</span></div>
+      <div class="fl">→</div>
+      <div class="et"><span class="ico c-obra"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="10" height="18" rx="1.500"/><rect x="14" y="9" width="6" height="12" rx="1.500"/></svg></span>Obra<span>nace sola</span></div>
+      <div class="fl">→</div>
+      <div class="et"><span class="ico c-hor"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/></svg></span>Avance diario<span>fotos y personal</span></div>
+      <div class="fl">→</div>
+      <div class="et"><span class="ico c-dash"><svg viewBox="0 0 24 24"><path d="M4 17c2.500-3.500 4-6 5.500-6s1.500 4 3 4 2-5 3.500-5 2 3 4 3"/><line x1="4" y1="21" x2="20" y2="21"/></svg></span>Acta<span>firma el cliente</span></div>
+      <div class="fl">→</div>
+      <div class="et"><span class="ico c-inf"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><rect x="8.500" y="2" width="7" height="3.500" rx="1"/><line x1="8" y1="11" x2="16" y2="11"/><line x1="8" y1="15" x2="16" y2="15"/></svg></span>Informe<span>de actividades</span></div>
+      <div class="fl">→</div>
+      <div class="et"><span class="ico c-cert"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.500-3 7.700-7 9-4-1.300-7-4.500-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>Certificación<span>con QR</span></div>
+      <div class="fl">→</div>
+      <div class="et"><span class="ico c-venc"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.500"/><path d="M12 9v4l2.500 2.500"/></svg></span>Vencimiento<span>avisa a tiempo</span></div>
+    </div>
+  </div>
+
+  <div class="consejo" style="margin-top: 16px;">
+    <h3>Si algo de esta guía no te aparece en el menú</h3>
+    <p>Cada persona ve solo los módulos que le marcaron. Si necesitas uno que no ves, pídeselo a Camila o a Cristian: se activa en un minuto.</p>
+  </div>
+</section>
+
+<section id="dictar" class="page">
+  <div class="ceja">Cotizaciones</div>
+  <h1>Arma una cotización solo hablando</h1>
+  <p class="entrada">Sales de la visita, abres el programa en el celular y le cuentas lo que pide el cliente. Él llena los datos y busca los precios.</p>
+  <button type="button" class="ir" data-ir="cotizacion">Abrir Cotizaciones →</button>
+
+  <div class="fila">
+    <div class="col">
+      <ol class="pasos">
+        <li>Entra a <span class="b">Cotizaciones</span> y toca <span class="b r">Nueva cotización</span>.</li>
+        <li>Arriba, en el grupo «Armar:», toca <span class="b">Dictar</span>. Se abre el panel <b>«Armar cotización hablando»</b>.</li>
+        <li>Toca el micrófono <span class="b">Dictar</span> y habla. Mientras te oye dice «Escuchando…». Si prefieres, también puedes escribirlo.</li>
+        <li>Toca <span class="b">Interpretar lo dictado</span>.</li>
+        <li>Revisa <b>«Esto es lo que se entendió»</b>: cliente, contacto, ciudad, obra, teléfono y los servicios que reconoció. Lo que no dijiste sale como «no se dijo».</li>
+        <li>Si está bien, toca <span class="b r">Aplicar a la cotización</span>. Si no, <span class="b">Descartar</span> o <span class="b">Borrar y empezar de nuevo</span>.</li>
+      </ol>
+
+      <div class="tarjeta gris" style="margin-top: 16px;">
+        <h3>Dilo como se lo contarías a un compañero</h3>
+        <p style="font-style: italic; color: var(--suave);">«Cotización para Constructora Lago, el contacto es Andrés Pérez, en Medellín, obra Edificio Lago. Necesitan cuarenta metros de línea de vida horizontal y seis puntos de anclaje.»</p>
+        <p class="nota">Es un ejemplo. Entre más claro digas cantidades y tipo de trabajo, mejor lo reconoce.</p>
+      </div>
+
+      <div class="rejilla2" style="margin-top: 12px;">
+        <div class="tarjeta">
+          <h3>No borra lo tuyo</h3>
+          <p>Solo llena los campos vacíos y <b>agrega</b> ítems. Lo que ya habías escrito se queda.</p>
+        </div>
+        <div class="tarjeta">
+          <h3>¿Y los precios?</h3>
+          <p>Si dices un precio, usa ese. Si no, toma el del catálogo, y te avisa cuando no coinciden.</p>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="tel">
+        <div class="t">Armar cotización hablando</div>
+        <div class="eti">Lo que quieres cotizar</div>
+        <div class="campo">Cotización para Constructora Lago, contacto Andrés Pérez, en Medellín…</div>
+        <div class="oyendo"><i><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="21"/></svg></i>Escuchando…</div>
+        <div class="btn">Interpretar lo dictado</div>
+        <div class="eti" style="margin-top: 13px;">Esto es lo que se entendió</div>
+        <div class="linea"><span>Cliente</span><b>Constructora Lago</b></div>
+        <div class="linea"><span>Contacto</span><b>Andrés Pérez</b></div>
+        <div class="linea"><span>Ciudad</span><b>Medellín</b></div>
+        <div class="linea"><span>Teléfono</span><b style="color: var(--tenue); font-weight: 400;">no se dijo</b></div>
+        <div class="eti">Servicios reconocidos (2)</div>
+        <div class="linea"><b>Línea de vida horizontal</b><span>40 m</span></div>
+        <div class="linea"><b>Puntos de anclaje</b><span>6 und</span></div>
+        <div class="btn r">Aplicar a la cotización</div>
+      </div>
+      <div class="pie-ilus">Ilustración del panel, no una captura exacta.</div>
+    </div>
+  </div>
+
+  <div class="consejo" style="margin-top: 16px;">
+    <h3>Tres cosas para que el dictado no falle</h3>
+    <ul class="lista">
+      <li>Usa <b>Chrome o Edge</b>. En otros navegadores el botón del micrófono puede no aparecer o dar error de red.</li>
+      <li>La primera vez el navegador pide permiso para el micrófono: dale <b>Permitir</b>. Si lo bloqueaste, se habilita en el candado de la barra de direcciones.</li>
+      <li>La puntuación se dicta: di «punto» o «coma» cuando la necesites.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="ia" class="page">
+  <div class="ceja">Cotizaciones · Ayudas</div>
+  <h1>La IA propone, tú decides</h1>
+  <p class="entrada">Hay más ayudas para no empezar en blanco. Ninguna guarda nada sin que tú lo apruebes.</p>
+  <button type="button" class="ir" data-ir="cotizacion">Abrir Cotizaciones →</button>
+
+  <div class="rejilla2">
+    <div class="tarjeta">
+      <div class="titulo-ico"><span class="ico c-ia"><svg viewBox="0 0 24 24"><path d="M12 15V4"/><path d="M8 8l4-4 4 4"/><path d="M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"/></svg></span><h2>Importar la solicitud del cliente</h2></div>
+      <p>¿El cliente mandó un PDF con lo que necesita? No lo transcribas.</p>
+      <ol class="pasos">
+        <li>En la cotización toca <span class="b">Importar</span>.</li>
+        <li>Toca <span class="b">Escoger archivo…</span> o arrastra el documento.</li>
+        <li>Compara <b>«Lo que dice el documento»</b> con <b>«Lo que va a quedar en la cotización»</b>. Puedes cambiar cantidades.</li>
+        <li>Toca <span class="b r">Usar estos datos</span>.</li>
+      </ol>
+      <p class="nota" style="margin-top: 9px;">Sirve con PDF que tengan texto. Un PDF escaneado o una foto no los puede leer. Lo que no esté en el catálogo te lo avisa y queda por fuera.</p>
+    </div>
+
+    <div class="tarjeta">
+      <div class="titulo-ico"><span class="ico c-cot"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><line x1="4" y1="10" x2="20" y2="10"/><line x1="10" y1="10" x2="10" y2="20"/></svg></span><h2>Armar con plantilla</h2></div>
+      <p>Para los trabajos de siempre: eliges el tipo, pones las medidas y los ítems se calculan.</p>
+      <ol class="pasos">
+        <li>En la cotización toca <span class="b">Plantilla</span>.</li>
+        <li>Escoge el <b>tipo de trabajo</b>: línea de vida horizontal o vertical, escalera, puntos de anclaje, línea de vida camionera, cubierta completa o recertificación.</li>
+        <li>Escribe las medidas.</li>
+        <li>Toca <span class="b r">Agregar a la cotización</span>.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="tarjeta" style="margin-top: 12px;">
+    <div class="fila" style="align-items: center;">
+      <div class="col">
+        <div class="titulo-ico"><span class="ico c-ia"><svg viewBox="0 0 24 24"><path d="M4 7h10"/><path d="M4 12h7"/><path d="M4 17h5"/><path d="M14 16l2.500 2.500L21 13"/></svg></span><h2>Botón «Ortografía»</h2></div>
+        <p>Antes de mandarle algo al cliente, toca <span class="b">Ortografía</span> junto al texto. Te muestra en <b style="color:#B42318;">rojo lo que quita</b> y en <b style="color:#05603A;">verde lo que agrega</b>, y tú eliges <span class="b r">Aplicar corrección</span> o <span class="b">Dejarlo como está</span>.</p>
+      </div>
+      <div class="col">
+        <h3>Dónde lo encuentras</h3>
+        <ul class="lista">
+          <li><b>Cotización:</b> título de la portada, frase de apertura, necesidad del cliente y lo que incluye.</li>
+          <li><b>Informe:</b> actividades, descripción, observaciones y recomendaciones.</li>
+          <li><b>Certificación:</b> texto del certificado.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <h2 style="margin-top: 14px;">Cuando la cotización está lista</h2>
+  <div class="rejilla3">
+    <div class="tarjeta gris">
+      <h3>Enviarla</h3>
+      <p><span class="b">Enviar al cliente</span> la manda desde el correo de la empresa con el PDF adjunto. Si hay celular, también aparece <span class="b">WhatsApp</span> con el mensaje listo.</p>
+    </div>
+    <div class="tarjeta gris">
+      <h3>Descargarla</h3>
+      <p>En la barra «Documento:» tienes <span class="b">Imprimir</span>, <span class="b">PDF</span> y <span class="b">Word</span>. El Word es editable, por si el cliente pide su propio formato.</p>
+    </div>
+    <div class="tarjeta gris">
+      <h3>Hacerle seguimiento</h3>
+      <p>La lista tiene el filtro «Seguimiento»: <b>Por llamar</b>, <b>Solo vencidas</b> o <b>Dentro del plazo</b>, para que ninguna se enfríe.</p>
+    </div>
+  </div>
+
+  <div class="consejo" style="margin-top: 11px;">
+    <h3>También puedes dictar dentro de la cotización</h3>
+    <p>«Necesidad del cliente» y el texto de lo que incluye tienen micrófono. Lo dictado se <b>agrega al final</b>; nunca borra lo escrito.</p>
+  </div>
+</section>
+
+<section id="medir" class="page">
+  <div class="ceja">Cotizaciones · Paso 3 «Fotos y medición»</div>
+  <h1>Mide la cubierta sobre la foto de Google</h1>
+  <p class="entrada">Para dar un primer precio no hace falta subir con el metro: marcas el recorrido de la línea sobre la foto satelital y el programa cuenta los metros.</p>
+  <button type="button" class="ir" data-ir="cotizacion">Abrir Cotizaciones →</button>
+
+  <div class="fila">
+    <div class="col">
+      <ol class="pasos">
+        <li>En el paso <b>«Fotos y medición»</b> de la cotización, toca <span class="b r">Empezar a medir</span>.</li>
+        <li>Escribe la <b>dirección o las coordenadas</b> (por ejemplo «Calle 30 # 45-12, Medellín») y toca <span class="b">Ubicar</span>.</li>
+        <li>Toca <span class="b">Medir</span> y haz un clic en cada esquina del recorrido. Si te equivocas: <span class="b">Deshacer punto</span>.</li>
+        <li>Cuando acabes el tramo, toca <span class="b">Terminar medición</span>.</li>
+        <li>Para corregir, arrastra el círculo blanco de un punto: los metros se recalculan solos.</li>
+      </ol>
+    </div>
+    <div class="ilus-mapa">
+      <svg viewBox="0 0 300 210" style="width: 100%; border-radius: 14px; display: block; box-shadow: 0 8px 22px rgba(16,24,40,.16);">
+        <rect width="300" height="210" fill="#5E6B5A"/>
+        <rect x="0" y="150" width="300" height="60" fill="#4B5548"/>
+        <rect x="0" y="162" width="300" height="20" fill="#7A7F86"/>
+        <rect x="26" y="26" width="168" height="104" fill="#C9CCD2"/>
+        <rect x="26" y="26" width="168" height="104" fill="none" stroke="#9FA4AD" stroke-width="2"/>
+        <line x1="26" y1="78" x2="194" y2="78" stroke="#AEB3BB" stroke-width="1.5"/>
+        <rect x="212" y="40" width="66" height="76" fill="#B5A58E"/>
+        <rect x="222" y="124" width="46" height="18" fill="#8E9A86"/>
+        <polyline points="40,40 180,40 180,116 40,116" fill="none" stroke="#E0342A" stroke-width="3.500" stroke-linejoin="round"/>
+        <g fill="#fff" stroke="#E0342A" stroke-width="2.500"><circle cx="40" cy="40" r="5.500"/><circle cx="180" cy="40" r="5.500"/><circle cx="180" cy="116" r="5.500"/><circle cx="40" cy="116" r="5.500"/></g>
+        <g font-family="Inter, sans-serif" font-weight="700" font-size="11">
+          <rect x="88" y="27" width="46" height="18" rx="9" fill="#14151a"/><text x="111" y="40" fill="#fff" text-anchor="middle">28,0 m</text>
+          <rect x="186" y="69" width="46" height="18" rx="9" fill="#14151a"/><text x="209" y="82" fill="#fff" text-anchor="middle">15,2 m</text>
+          <rect x="88" y="107" width="46" height="18" rx="9" fill="#14151a"/><text x="111" y="120" fill="#fff" text-anchor="middle">28,0 m</text>
+        </g>
+      </svg>
+      <div class="pie-ilus">Ilustración: cada clic es una esquina del recorrido.</div>
+    </div>
+  </div>
+
+  <div class="rejilla2" style="margin-top: 18px;">
+    <div class="tarjeta">
+      <h2>Tramos medidos</h2>
+      <p>Debajo del mapa queda la lista «Tramos medidos», con el total por tipo: <b>línea horizontal</b>, <b>línea vertical</b>, <b>conexión</b> y <b>escalera</b>.</p>
+      <ul class="lista">
+        <li>A cada tramo le puedes cambiar el nombre, el tipo y los metros.</li>
+        <li>Lo que no se ve desde arriba se agrega con <span class="b">+ Agregar tramo a mano</span>.</li>
+        <li>La foto con el recorrido queda adjunta y <b>sale en el PDF</b> de la cotización.</li>
+      </ul>
+    </div>
+    <div class="tarjeta">
+      <h2>Del mapa a los precios</h2>
+      <p>En el paso <b>«Detalle económico»</b> toca <span class="b">Jalar mediciones</span> y confirma con <span class="b r">Pasar mediciones</span>.</p>
+      <p>Se agrega una línea por cada tramo, con su nombre y el precio del catálogo. Lo que ya tenías en la cotización <b>no se borra</b>.</p>
+    </div>
+  </div>
+
+  <div class="rejilla3" style="margin-top: 12px;">
+    <div class="tarjeta gris"><h3>Línea recta</h3><p>Mantén <b>Shift</b> mientras haces clic para que el tramo salga derecho.</p></div>
+    <div class="tarjeta gris"><h3>Acercar</h3><p><b>Ctrl + rueda</b> del ratón o los botones + y −. También hay <span class="b">Pantalla completa</span>.</p></div>
+    <div class="tarjeta gris"><h3>Ver calles</h3><p>Cambia entre <span class="b">Ver calles</span> y <span class="b">Ver satélite</span> para ubicarte mejor.</p></div>
+  </div>
+
+  <div class="consejo" style="margin-top: 16px;">
+    <h3>Es una medida para cotizar, no para instalar</h3>
+    <p>La foto satelital sirve para un primer precio serio sin ir a la obra. Las medidas definitivas se confirman en sitio, y si cambian puedes corregir los metros de cada tramo a mano.</p>
+  </div>
+</section>
+
+<section id="obra" class="page">
+  <div class="ceja">Ejecución de obra · Horarios</div>
+  <h1>De la cotización a la obra, sin volver a escribir</h1>
+  <p class="entrada">Las obras no se crean a mano: nacen cuando el cliente aprueba la cotización, y ya traen cliente, dirección y lo contratado.</p>
+  <button type="button" class="ir" data-ir="obras">Abrir Ejecución de obra →</button>
+
+  <div class="tarjeta gris">
+    <div class="fila" style="align-items: center;">
+      <div class="col">
+        <h2>1 · Aprobar</h2>
+        <p style="margin: 0;">En la lista de cotizaciones toca la etiqueta de estado y elige <span class="b">✓ Aprobar</span>. El programa crea la obra, le avisa al cliente por correo y te muestra el botón <span class="b r">Ir a la obra</span>.</p>
+      </div>
+      <div class="estados" style="flex-shrink: 0;">
+        <span class="pastilla p-amb">Pendiente</span><span style="color:#B8BEC9;">→</span><span class="pastilla p-ver">Aprobada</span><span style="color:#B8BEC9;">→</span><span class="pastilla p-gris">OB-…</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="rejilla2" style="margin-top: 12px;">
+    <div class="tarjeta">
+      <div class="titulo-ico"><span class="ico c-hor"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/></svg></span><h2>2 · Horarios: quién va a dónde</h2></div>
+      <ol class="pasos">
+        <li>En <span class="b">Horarios</span> elige el día: <span class="b">Hoy</span> o <span class="b">Mañana</span>.</li>
+        <li>Toca cualquier celda de la planilla y escribe: cliente, actividad, trabajadores, dirección, hora y punto de encuentro. <b>Se guarda solo.</b></li>
+        <li>¿Mañana es igual que hoy? Usa <span class="b">Copiar del…</span> y solo ajusta lo que cambie.</li>
+        <li>Avísale al equipo con <span class="b r">Enviar por WhatsApp</span> o con <span class="b">Texto para grupo</span>.</li>
+      </ol>
+      <p class="nota" style="margin-top: 9px;">Cada trabajador que pongas queda asignado a la obra, y de ahí pasa solo a la bitácora, al informe y al acta.</p>
+    </div>
+
+    <div class="tarjeta">
+      <div class="titulo-ico"><span class="ico c-obra"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.500-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.500"/></svg></span><h2>3 · Avance diario con fotos</h2></div>
+      <ol class="pasos">
+        <li>Abre la obra y entra a la pestaña <span class="b">Avance diario</span>.</li>
+        <li>Toca <span class="b r">Registrar avance del día</span>.</li>
+        <li>Responde cuánto avanzó la obra y qué se hizo. La descripción y las observaciones <b>se pueden dictar</b> con el micrófono.</li>
+        <li>Toca <span class="b">Agregar fotos · Cámara o galería</span>: tomas la foto ahí mismo o la escoges de la galería.</li>
+      </ol>
+      <p class="nota" style="margin-top: 9px;">Las fotos se reducen solas para que suban rápido con datos, sin que se note en el informe.</p>
+    </div>
+  </div>
+
+  <div class="rejilla2" style="margin-top: 12px;">
+    <div class="tarjeta">
+      <h3>Antes del primer avance</h3>
+      <p>La obra pide dos cosas: que tenga <b>personal asignado</b> (pestaña <span class="b">Personal</span> o desde Horarios) y el <b>correo de quien recibe los informes</b> (tarjeta «Quién recibe los informes»).</p>
+    </div>
+    <div class="tarjeta">
+      <h3>¿Llegó alguien nuevo a la obra?</h3>
+      <p>Con <span class="b">Registrar trabajador</span> lo das de alta desde la obra o desde Horarios, sin tener que pedírselo a nadie.</p>
+    </div>
+  </div>
+
+  <div class="tarjeta" style="margin-top: 12px;">
+    <div class="titulo-ico"><span class="ico c-foto"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.500" cy="8.500" r="1.500"/><polyline points="21 15 16 10 5 21"/></svg></span><h2>Todas las fotos de la obra, en un solo archivo</h2></div>
+    <p style="margin: 0;">En <span class="b">Fototeca de obras</span> (o en la pestaña <span class="b">Fototeca y ZIP</span> de la obra) buscas la obra, filtras por fecha o por nota y bajas todo con <span class="b r">Descargar todo en ZIP</span>. Se acabó buscar fotos en el chat de WhatsApp.</p>
+  </div>
+
+  <div class="consejo" style="margin-top: 14px;">
+    <h3>Cuando la obra llega al 100 %</h3>
+    <p>Queda como «Finalizado» y se bloquea para que nadie la cambie por error. Si hay que corregir algo, un administrador la puede reabrir.</p>
+  </div>
+</section>
+
+<section id="acta" class="page">
+  <div class="ceja">Ejecución de obra · Acta de entrega</div>
+  <h1>El acta de entrega ya no se llena a lápiz</h1>
+  <p class="entrada">El acta se arma con lo que ya está en el programa y el cliente la firma con el dedo en su propio celular. No hay que imprimir, ni escanear, ni volver a la oficina por la firma.</p>
+  <button type="button" class="ir" data-ir="obras">Abrir Ejecución de obra →</button>
+
+  <div class="fila">
+    <div class="col">
+      <ol class="pasos">
+        <li>Abre la obra, entra a la pestaña <span class="b">Acta de entrega</span> y toca <span class="b r">Crear acta de entrega</span>.</li>
+        <li>El acta <b>ya viene llena</b> con la obra, la cotización, el cliente, el personal, los avances y los informes. Completa lo que falte: las <b>áreas intervenidas</b> y el <b>objetivo</b> son obligatorios.</li>
+        <li>En «Quién ejecutó el trabajo» toca <span class="b">Traer de la ejecución</span> para no escribir los nombres.</li>
+        <li>En «Recibe conforme» pon el nombre, la cédula y el cargo de quien recibe. Toca <span class="b">Guardar</span>.</li>
+        <li>Toca <span class="b r">Enviar a firma</span>, escribe el correo del cliente (y su celular) y elige <span class="b">Enviar por correo</span> o <span class="b">Enviar por WhatsApp</span>.</li>
+      </ol>
+
+      <div class="tarjeta gris" style="margin-top: 14px;">
+        <h3>El acta te dice en qué va</h3>
+        <div class="estados" style="margin-top: 7px;">
+          <span class="pastilla p-gris">Falta información</span><span style="color:#B8BEC9;">→</span>
+          <span class="pastilla p-amb">Lista para firmar</span><span style="color:#B8BEC9;">→</span>
+          <span class="pastilla p-ver">Firmada por el cliente</span>
+        </div>
+        <p style="margin-top: 9px;">Y el envío también: «Enviado, sin abrir», «Abierto, sin firmar» o «Recibido firmado». Así sabes si hay que llamar al cliente.</p>
+      </div>
+
+      <div class="tarjeta" style="margin-top: 12px;">
+        <h3>Cuando ya firmó</h3>
+        <p>Se habilitan <span class="b">Imprimir</span> y <span class="b">Descargar PDF firmado</span>. Antes de la firma no se pueden usar, a propósito: así nunca circula un acta sin firmar.</p>
+      </div>
+    </div>
+
+    <div>
+      <div class="tel">
+        <div class="t">Firmar el recibido</div>
+        <div class="btn" style="margin-top: 0;">Ver el documento (PDF)</div>
+        <div class="eti">Nombre completo</div>
+        <div class="campo">Andrés Pérez</div>
+        <div class="eti">Número de documento</div>
+        <div class="campo">71 234 567</div>
+        <div class="eti">Firma</div>
+        <div class="firma-caja">
+          <svg viewBox="0 0 150 56" width="150" height="56"><path d="M8 40c10-22 18-30 22-22s-8 26 0 24 12-26 20-22-2 20 6 18 10-18 18-16 2 14 10 12 14-10 22-12 16 4 30 2" fill="none" stroke="#14151a" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="btn r">Firmar recibido</div>
+      </div>
+      <div class="pie-ilus">Ilustración de lo que ve el cliente en su celular.</div>
+    </div>
+  </div>
+
+  <div class="rejilla3" style="margin-top: 16px;">
+    <div class="tarjeta">
+      <h3>Lo que hace el cliente</h3>
+      <p>Abre el enlace, mira el PDF, pone su documento, firma con el dedo y toca <span class="b">Firmar recibido</span>. No necesita cuenta ni clave.</p>
+    </div>
+    <div class="tarjeta">
+      <h3>Queda con constancia</h3>
+      <p>Él puede bajar su copia firmada, y el PDF lleva una constancia con código QR para verificar que la firma es auténtica.</p>
+    </div>
+    <div class="tarjeta">
+      <h3>Si está al lado tuyo</h3>
+      <p>Envíaselo por WhatsApp ahí mismo en la obra: lo abre, firma y en un minuto el acta te aparece como firmada.</p>
+    </div>
+  </div>
+
+  <div class="consejo" style="margin-top: 14px;">
+    <h3>No dejes obras sin acta</h3>
+    <p>Al entrar a una obra sin acta firmada el programa te lo recuerda, y el inicio cuenta las obras casi terminadas que siguen «sin acta firmada». El acta es lo que formaliza la entrega antes del informe y la certificación.</p>
+  </div>
+</section>
+
+<section id="entregables" class="page">
+  <div class="ceja">Calidad y entregables</div>
+  <h1>Informes y certificados que se llenan casi solos</h1>
+  <p class="entrada">Como la obra ya tiene el personal, los avances y las fotos, el informe y el certificado solo hay que revisarlos.</p>
+  <button type="button" class="ir" data-ir="informes">Abrir Informes de actividades →</button>
+
+  <div class="rejilla2">
+    <div class="tarjeta">
+      <div class="titulo-ico"><span class="ico c-inf"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><rect x="8.500" y="2" width="7" height="3.500" rx="1"/><line x1="8" y1="11" x2="16" y2="11"/><line x1="8" y1="15" x2="16" y2="15"/><line x1="8" y1="19" x2="13" y2="19"/></svg></span><h2>Informe de actividades</h2></div>
+      <ol class="pasos">
+        <li>En <span class="b">Informes de actividades</span> toca <span class="b r">Nuevo informe</span> (o <span class="b">Crear informe</span> desde la obra).</li>
+        <li>Escoge la <b>obra asociada</b>: se llenan solos el período, el personal y las actividades.</li>
+        <li>En «Actividades ejecutadas» toca <span class="b">Traer avances de la obra</span> y sube las fotos del registro fotográfico.</li>
+        <li>Guarda, y toca <span class="b r">Enviar para firma</span> para que el cliente firme el recibido desde su celular, igual que el acta.</li>
+      </ol>
+      <p class="nota" style="margin-top: 9px;">Se descarga con <span class="b">Word</span>, <span class="b">Descargar PDF</span> o, ya firmado, <span class="b">Descargar PDF firmado</span>.</p>
+    </div>
+
+    <div class="tarjeta">
+      <div class="titulo-ico"><span class="ico c-cert"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.500-3 7.700-7 9-4-1.300-7-4.500-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><h2>Certificación</h2></div>
+      <ol class="pasos">
+        <li>Desde la obra toca <span class="b">Certificar</span>, o en <span class="b">Certificaciones</span> crea una nueva y escoge la obra y el informe.</li>
+        <li>Elige el tipo: certificación, recertificación, escaleras o caminaderos.</li>
+        <li>El texto no se escribe desde cero: toca <span class="b">Desde cotización</span> o <span class="b">Desde informe</span> y pásale <span class="b">Ortografía</span>.</li>
+        <li>Agrega los elementos y componentes y guarda.</li>
+      </ol>
+      <p class="nota" style="margin-top: 9px;">Las fichas técnicas se anexan solas al final del PDF. Se baja en <span class="b">Word</span> o <span class="b">Descargar PDF</span>, o se manda con <span class="b">Enviar</span>.</p>
+    </div>
+  </div>
+
+  <div class="fila" style="margin-top: 12px;">
+    <div class="tarjeta col">
+      <div class="fila" style="align-items: center; gap: 14px;">
+        <svg viewBox="0 0 58 58" width="58" height="58" style="flex-shrink: 0;"><rect width="58" height="58" rx="8" fill="#fff" stroke="#EAECF0"/><g fill="#14151a"><rect x="7" y="7" width="16" height="16" rx="2"/><rect x="35" y="7" width="16" height="16" rx="2"/><rect x="7" y="35" width="16" height="16" rx="2"/><rect x="28" y="28" width="5" height="5"/><rect x="36" y="30" width="5" height="5"/><rect x="45" y="28" width="6" height="6"/><rect x="30" y="38" width="6" height="5"/><rect x="40" y="40" width="5" height="11"/><rect x="47" y="44" width="4" height="7"/><rect x="28" y="46" width="8" height="5"/></g><g fill="#fff"><rect x="11" y="11" width="8" height="8"/><rect x="39" y="11" width="8" height="8"/><rect x="11" y="39" width="8" height="8"/></g></svg>
+        <div>
+          <h3>Cada certificado lleva su código QR</h3>
+          <p style="margin: 0;">Quien lo escanea ve si la certificación es <b>auténtica y vigente</b>, si ya venció o si fue anulada. El cliente y la interventoría lo verifican sin llamar a nadie.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tarjeta gris" style="margin-top: 12px;">
+    <div class="titulo-ico"><span class="ico c-venc"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.500"/><path d="M12 9v4l2.500 2.500"/><path d="M5 3 2.500 5.500"/><path d="M19 3l2.500 2.500"/></svg></span><h2>Vencimientos: el programa avisa antes de que venza</h2></div>
+    <div class="fila">
+      <div class="col">
+        <p>Una certificación vale máximo 12 meses. En <span class="b">Vencimientos</span> están ordenadas por urgencia:</p>
+        <div class="estados">
+          <span class="pastilla" style="background:#FEE4E2;color:#B42318;">Vencidas</span>
+          <span class="pastilla p-amb">Urgente · menos de 30 días</span>
+          <span class="pastilla p-gris">Próximas · menos de 90</span>
+          <span class="pastilla p-ver">Al día</span>
+        </div>
+      </div>
+      <div class="col">
+        <ul class="lista">
+          <li><span class="b">Recertificar</span> crea la recertificación a partir de la anterior; solo pides el próximo mantenimiento.</li>
+          <li><span class="b">Cotizar</span> abre una cotización de recertificación para ese cliente.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="consejo" style="margin-top: 14px;">
+    <h3>¿Para qué el Word si ya hay PDF?</h3>
+    <p>El PDF es el documento oficial. El Word es para cuando un cliente exige su propio formato o hay que ajustar un texto puntual: se abre y se edita como cualquier documento.</p>
+  </div>
+</section>
+
+<section id="diario" class="page">
+  <div class="ceja">Tu día a día</div>
+  <h1 style="margin-bottom: 16px;">Tu inicio y lo que te mantiene al día</h1>
+
+  <div class="rejilla2">
+    <div class="tarjeta">
+      <div class="titulo-ico"><span class="ico c-dash"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.500"/><rect x="14" y="3" width="7" height="5" rx="1.500"/><rect x="14" y="12" width="7" height="9" rx="1.500"/><rect x="3" y="16" width="7" height="5" rx="1.500"/></svg></span><h2>Dashboard: tu inicio</h2></div>
+      <ul class="lista">
+        <li><b>«Así va <span data-ano>el año</span>»:</b> obras entregadas, obras en curso, certificaciones e informes del año.</li>
+        <li><b>Mis notas y tareas:</b> lo que dejaste sin marcar y hace cuánto.</li>
+        <li><b>Agenda:</b> los compromisos de hoy y de los próximos días.</li>
+        <li><b>Alertas:</b> certificaciones por vencer y cotizaciones sin respuesta.</li>
+      </ul>
+    </div>
+    <div class="tarjeta">
+      <div class="titulo-ico"><span class="ico c-tar"><svg viewBox="0 0 24 24"><path d="M3.500 6.500l1.500 1.500 3-3"/><line x1="11" y1="7" x2="21" y2="7"/><path d="M3.500 12.500l1.500 1.500 3-3"/><line x1="11" y1="13" x2="21" y2="13"/><rect x="3.500" y="16.500" width="4" height="4" rx="1"/><line x1="11" y1="19" x2="21" y2="19"/></svg></span><h2>Mis tareas y recordatorios</h2></div>
+      <p>Tu lista personal: <b>solo tú la ves</b>.</p>
+      <ul class="lista">
+        <li>Escribe la tarea y toca <span class="b">Agregar</span>. Desde el inicio: <span class="b">Anotar una tarea</span>.</li>
+        <li>Ordénalas en listas con <span class="b">+ Nueva lista desplegable</span>.</li>
+        <li>Filtra por <b>Pendientes</b> o <b>Completadas</b>, por lista o por mes.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="tarjeta" style="margin-top: 9px;">
+    <div class="titulo-ico"><span class="ico c-age"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span><h2>Agenda de visitas y llamadas</h2></div>
+    <div class="fila">
+      <div class="col">
+        <p>Con <span class="b r">+ Nuevo compromiso</span> anotas una visita a obra, una llamada o una reunión, con fecha, hora, contacto y los requisitos de SST para entrar.</p>
+        <p style="margin: 0;">Si pones el correo del invitado, le llega la invitación para su calendario.</p>
+      </div>
+      <div class="col">
+        <h3>Cada compromiso trae sus botones</h3>
+        <ul class="lista">
+          <li><span class="b">WhatsApp</span> abre el chat con el mensaje ya escrito.</li>
+          <li><span class="b">Abrir Waze</span> te lleva a la dirección de la obra.</li>
+          <li><span class="b">Google Calendar</span> y <span class="b">Apple Calendar</span> lo guardan en tu calendario.</li>
+          <li><span class="b">Marcar realizada</span> cuando termines.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="rejilla2" style="margin-top: 9px;">
+    <div class="tarjeta">
+      <div class="titulo-ico"><span class="ico c-inv"><svg viewBox="0 0 24 24"><path d="M12 3 4 7.500v9L12 21l8-4.500v-9L12 3z"/><path d="M4 7.500 12 12l8-4.500"/><path d="M12 12v9"/></svg></span><h2>Inventario</h2></div>
+      <p>Los equipos con su foto, su responsable y su fecha de calibración. Se registran con <span class="b">Nuevo bien</span> y la lista se baja en <span class="b">Excel (.xlsx)</span>.</p>
+    </div>
+    <div class="tarjeta">
+      <div class="titulo-ico"><span class="ico c-cli"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.200"/><path d="M3 20c0-3.300 2.700-5.500 6-5.500s6 2.200 6 5.500"/><circle cx="17" cy="8" r="2.600"/><path d="M17.500 14.600c2.400.4 3.900 2.200 3.900 5.400"/></svg></span><h2>Clientes</h2></div>
+      <p>Se registra una sola vez con <span class="b">Nuevo cliente</span> y queda disponible en cotizaciones, obras y certificados. Se busca por nombre, NIT o ciudad.</p>
+    </div>
+  </div>
+
+  <div class="tarjeta gris" style="margin-top: 9px;">
+    <h2>Ponlo en tu celular como una aplicación</h2>
+    <p>Toca <span class="b">Instalar</span> en la barra de arriba o <span class="b">Instalar aplicación</span> en el menú: abre a pantalla completa y guarda tu sesión.</p>
+    <div class="rejilla3">
+      <div><h3>Android</h3><p class="nota" style="margin: 0;">En Chrome: menú ⋮ y luego «Instalar aplicación» o «Agregar a la pantalla principal».</p></div>
+      <div><h3>iPhone</h3><p class="nota" style="margin: 0;">Solo desde Safari: botón Compartir, «Agregar al inicio» y «Agregar».</p></div>
+      <div><h3>Computador</h3><p class="nota" style="margin: 0;">En Chrome o Edge: el ícono de instalar en la barra de direcciones.</p></div>
+    </div>
+  </div>
+
+  <div class="consejo" style="margin-top: 9px;">
+    <h3>Si algo no te sale como dice esta guía</h3>
+    <p>Recarga la página: el programa se actualiza seguido. Si sigue igual, escríbele a Camila o a Cristian y cuéntales en qué pantalla estabas.</p>
+  </div>
+</section>
+</div>

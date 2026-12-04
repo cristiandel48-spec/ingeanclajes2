@@ -563,6 +563,12 @@ export default function Dashboard({ ctx, go }) {
                   Anotar una tarea
                 </Button>
               )}
+              {/* Para quien llega nuevo: que hace el programa y como se usa. */}
+              {inicioPersonal && (
+                <Button variante="tertiary" iconoDerecha="flechaDer" onClick={() => go("guia")}>
+                  Guía del programa
+                </Button>
+              )}
             </Toolbar>
           )}
         </div>

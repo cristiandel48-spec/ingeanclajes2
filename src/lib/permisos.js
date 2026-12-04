@@ -44,14 +44,15 @@ export const MODULOS_CONTADOR = [
   "financiero",
 ];
 
-// Cada quien entra a lo que se le marca, más dos pantallas que tiene todo el
+// Cada quien entra a lo que se le marca, más tres pantallas que tiene todo el
 // mundo:
 // - dashboard: su inicio. Fue solo del Administrador mientras era el resumen
 //   economico; ahora cada quien ve ahi sus tareas, sus compromisos y como va
 //   el año, y de los modulos solo los que tenga marcados. La plata sigue
 //   siendo del Administrador (puedeVerDinero), no de quien entra al inicio.
 // - tareas: su lista personal, que no muestra datos de nadie mas.
-export const MODULOS_MINIMOS = ["dashboard", "tareas"];
+// - guia: como se usa el programa. No trae datos de la empresa.
+export const MODULOS_MINIMOS = ["dashboard", "tareas", "guia"];
 
 // Modulos del rol Administrador y de nadie mas. No se pueden conceder
 // marcando una casilla.

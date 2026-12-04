@@ -969,8 +969,8 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
         const arranque = desde;
         desde += itemsHoja.length;
         // Las marcas (data-titulo-tabla, tablaLarga) son para que el navegador
-        // llene cada hoja con las filas que de verdad quepan y renumere las
-        // partes: ver lib/rellenarTablasLargas.js.
+        // parta la tabla por filas donde de verdad se acaba cada hoja y renumere
+        // las partes: ver lib/tablaPartida.js.
         const encabezadoTabla = `<h2 class="doc-h2" data-titulo-tabla="${tituloBase}">${tituloBase}${totalHojas > 1 ? ` &middot; Parte ${i + 1} de ${totalHojas}` : ""}</h2>`;
         const contenidoTabla = `${encabezadoTabla}${renderItemsTable(propuesta, itemsHoja, { conTotales: esUltima, desde: arranque, tablaLarga: `p${idx}` })}`;
         if (!esUltima) {
@@ -1025,7 +1025,7 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
     const mapH = hasMap ? altoMapaMm(propuesta) + 10 : 0;
     const mapaEnCabecera = Boolean(mapaHtml) && filasFotosExtra.length === 0;
     const notaContinuaHtml = !plan.juntoAlTexto
-      ? `<p class="doc-copy a-margen"><em>El detalle de precios continúa en la página siguiente.</em></p>`
+      ? `<p class="doc-copy a-margen" data-nota-tabla="p${idx}"><em>El detalle de precios continúa en la página siguiente.</em></p>`
       : "";
     const notaEnCabecera = filasFotosExtra.length === 0 && (mapaEnCabecera || !mapaHtml);
 

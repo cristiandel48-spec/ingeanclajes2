@@ -36,7 +36,14 @@
 // Entonces en la hoja se deja lo que quepa y el resto sigue en la siguiente,
 // sin el titulo, como un texto que continua.
 
-import { rellenarTablasLargas } from "./rellenarTablasLargas";
+import {
+  MINIMO_FILAS,
+  claveDeTabla,
+  estirarTablas,
+  numerarPartes,
+  partirTabla,
+  unirTablasLargas,
+} from "./tablaPartida";
 
 // Hoja Carta a 96 ppp = 11in = 1056px.
 export const ALTO_HOJA_PX = 1056;
@@ -214,13 +221,32 @@ function repaginarSecciones(secciones, { altoUtil, ventana }) {
   const esElUnicoContenido = (bloque) =>
     [...caja.children].filter((h) => h.getAttribute?.("data-rol") === "contenido" && h !== bloque).length === 0;
 
+  const notaDeTabla = (cajaHoja, clave) =>
+    (clave && cajaHoja.querySelector?.(`[data-nota-tabla="${clave}"]`)) || null;
+
   const pendientes = [...bloques];
   while (pendientes.length) {
     const bloque = pendientes.shift();
     const esPrimeraHoja = nuevas.length === 1;
     actualizarBannerCont(bloque, caja, esPrimeraHoja);
+
+    // La tabla de precios se puede partir por filas (lib/tablaPartida.js). Si
+    // empieza en esta hoja, sobra el aviso de que «continúa en la página
+    // siguiente» que dejo el bloque de antes: se esconde para medir y, segun
+    // donde acabe la tabla, se quita o se devuelve.
+    const esTabla = bloque.getAttribute?.("data-tabla-partible") === "1";
+    const cajaNota = caja;
+    const nota = esTabla ? notaDeTabla(caja, claveDeTabla(bloque)) : null;
+    if (nota?.style) nota.style.display = "none";
+    const cerrarNota = () => {
+      if (!nota) return;
+      if (bloque.parentElement === cajaNota) nota.remove();
+      else if (nota.style) nota.style.display = "";
+    };
+
     caja.appendChild(bloque);
     if (altoDe(caja) <= altoUtil) {
+      cerrarNota();
       // Un bloque marcado `data-con-siguiente` (la actividad del informe) no
       // se queda al pie de la hoja si lo que le sigue -su primera fila de
       // fotos- ya no cabe detras: pasan juntos a la hoja siguiente.
@@ -244,7 +270,15 @@ function repaginarSecciones(secciones, { altoUtil, ventana }) {
     const eraElUnico = caja.children.length === 1 || (!esPrimeraHoja && caja.children.length === 2 && caja.children[0]?.getAttribute?.("data-rol") === "encabezado");
     caja.removeChild(bloque);
 
-    const resto = bloque.dataset?.divisible === "1" ? partir(bloque) : null;
+    const cajaActual = caja;
+    const resto = esTabla
+      ? partirTabla(bloque, {
+        caja: cajaActual,
+        cabe: () => altoDe(cajaActual) <= altoUtil,
+        minimo: eraElUnico ? 1 : MINIMO_FILAS,
+      })
+      : (bloque.dataset?.divisible === "1" ? partir(bloque) : null);
+    cerrarNota();
     if (resto) {
       // Lo que cupo ya quedo puesto; el resto sigue en la hoja siguiente.
       caja = abrirHoja(false);
@@ -262,9 +296,15 @@ function repaginarSecciones(secciones, { altoUtil, ventana }) {
       continue;
     }
     caja = abrirHoja(false);
+    movidos += 1;
+    // La tabla que no alcanzo a empezar en la hoja anterior se vuelve a
+    // intentar en la nueva: si tampoco cabe entera, ahi si se parte.
+    if (esTabla) {
+      pendientes.unshift(bloque);
+      continue;
+    }
     actualizarBannerCont(bloque, caja, false);
     caja.appendChild(bloque);
-    movidos += 1;
   }
 
   // Evita dejar un bloque marcado `data-no-solo="1"` (ej. firma) huerfano en
@@ -342,14 +382,26 @@ export function repaginarHojas(doc, { altoUtil, ventana } = {}) {
   if (!doc.querySelector(".page")) return null;
   const win = ventana || doc.defaultView;
 
-  // Primero las tablas de precios largas: se llena cada una de sus hojas
-  // fijas con las filas que quepan (puede quitar hojas), y despues se reparte
-  // lo demas. Si la medicion falla se queda el reparto con que vino.
+  // Primero las tablas de precios largas: sus partes se juntan en un bloque
+  // que fluye con lo demas, y al repartir se corta por filas donde de verdad
+  // se acaba cada hoja (lib/tablaPartida.js). Si la medicion falla se queda
+  // el reparto con que vino.
+  const altoUtilDe = (hoja, ventanaHoja) => altoUtil || calcularAltoUtil(hoja, ventanaHoja);
   try {
-    rellenarTablasLargas(doc, { ventana: win, altoUtilDe: calcularAltoUtil });
+    unirTablasLargas(doc, { ventana: win, altoUtilDe });
   } catch {
     // Sin medidas no se mueve ninguna fila.
   }
+  // Con las hojas repartidas: «Parte k de N» en cada trozo de tabla, y lo
+  // que sobre al pie de una hoja de tabla se reparte entre sus filas.
+  const cerrarTablas = () => {
+    try {
+      numerarPartes(doc);
+      estirarTablas(doc, { ventana: win, altoUtilDe });
+    } catch {
+      // Se queda sin estirar.
+    }
+  };
   const todas = [...doc.querySelectorAll(".page")];
 
   // Documentos con hojas fijas (portada, fichas tecnicas) y tramos fluidos
@@ -383,6 +435,7 @@ export function repaginarHojas(doc, { altoUtil, ventana } = {}) {
         movidos += res.movidos;
       }
     }
+    cerrarTablas();
     // El pie de la cotizacion lleva «Página N de M» contando TODAS las hojas
     // -portada, fichas y tramos-, no solo las de un tramo como la numeracion
     // de arriba. Se renumera al final porque el reparto pudo quitar o agregar

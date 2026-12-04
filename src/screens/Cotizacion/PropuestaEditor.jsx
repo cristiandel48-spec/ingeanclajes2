@@ -541,9 +541,313 @@ export default function PropuestaEditor({
           </div>
         )}
 
-        {/* Paso 3: fotos y medicion. Los rotulos y sus botones van a la
+        {/* 3. Detalle económico. Va antes de las fotos y la medicion: se
+            pidio que los items queden a la mano, justo debajo del tipo de
+            trabajo, sin tener que bajar por las fotos y el mapa. */}
+        <div style={{marginBottom:18}}>
+          {/* Titulo y botones juntos a la izquierda: en la esquina derecha los
+              botones quedaban lejos del titulo y se veian perdidos. Mismo
+              estilo y orden de uso: catalogo, mediciones, ortografia. */}
+          <div style={{marginBottom:12}}>
+            <TituloPaso numero={3} style={{ paddingTop: 16, borderTop: "1px solid var(--border, #eaecf0)", marginBottom: 10 }}>{prefijoPaso}Detalle económico</TituloPaso>
+            <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center",justifyContent:"flex-start"}}>
+              <Button
+                variante="secondary"
+                tam="sm"
+                icono={showDB ? "cerrar" : "lista"}
+                aria-pressed={showDB}
+                onClick={()=>setShowDB(!showDB)}
+                title="Muestra los servicios del catálogo para agregarlos con un clic"
+              >
+                {showDB ? "Cerrar catálogo" : "Catálogo"}
+              </Button>
+              <Button
+                variante="secondary"
+                tam="sm"
+                icono="ubicacion"
+                onClick={jalarMediciones}
+                // Sin tramos medidos queda atenuado: antes se veia igual y al
+                // tocarlo solo salia un aviso de que no habia nada que jalar.
+                disabled={tramosMedidos.length === 0}
+                title={tramosMedidos.length
+                  ? "Agrega al detalle una línea por cada tramo medido en el mapa, con el precio del catálogo"
+                  : "Primero mide sobre el mapa: aquí se activa cuando haya tramos medidos"}
+              >
+                Jalar mediciones
+              </Button>
+              {p.items.length > 0 && (
+                <Button
+                  variante="secondary"
+                  tam="sm"
+                  icono="lapiz"
+                  title="Corrige automáticamente la ortografía y tildes de todas las descripciones de los ítems de esta propuesta"
+                  onClick={() => {
+                    setItems(prev => prev.map(item => ({
+                      ...item,
+                      desc: corregirOrtografiaLocal(item.desc || "").toUpperCase(),
+                    })));
+                  }}
+                >
+                  Corregir ortografía
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {showDB&&(
+            <div style={{
+              background:"var(--surface-subtle, #f5f5f7)",
+              borderRadius: 14,
+              padding: 16,
+              marginBottom: 16,
+              border:"1px solid var(--border, rgba(0,0,0,0.08))",
+              boxShadow: "0 4px 16px -2px rgba(0,0,0,0.04)",
+              animation: "fadeIn 0.2s ease",
+            }}>
+              <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
+                <span style={{fontSize:11.5,fontWeight:700,textTransform:"uppercase",letterSpacing:"0.06em",color:"var(--text-subtle, #86868b)"}}>
+                  Catálogo Rápido · 1 Clic para Insertar
+                </span>
+                <span style={{fontSize:11,color:"var(--text-muted, #6e6e73)"}}>
+                  {dbCat >= 0 ? `Categoría ${dbCat + 1} de ${catalogo.length}` : `${catalogo.length} categorías`}
+                </span>
+              </div>
+
+              <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:14}}>
+                {catalogo.map((cat, i) => {
+                  const esActivo = dbCat === i;
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => {
+                        setDbCat(i);
+                        const tipoCoincidente = tiposTrabajo.find(
+                          (t) =>
+                            t.catIndex === i ||
+                            tipoCotizacionCanonico(t.id) === tipoCotizacionCanonico(cat.categoria)
+                        );
+                        // Mirar otra categoria del catalogo para sacar un item no
+                        // cambia el tipo si la propuesta esta en «Ninguno» o es camionera.
+                        if (tipoCoincidente && tipoCanon !== TIPO_MANUAL && tipoCanon !== TIPO_CAMIONERA) {
+                          // Explorar otra categoria del catalogo para agregar un item auxiliar no cambia el tipo de sistema.
+                          void tipoCoincidente;
+                        }
+                      }}
+                      style={{
+                        background: esActivo ? "var(--text-main, #1d1d1f)" : "var(--surface, #ffffff)",
+                        color: esActivo ? "#ffffff" : "var(--text-muted, #6e6e73)",
+                        border: esActivo ? "1px solid var(--text-main, #1d1d1f)" : "1px solid var(--border, rgba(0,0,0,0.1))",
+                        borderRadius: 8,
+                        fontSize: 11.5,
+                        fontWeight: esActivo ? 700 : 500,
+                        padding: "5px 12px",
+                        cursor: "pointer",
+                        transition: "all 0.15s ease",
+                      }}
+                    >
+                      {cat.categoria}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {!categoria && (
+                <div style={{fontSize:12.5,color:"var(--text-muted, #6e6e73)",padding:"10px 2px",lineHeight:1.5}}>
+                  {tipoCanon === TIPO_MANUAL
+                    ? "La propuesta está en «Ninguno»: elige una categoría para tomar ítems, o escríbelos a mano abajo."
+                    : `«${labelTipoActual}» todavía no tiene ítems en el catálogo. Agrégalos en Catálogo o escríbelos a mano abajo.`}
+                </div>
+              )}
+              <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill, minmax(280px, 1fr))",gap:8}}>
+                {(categoria?.items||[]).map((it,i)=>(
+                  <div
+                    key={i}
+                    style={{
+                      background:"var(--surface, #ffffff)",
+                      border:"1px solid var(--border, rgba(0,0,0,0.08))",
+                      borderRadius: 10,
+                      padding:"10px 12px",
+                      display:"flex",
+                      justifyContent:"space-between",
+                      alignItems:"center",
+                      gap:10,
+                      transition: "border-color 0.15s ease",
+                    }}
+                  >
+                    <div style={{flex:1,minWidth:0}}>
+                      <div style={{fontSize:12,fontWeight:600,color:"var(--text-main, #1d1d1f)",marginBottom:2,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{it.desc}</div>
+                      <div style={{fontSize:11,color:"var(--text-muted, #86868b)",fontVariantNumeric:"tabular-nums"}}>{it.unit} · {fmt(it.vu)}</div>
+                    </div>
+                    <button
+                      type="button"
+                      title="Insertar en la cotización"
+                      onClick={()=>{setItems(prev=>[...prev,{id:siguienteId(prev),desc:it.desc,cant:1,unit:it.unit,vu:it.vu}]);}}
+                      style={{
+                        background: "#0071e3",
+                        color: "#ffffff",
+                        border: "none",
+                        borderRadius: 7,
+                        padding: "5px 10px",
+                        fontSize: 12,
+                        fontWeight: 700,
+                        cursor: "pointer",
+                        flexShrink: 0,
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 3,
+                      }}
+                    >
+                      + Añadir
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Tabla de ítems con Data-Grid corporativo */}
+          {/* En el telefono la tabla no cabia: se desarmaba en una sola columna
+              con la descripcion cortada. Alli cada item es una tarjeta: la
+              descripcion completa arriba y debajo cantidad, unidad y valor,
+              cada uno con su rotulo porque ya no hay encabezado de columnas. */}
+          <div className={isMobile ? undefined : "tabla-items"} style={{ border: "1px solid var(--border, #eaecf0)", borderRadius: 12, overflow: "hidden", marginBottom: 12, background: "var(--surface, #ffffff)" }}>
+            {!isMobile && (
+            <div style={{ display: "grid", gridTemplateColumns: "3fr 0.65fr 0.75fr 1.1fr 1.1fr 32px", background: "var(--surface-subtle, #f8fafc)", color: "var(--text-muted, #475467)", fontSize: 11, fontWeight: 700, textTransform: "uppercase", padding: "10px 12px", letterSpacing: ".05em", borderBottom: "1px solid var(--border, #eaecf0)" }}>
+              <span>Descripción</span><span>Cant.</span><span>Unidad</span><span>Valor unit.</span><span style={{ textAlign: "right" }}>Subtotal</span><span />
+            </div>
+            )}
+            {p.items.map((it, idx) => {
+              const Descripcion = isMobile ? "textarea" : "input";
+              const desc = (
+                <Descripcion
+                  rows={isMobile ? 2 : undefined}
+                  value={it.desc}
+                  onChange={e => setItems(prev => prev.map(item => item.id === it.id ? { ...item, desc: e.target.value.toUpperCase() } : item))}
+                  onPaste={e => {
+                    const textoPegado = e.clipboardData?.getData("text");
+                    if (textoPegado) {
+                      e.preventDefault();
+                      const corregido = corregirOrtografiaLocal(textoPegado).toUpperCase();
+                      const input = e.target;
+                      const start = input.selectionStart ?? 0;
+                      const end = input.selectionEnd ?? 0;
+                      const actual = input.value || "";
+                      const nuevo = actual.slice(0, start) + corregido + actual.slice(end);
+                      const finalCorregido = corregirOrtografiaLocal(nuevo).toUpperCase();
+                      setItems(prev => prev.map(item => item.id === it.id ? { ...item, desc: finalCorregido } : item));
+                    }
+                  }}
+                  onBlur={e => {
+                    const auto = corregirOrtografiaLocal(e.target.value).toUpperCase();
+                    if (auto !== it.desc) {
+                      setItems(prev => prev.map(item => item.id === it.id ? { ...item, desc: auto } : item));
+                    }
+                  }}
+                  placeholder="DESCRIPCIÓN DEL ÍTEM"
+                  title="Descripción del ítem (se corrige ortografía y tildes automáticamente)"
+                  style={{ ...SI, fontSize: 12, padding: "5px 8px", textTransform: "uppercase",
+                    ...(isMobile ? { resize: "vertical", lineHeight: 1.35, fontFamily: "inherit" } : {}) }}
+                />
+              );
+              const cant = (
+                <input
+                  type="number"
+                  min="0"
+                  value={it.cant}
+                  onChange={e => setItems(prev => prev.map(item => item.id === it.id ? { ...item, cant: Math.max(0, parseFloat(e.target.value) || 0) } : item))}
+                  style={{ ...SI, fontSize: 12, padding: "5px 8px", textAlign: "center" }}
+                />
+              );
+              const unidad = (
+                <input
+                  value={it.unit}
+                  onChange={e => setItems(prev => prev.map(item => item.id === it.id ? { ...item, unit: e.target.value.toUpperCase() } : item))}
+                  onBlur={e => {
+                    const u = e.target.value.trim().toUpperCase();
+                    const unNorm = u === "UN" || u === "UNIDAD" || u === "UNIDADES" ? "UND" : u === "METRO" || u === "METROS" ? "ML" : u;
+                    if (unNorm !== it.unit) {
+                      setItems(prev => prev.map(item => item.id === it.id ? { ...item, unit: unNorm } : item));
+                    }
+                  }}
+                  placeholder="UN"
+                  style={{ ...SI, fontSize: 12, padding: "5px 8px", textAlign: "center", textTransform: "uppercase" }}
+                />
+              );
+              const valor = (
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={Number(it.vu) ? Number(it.vu).toLocaleString("es-CO") : ""}
+                  onChange={e => {
+                    const digitos = e.target.value.replace(/\D/g, "");
+                    const valor = digitos ? parseInt(digitos, 10) : 0;
+                    setItems(prev => prev.map(item => item.id === it.id ? { ...item, vu: valor } : item));
+                  }}
+                  placeholder="0"
+                  style={{ ...SI, fontSize: 12, padding: "5px 8px", textAlign: "right", fontVariantNumeric: "tabular-nums" }}
+                />
+              );
+              const subtotal = (
+                <div style={{ textAlign: "right", fontSize: 12.5, fontWeight: 700, color: "var(--text-main, #101828)", paddingRight: 6, fontVariantNumeric: "tabular-nums" }}>
+                  {fmt(it.cant * it.vu)}
+                </div>
+              );
+              const quitar = (
+                <button
+                  type="button"
+                  title="Quitar ítem"
+                  onClick={() => setItems(prev => prev.filter(item => item.id !== it.id))}
+                  style={{ background: "transparent", border: "none", color: "#98a2b3", cursor: "pointer", fontSize: 16, padding: 2, lineHeight: 1, borderRadius: 6 }}
+                  onMouseEnter={e => { e.currentTarget.style.color = "#d92d20"; }}
+                  onMouseLeave={e => { e.currentTarget.style.color = "#98a2b3"; }}
+                >×</button>
+              );
+              const fondo = idx % 2 === 0 ? "var(--surface, #ffffff)" : "var(--surface-subtle, #fafbfd)";
+              if (isMobile) {
+                const rotulo = { display: "flex", flexDirection: "column", gap: 3, fontSize: 10.5, fontWeight: 700,
+                  color: "var(--text-muted, #475467)", textTransform: "uppercase", letterSpacing: ".04em", minWidth: 0 };
+                return (
+                  <div key={it.id} style={{ display: "flex", flexDirection: "column", gap: 8, padding: "10px 12px",
+                    background: fondo, borderTop: idx ? "1px solid var(--border, #f2f4f7)" : "none" }}>
+                    {desc}
+                    <div className="no-collapse-grid" style={{ display: "grid", gridTemplateColumns: "minmax(0, .8fr) minmax(0, .8fr) minmax(0, 1.4fr)", gap: 6 }}>
+                      <label style={rotulo}>Cant.{cant}</label>
+                      <label style={rotulo}>Unidad{unidad}</label>
+                      <label style={rotulo}>Valor unit.{valor}</label>
+                    </div>
+                    <div data-no-wrap style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                      <span style={{ fontSize: 11, color: "var(--text-muted, #475467)" }}>Subtotal</span>
+                      <span style={{ display: "flex", alignItems: "center", gap: 6 }}>{subtotal}{quitar}</span>
+                    </div>
+                  </div>
+                );
+              }
+              return (
+                <div key={it.id} style={{ display: "grid", gridTemplateColumns: "3fr 0.65fr 0.75fr 1.1fr 1.1fr 32px", alignItems: "center", padding: "6px 10px", background: fondo, borderTop: "1px solid var(--border, #f2f4f7)" }}>
+                  {desc}{cant}{unidad}{valor}{subtotal}{quitar}
+                </div>
+              );
+            })}
+            {p.items.length === 0 && (
+              <div style={{ padding: "22px 14px", textAlign: "center", fontSize: 12.5, color: "var(--text-subtle, #98a2b3)" }}>
+                Sin ítems en esta propuesta — agrega ítems desde el catálogo o agrega una línea manual abajo.
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => { setItems(prev => [...prev, { id: siguienteId(prev), desc: "", cant: 1, unit: "ML", vu: 0 }]); }}
+            style={{ ...B("var(--surface-subtle, #f8fafc)", "var(--text-main, #101828)"), border: "1px dashed var(--border, #cbd5e1)", width: "100%", justifyContent: "center", fontSize: 12.5 }}
+          >
+            + Agregar ítem manual
+          </button>
+        </div>
+
+        {/* Paso 4: fotos y medicion. Los rotulos y sus botones van a la
             izquierda, juntos, como en el resto del editor. */}
-        <TituloPaso numero={3} style={{ paddingTop: 16, borderTop: "1px solid var(--border, #eaecf0)" }}>{prefijoPaso}Fotos y medición</TituloPaso>
+        <TituloPaso numero={4}style={{ paddingTop: 16, borderTop: "1px solid var(--border, #eaecf0)" }}>{prefijoPaso}Fotos y medición</TituloPaso>
         <div style={{marginBottom:18}}>
           <div style={{display:"flex",justifyContent:"flex-start",alignItems:"center",marginBottom:10,gap:12,flexWrap:"wrap"}}>
             <span style={{fontSize:12,fontWeight:600,color:"var(--text-main, #1a1a2e)"}}>Fotos de la propuesta</span>
@@ -990,307 +1294,7 @@ export default function PropuestaEditor({
           )}
         </div>
 
-        {/* 4. Detalle económico */}
         <div style={{marginBottom:18}}>
-          {/* Titulo y botones juntos a la izquierda: en la esquina derecha los
-              botones quedaban lejos del titulo y se veian perdidos. Mismo
-              estilo y orden de uso: catalogo, mediciones, ortografia. */}
-          <div style={{marginBottom:12}}>
-            <TituloPaso numero={4} style={{ paddingTop: 16, borderTop: "1px solid var(--border, #eaecf0)", marginBottom: 10 }}>{prefijoPaso}Detalle económico</TituloPaso>
-            <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center",justifyContent:"flex-start"}}>
-              <Button
-                variante="secondary"
-                tam="sm"
-                icono={showDB ? "cerrar" : "lista"}
-                aria-pressed={showDB}
-                onClick={()=>setShowDB(!showDB)}
-                title="Muestra los servicios del catálogo para agregarlos con un clic"
-              >
-                {showDB ? "Cerrar catálogo" : "Catálogo"}
-              </Button>
-              <Button
-                variante="secondary"
-                tam="sm"
-                icono="ubicacion"
-                onClick={jalarMediciones}
-                // Sin tramos medidos queda atenuado: antes se veia igual y al
-                // tocarlo solo salia un aviso de que no habia nada que jalar.
-                disabled={tramosMedidos.length === 0}
-                title={tramosMedidos.length
-                  ? "Agrega al detalle una línea por cada tramo medido en el mapa, con el precio del catálogo"
-                  : "Primero mide sobre el mapa: aquí se activa cuando haya tramos medidos"}
-              >
-                Jalar mediciones
-              </Button>
-              {p.items.length > 0 && (
-                <Button
-                  variante="secondary"
-                  tam="sm"
-                  icono="lapiz"
-                  title="Corrige automáticamente la ortografía y tildes de todas las descripciones de los ítems de esta propuesta"
-                  onClick={() => {
-                    setItems(prev => prev.map(item => ({
-                      ...item,
-                      desc: corregirOrtografiaLocal(item.desc || "").toUpperCase(),
-                    })));
-                  }}
-                >
-                  Corregir ortografía
-                </Button>
-              )}
-            </div>
-          </div>
-
-          {showDB&&(
-            <div style={{
-              background:"var(--surface-subtle, #f5f5f7)",
-              borderRadius: 14,
-              padding: 16,
-              marginBottom: 16,
-              border:"1px solid var(--border, rgba(0,0,0,0.08))",
-              boxShadow: "0 4px 16px -2px rgba(0,0,0,0.04)",
-              animation: "fadeIn 0.2s ease",
-            }}>
-              <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
-                <span style={{fontSize:11.5,fontWeight:700,textTransform:"uppercase",letterSpacing:"0.06em",color:"var(--text-subtle, #86868b)"}}>
-                  Catálogo Rápido · 1 Clic para Insertar
-                </span>
-                <span style={{fontSize:11,color:"var(--text-muted, #6e6e73)"}}>
-                  {dbCat >= 0 ? `Categoría ${dbCat + 1} de ${catalogo.length}` : `${catalogo.length} categorías`}
-                </span>
-              </div>
-
-              <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:14}}>
-                {catalogo.map((cat, i) => {
-                  const esActivo = dbCat === i;
-                  return (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() => {
-                        setDbCat(i);
-                        const tipoCoincidente = tiposTrabajo.find(
-                          (t) =>
-                            t.catIndex === i ||
-                            tipoCotizacionCanonico(t.id) === tipoCotizacionCanonico(cat.categoria)
-                        );
-                        // Mirar otra categoria del catalogo para sacar un item no
-                        // cambia el tipo si la propuesta esta en «Ninguno» o es camionera.
-                        if (tipoCoincidente && tipoCanon !== TIPO_MANUAL && tipoCanon !== TIPO_CAMIONERA) {
-                          // Explorar otra categoria del catalogo para agregar un item auxiliar no cambia el tipo de sistema.
-                          void tipoCoincidente;
-                        }
-                      }}
-                      style={{
-                        background: esActivo ? "var(--text-main, #1d1d1f)" : "var(--surface, #ffffff)",
-                        color: esActivo ? "#ffffff" : "var(--text-muted, #6e6e73)",
-                        border: esActivo ? "1px solid var(--text-main, #1d1d1f)" : "1px solid var(--border, rgba(0,0,0,0.1))",
-                        borderRadius: 8,
-                        fontSize: 11.5,
-                        fontWeight: esActivo ? 700 : 500,
-                        padding: "5px 12px",
-                        cursor: "pointer",
-                        transition: "all 0.15s ease",
-                      }}
-                    >
-                      {cat.categoria}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {!categoria && (
-                <div style={{fontSize:12.5,color:"var(--text-muted, #6e6e73)",padding:"10px 2px",lineHeight:1.5}}>
-                  {tipoCanon === TIPO_MANUAL
-                    ? "La propuesta está en «Ninguno»: elige una categoría para tomar ítems, o escríbelos a mano abajo."
-                    : `«${labelTipoActual}» todavía no tiene ítems en el catálogo. Agrégalos en Catálogo o escríbelos a mano abajo.`}
-                </div>
-              )}
-              <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill, minmax(280px, 1fr))",gap:8}}>
-                {(categoria?.items||[]).map((it,i)=>(
-                  <div
-                    key={i}
-                    style={{
-                      background:"var(--surface, #ffffff)",
-                      border:"1px solid var(--border, rgba(0,0,0,0.08))",
-                      borderRadius: 10,
-                      padding:"10px 12px",
-                      display:"flex",
-                      justifyContent:"space-between",
-                      alignItems:"center",
-                      gap:10,
-                      transition: "border-color 0.15s ease",
-                    }}
-                  >
-                    <div style={{flex:1,minWidth:0}}>
-                      <div style={{fontSize:12,fontWeight:600,color:"var(--text-main, #1d1d1f)",marginBottom:2,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{it.desc}</div>
-                      <div style={{fontSize:11,color:"var(--text-muted, #86868b)",fontVariantNumeric:"tabular-nums"}}>{it.unit} · {fmt(it.vu)}</div>
-                    </div>
-                    <button
-                      type="button"
-                      title="Insertar en la cotización"
-                      onClick={()=>{setItems(prev=>[...prev,{id:siguienteId(prev),desc:it.desc,cant:1,unit:it.unit,vu:it.vu}]);}}
-                      style={{
-                        background: "#0071e3",
-                        color: "#ffffff",
-                        border: "none",
-                        borderRadius: 7,
-                        padding: "5px 10px",
-                        fontSize: 12,
-                        fontWeight: 700,
-                        cursor: "pointer",
-                        flexShrink: 0,
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 3,
-                      }}
-                    >
-                      + Añadir
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Tabla de ítems con Data-Grid corporativo */}
-          {/* En el telefono la tabla no cabia: se desarmaba en una sola columna
-              con la descripcion cortada. Alli cada item es una tarjeta: la
-              descripcion completa arriba y debajo cantidad, unidad y valor,
-              cada uno con su rotulo porque ya no hay encabezado de columnas. */}
-          <div className={isMobile ? undefined : "tabla-items"} style={{ border: "1px solid var(--border, #eaecf0)", borderRadius: 12, overflow: "hidden", marginBottom: 12, background: "var(--surface, #ffffff)" }}>
-            {!isMobile && (
-            <div style={{ display: "grid", gridTemplateColumns: "3fr 0.65fr 0.75fr 1.1fr 1.1fr 32px", background: "var(--surface-subtle, #f8fafc)", color: "var(--text-muted, #475467)", fontSize: 11, fontWeight: 700, textTransform: "uppercase", padding: "10px 12px", letterSpacing: ".05em", borderBottom: "1px solid var(--border, #eaecf0)" }}>
-              <span>Descripción</span><span>Cant.</span><span>Unidad</span><span>Valor unit.</span><span style={{ textAlign: "right" }}>Subtotal</span><span />
-            </div>
-            )}
-            {p.items.map((it, idx) => {
-              const Descripcion = isMobile ? "textarea" : "input";
-              const desc = (
-                <Descripcion
-                  rows={isMobile ? 2 : undefined}
-                  value={it.desc}
-                  onChange={e => setItems(prev => prev.map(item => item.id === it.id ? { ...item, desc: e.target.value.toUpperCase() } : item))}
-                  onPaste={e => {
-                    const textoPegado = e.clipboardData?.getData("text");
-                    if (textoPegado) {
-                      e.preventDefault();
-                      const corregido = corregirOrtografiaLocal(textoPegado).toUpperCase();
-                      const input = e.target;
-                      const start = input.selectionStart ?? 0;
-                      const end = input.selectionEnd ?? 0;
-                      const actual = input.value || "";
-                      const nuevo = actual.slice(0, start) + corregido + actual.slice(end);
-                      const finalCorregido = corregirOrtografiaLocal(nuevo).toUpperCase();
-                      setItems(prev => prev.map(item => item.id === it.id ? { ...item, desc: finalCorregido } : item));
-                    }
-                  }}
-                  onBlur={e => {
-                    const auto = corregirOrtografiaLocal(e.target.value).toUpperCase();
-                    if (auto !== it.desc) {
-                      setItems(prev => prev.map(item => item.id === it.id ? { ...item, desc: auto } : item));
-                    }
-                  }}
-                  placeholder="DESCRIPCIÓN DEL ÍTEM"
-                  title="Descripción del ítem (se corrige ortografía y tildes automáticamente)"
-                  style={{ ...SI, fontSize: 12, padding: "5px 8px", textTransform: "uppercase",
-                    ...(isMobile ? { resize: "vertical", lineHeight: 1.35, fontFamily: "inherit" } : {}) }}
-                />
-              );
-              const cant = (
-                <input
-                  type="number"
-                  min="0"
-                  value={it.cant}
-                  onChange={e => setItems(prev => prev.map(item => item.id === it.id ? { ...item, cant: Math.max(0, parseFloat(e.target.value) || 0) } : item))}
-                  style={{ ...SI, fontSize: 12, padding: "5px 8px", textAlign: "center" }}
-                />
-              );
-              const unidad = (
-                <input
-                  value={it.unit}
-                  onChange={e => setItems(prev => prev.map(item => item.id === it.id ? { ...item, unit: e.target.value.toUpperCase() } : item))}
-                  onBlur={e => {
-                    const u = e.target.value.trim().toUpperCase();
-                    const unNorm = u === "UN" || u === "UNIDAD" || u === "UNIDADES" ? "UND" : u === "METRO" || u === "METROS" ? "ML" : u;
-                    if (unNorm !== it.unit) {
-                      setItems(prev => prev.map(item => item.id === it.id ? { ...item, unit: unNorm } : item));
-                    }
-                  }}
-                  placeholder="UN"
-                  style={{ ...SI, fontSize: 12, padding: "5px 8px", textAlign: "center", textTransform: "uppercase" }}
-                />
-              );
-              const valor = (
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={Number(it.vu) ? Number(it.vu).toLocaleString("es-CO") : ""}
-                  onChange={e => {
-                    const digitos = e.target.value.replace(/\D/g, "");
-                    const valor = digitos ? parseInt(digitos, 10) : 0;
-                    setItems(prev => prev.map(item => item.id === it.id ? { ...item, vu: valor } : item));
-                  }}
-                  placeholder="0"
-                  style={{ ...SI, fontSize: 12, padding: "5px 8px", textAlign: "right", fontVariantNumeric: "tabular-nums" }}
-                />
-              );
-              const subtotal = (
-                <div style={{ textAlign: "right", fontSize: 12.5, fontWeight: 700, color: "var(--text-main, #101828)", paddingRight: 6, fontVariantNumeric: "tabular-nums" }}>
-                  {fmt(it.cant * it.vu)}
-                </div>
-              );
-              const quitar = (
-                <button
-                  type="button"
-                  title="Quitar ítem"
-                  onClick={() => setItems(prev => prev.filter(item => item.id !== it.id))}
-                  style={{ background: "transparent", border: "none", color: "#98a2b3", cursor: "pointer", fontSize: 16, padding: 2, lineHeight: 1, borderRadius: 6 }}
-                  onMouseEnter={e => { e.currentTarget.style.color = "#d92d20"; }}
-                  onMouseLeave={e => { e.currentTarget.style.color = "#98a2b3"; }}
-                >×</button>
-              );
-              const fondo = idx % 2 === 0 ? "var(--surface, #ffffff)" : "var(--surface-subtle, #fafbfd)";
-              if (isMobile) {
-                const rotulo = { display: "flex", flexDirection: "column", gap: 3, fontSize: 10.5, fontWeight: 700,
-                  color: "var(--text-muted, #475467)", textTransform: "uppercase", letterSpacing: ".04em", minWidth: 0 };
-                return (
-                  <div key={it.id} style={{ display: "flex", flexDirection: "column", gap: 8, padding: "10px 12px",
-                    background: fondo, borderTop: idx ? "1px solid var(--border, #f2f4f7)" : "none" }}>
-                    {desc}
-                    <div className="no-collapse-grid" style={{ display: "grid", gridTemplateColumns: "minmax(0, .8fr) minmax(0, .8fr) minmax(0, 1.4fr)", gap: 6 }}>
-                      <label style={rotulo}>Cant.{cant}</label>
-                      <label style={rotulo}>Unidad{unidad}</label>
-                      <label style={rotulo}>Valor unit.{valor}</label>
-                    </div>
-                    <div data-no-wrap style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                      <span style={{ fontSize: 11, color: "var(--text-muted, #475467)" }}>Subtotal</span>
-                      <span style={{ display: "flex", alignItems: "center", gap: 6 }}>{subtotal}{quitar}</span>
-                    </div>
-                  </div>
-                );
-              }
-              return (
-                <div key={it.id} style={{ display: "grid", gridTemplateColumns: "3fr 0.65fr 0.75fr 1.1fr 1.1fr 32px", alignItems: "center", padding: "6px 10px", background: fondo, borderTop: "1px solid var(--border, #f2f4f7)" }}>
-                  {desc}{cant}{unidad}{valor}{subtotal}{quitar}
-                </div>
-              );
-            })}
-            {p.items.length === 0 && (
-              <div style={{ padding: "22px 14px", textAlign: "center", fontSize: 12.5, color: "var(--text-subtle, #98a2b3)" }}>
-                Sin ítems en esta propuesta — agrega ítems desde el catálogo o agrega una línea manual abajo.
-              </div>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => { setItems(prev => [...prev, { id: siguienteId(prev), desc: "", cant: 1, unit: "ML", vu: 0 }]); }}
-            style={{ ...B("var(--surface-subtle, #f8fafc)", "var(--text-main, #101828)"), border: "1px dashed var(--border, #cbd5e1)", width: "100%", justifyContent: "center", marginBottom: 16, fontSize: 12.5 }}
-          >
-            + Agregar ítem manual
-          </button>
-
           {/* Paso 5: total y condiciones (regimen, totales, forma de pago...). */}
           <TituloPaso numero={5} style={{ paddingTop: 16, borderTop: "1px solid var(--border, #eaecf0)" }}>{prefijoPaso}Total y condiciones</TituloPaso>
 

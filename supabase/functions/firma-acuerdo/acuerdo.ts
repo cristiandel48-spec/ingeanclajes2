@@ -14,13 +14,17 @@
 // Este archivo no usa nada de Deno a propósito: así lo pueden leer también
 // las pruebas (src/lib/acuerdoLicencia.test.js).
 
-export const VERSION_ACUERDO = "licencia-v1";
+// v1: período de transición de 3 meses. Lo firmó solo el titular el
+// 2026-12-04 y quedó sin efecto al cambiar el plazo; sus archivos se
+// conservan en la carpeta «licencia-v1» del almacenamiento.
+// v2: período de transición de 7 días.
+export const VERSION_ACUERDO = "licencia-v2";
 export const FALTA = "[POR COMPLETAR]";
 
 // Plazos del acuerdo. Son una propuesta razonable, no una exigencia legal:
 // se pueden cambiar aquí antes de que firme la primera parte.
 export const PLAZOS = {
-  mesesTransicion: 3,
+  diasTransicion: 7,
   diasPreaviso: 30,
   diasSubsanar: 10,
   diasExportacion: 30,
@@ -113,7 +117,7 @@ export function armarAcuerdo(d: DatosAcuerdo): Acuerdo {
     {
       titulo: "CLÁUSULA QUINTA. VIGENCIA Y PERÍODO DE TRANSICIÓN",
       parrafos: [
-        `5.1. Este Acuerdo rige desde la fecha en que quede registrada la firma de ambas Partes. A partir de ese momento corre un período de transición de ${P.mesesTransicion} meses, durante el cual LA EMPRESA podrá seguir usando el Software sin costo de licencia, y las Partes negociarán de buena fe alguna de las alternativas comerciales de la cláusula sexta.`,
+        `5.1. Este Acuerdo rige desde la fecha en que quede registrada la firma de ambas Partes. A partir de ese momento corre un período de transición de ${P.diasTransicion} días calendario, durante el cual LA EMPRESA podrá seguir usando el Software sin costo de licencia, y las Partes negociarán de buena fe alguna de las alternativas comerciales de la cláusula sexta.`,
         "5.2. Las Partes podrán prorrogar el período de transición por escrito. La continuidad del Servicio después de su vencimiento queda sometida a las condiciones comerciales expresas que las Partes acuerden por escrito.",
         "5.3. Si el período de transición vence sin acuerdo comercial ni prórroga, la autorización de uso terminará siguiendo el procedimiento de la cláusula novena, incluidos el preaviso y la entrega de los Datos de la Empresa.",
       ],

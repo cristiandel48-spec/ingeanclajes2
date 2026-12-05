@@ -1201,16 +1201,14 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
       const filasDef = (cuerpoDef.match(/class="def-row"/g) || []).length;
       const textoDef = cuerpoDef.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
       const altoDef = 16 + Math.ceil(textoDef.length / 72) * 4.8 + filasDef * 10;
-      // Las definiciones se pueden repartir entre dos hojas, una por una: asi
-      // empiezan debajo del saludo en vez de bajar todas juntas y dejar media
-      // hoja en blanco. `repaginarHojas` parte el bloque por los hijos de la
-      // caja marcada `data-parte="caja"`.
-      const cuerpoPartible = cuerpoDef.replace(/<div class="(def-list|def-list-libre)">/, '<div class="$1" data-parte="caja">');
+      // Las definiciones van juntas, sin repartirse entre dos hojas: partidas,
+      // la ultima quedaba sola arriba de una hoja casi vacia. Si con el saludo
+      // se pasan por poco de la hoja, `repaginarHojas` aprieta los espacios
+      // para que quepan (ver «apretarTramo»).
       bloques.push({
         tipo: "bloque",
         alto: altoDef,
-        divisible: cuerpoPartible !== cuerpoDef,
-        html: `<h3 class="doc-h3">Definiciones que estructuran el alcance</h3>${cuerpoPartible}`,
+        html: `<h3 class="doc-h3">Definiciones que estructuran el alcance</h3>${cuerpoDef}`,
       });
     }
 
@@ -1379,7 +1377,7 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
             <div class="page-inner">
               ${headerHtml}
               <div class="page-content">
-                ${bloquesHoja.map((b) => `<div class="flow-block" data-rol="contenido"${b.noSolo ? ' data-no-solo="1"' : ""}${b.divisible ? ' data-divisible="1"' : ""}>${b.html}</div>`).join("\n")}
+                ${bloquesHoja.map((b) => `<div class="flow-block" data-rol="contenido"${b.noSolo ? ' data-no-solo="1"' : ""}>${b.html}</div>`).join("\n")}
               </div>
               ${footerHtml}
             </div>

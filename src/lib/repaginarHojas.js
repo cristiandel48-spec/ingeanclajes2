@@ -367,7 +367,53 @@ function repaginarSecciones(secciones, { altoUtil, ventana }) {
     if (marca) marca.textContent = `Página ${i + 1} de ${nuevas.length}`;
   });
 
-  return { hojas: nuevas.length, movidos };
+  return { hojas: nuevas.length, movidos, secciones: nuevas };
+}
+
+// Niveles de «hoja apretada» de la cotizacion, del mas suave al mas fuerte
+// (lib/cotizacion/estilos.js): menos aire entre bloques y titulos.
+const NIVELES_APRETAR = ["apretada-1", "apretada-2", "apretada-3"];
+// Lo mas que se gana apretando al maximo, con margen: si el tramo se pasa por
+// mas que esto, ni se intenta.
+const TOPE_APRETAR_PX = 200;
+
+/**
+ * Si un tramo se pasa por poco a una hoja mas -el saludo y las definiciones
+ * de la cotizacion, que dejaban media hoja en blanco cada uno-, aprieta los
+ * espacios lo justo para que quepa en una hoja menos. Prueba los niveles en
+ * orden y se queda con el primero que sirve; si ninguno alcanza, lo deja como
+ * estaba. No toca los tramos con tabla de precios, que ya llenan sus hojas.
+ */
+function apretarTramo(reparto, opciones) {
+  if (!reparto || reparto.hojas < 2) return reparto;
+  const { altoUtil } = opciones;
+  if (reparto.secciones.some((s) => s.querySelector("[data-tabla-larga]"))) return reparto;
+
+  const usado = reparto.secciones.reduce((suma, seccion) => {
+    const hijos = [...(seccion.querySelector(".page-content") || seccion).children];
+    if (!hijos.length) return suma;
+    return suma + hijos[hijos.length - 1].getBoundingClientRect().bottom - hijos[0].getBoundingClientRect().top;
+  }, 0);
+  // Sin piso: la suma no cuenta la separacion entre bloques, asi que un tramo
+  // que se pasa por un pelo puede dar «sobra» negativa.
+  const sobra = usado - (reparto.hojas - 1) * altoUtil;
+  if (!(sobra <= TOPE_APRETAR_PX)) return reparto;
+
+  const poner = (secciones, nivel) => secciones.forEach((s) => {
+    s.classList.remove(...NIVELES_APRETAR);
+    if (nivel) s.classList.add(nivel);
+  });
+
+  let actual = reparto;
+  for (const nivel of NIVELES_APRETAR) {
+    poner(actual.secciones, nivel);
+    const intento = repaginarSecciones(actual.secciones, opciones);
+    if (!intento) break;
+    actual = intento;
+    if (intento.hojas < reparto.hojas) return { ...intento, movidos: reparto.movidos + intento.movidos };
+  }
+  poner(actual.secciones, null);
+  return repaginarSecciones(actual.secciones, opciones) || actual;
 }
 
 /**
@@ -429,7 +475,10 @@ export function repaginarHojas(doc, { altoUtil, ventana } = {}) {
     for (const grupo of grupos) {
       const utilGrupo = altoUtil || calcularAltoUtil(grupo.secciones[0], win);
       if (!(utilGrupo > 200)) continue;
-      const res = repaginarSecciones(grupo.secciones, { altoUtil: utilGrupo, ventana: win });
+      const res = apretarTramo(
+        repaginarSecciones(grupo.secciones, { altoUtil: utilGrupo, ventana: win }),
+        { altoUtil: utilGrupo, ventana: win },
+      );
       if (res) {
         hojas += res.hojas;
         movidos += res.movidos;

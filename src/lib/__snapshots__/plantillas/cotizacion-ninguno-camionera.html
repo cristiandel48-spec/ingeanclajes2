@@ -651,6 +651,29 @@
       .def-row, .ficha-row, .meta-card, .conditions-grid,
       .sst-block, .signature, .content-block, .incluye-block { break-inside:avoid; page-break-inside:avoid; }
 
+      /* Hoja apretada. Cuando el saludo y las definiciones se pasan por poco
+         de una hoja, repaginarHojas (apretarTramo) prueba estos tres niveles,
+         del mas suave al mas fuerte, y se queda con el primero con que caben:
+         menos aire entre bloques, titulos y definiciones, y en los dos ultimos
+         un interlineado algo mas corto. La letra no cambia de tamaño. */
+      .page.apretada-1 .flow-block + .flow-block { margin-top:4.5mm; }
+      .page.apretada-1 .doc-h2 { margin-bottom:4mm; }
+      .page.apretada-1 .doc-h3 { margin-bottom:3.6mm; }
+      .page.apretada-1 .def-row { padding:3.4mm 0; }
+      .page.apretada-1 .doc-copy:not(.junto):not(:last-child) { margin-bottom:2.4mm; }
+      .page.apretada-2 .flow-block + .flow-block { margin-top:3.5mm; }
+      .page.apretada-2 .doc-h2 { margin-bottom:3.2mm; }
+      .page.apretada-2 .doc-h3 { margin-bottom:3mm; }
+      .page.apretada-2 .def-row { padding:2.6mm 0; }
+      .page.apretada-2 .doc-copy:not(.junto):not(:last-child) { margin-bottom:2mm; }
+      .page.apretada-2 .doc-copy, .page.apretada-2 .def-body, .page.apretada-2 .def-bullets { line-height:1.58; }
+      .page.apretada-3 .flow-block + .flow-block { margin-top:3mm; }
+      .page.apretada-3 .doc-h2 { margin-bottom:2.6mm; }
+      .page.apretada-3 .doc-h3 { margin-bottom:2.4mm; }
+      .page.apretada-3 .def-row { padding:1.9mm 0; }
+      .page.apretada-3 .doc-copy:not(.junto):not(:last-child) { margin-bottom:1.6mm; }
+      .page.apretada-3 .doc-copy, .page.apretada-3 .def-body, .page.apretada-3 .def-bullets { line-height:1.5; }
+
       /* Acabado estilo Apple. Va al final para afinar las reglas de arriba
          en un solo sitio: lineas finas en gris, etiquetas sin mayusculas
          sostenidas y en gris, pesos mas ligeros y titulos con el espaciado

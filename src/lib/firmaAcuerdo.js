@@ -23,7 +23,7 @@ async function invocar(accion, datos = {}) {
 }
 
 /**
- * ¿Quien acaba de entrar tiene el acuerdo por firmar? Devuelve su enlace o "".
+ * ¿Quien acaba de entrar tiene el acuerdo por firmar? Devuelve { enlace, limite } o null.
  *
  * Es un recordatorio, no un candado: si la función no contesta en tres
  * segundos, o falla, se entiende que no hay nada pendiente y se sigue.
@@ -34,9 +34,11 @@ export async function enlaceAcuerdoPendiente() {
       invocar("pendiente"),
       new Promise((resolver) => setTimeout(() => resolver(null), 3000)),
     ]);
-    return r?.pendiente && r.token ? `${window.location.origin}/?acuerdo=${r.token}` : "";
+    return r?.pendiente && r.token
+      ? { enlace: `${window.location.origin}/?acuerdo=${r.token}`, limite: r.limite || null }
+      : null;
   } catch {
-    return "";
+    return null;
   }
 }
 

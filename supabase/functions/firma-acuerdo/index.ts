@@ -27,6 +27,7 @@ import {
 const BUCKET = "acuerdos";
 const CARPETA = VERSION_ACUERDO;
 const MAX_FIRMA_CARACTERES = 400_000;
+const DIAS_LIMITE_FIRMA = 30;
 
 type Rol = "titular" | "empresa";
 const ROTULO: Record<Rol, string> = { titular: "EL TITULAR", empresa: "LA EMPRESA" };
@@ -233,7 +234,15 @@ async function manejar(req: Request): Promise<Response> {
       const hay = async (nombre: string) =>
         Boolean((await servicio.storage.from(BUCKET).download(`${CARPETA}/${nombre}`)).data);
       const pendiente = (await hay("titular.json")) && !(await hay("empresa.json"));
-      return responder({ ok: true, pendiente, token: pendiente ? env("ACUERDO_TOKEN_EMPRESA") : null });
+      if (!pendiente) return responder({ ok: true, pendiente: false });
+      // Fecha límite para firmar: 30 días desde la firma del titular.
+      let limite: string | null = null;
+      try {
+        const { data } = await servicio.storage.from(BUCKET).download(`${CARPETA}/titular.json`);
+        const firmadoEn = JSON.parse(await data!.text()).firmadoEn;
+        limite = new Date(new Date(firmadoEn).getTime() + DIAS_LIMITE_FIRMA * 86_400_000).toISOString();
+      } catch { /* sin fecha: el aviso sale igual, sin límite */ }
+      return responder({ ok: true, pendiente: true, token: env("ACUERDO_TOKEN_EMPRESA"), limite });
     }
 
     const token = linea(cuerpo.token, 64);

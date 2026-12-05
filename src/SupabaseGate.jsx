@@ -11,6 +11,7 @@ import Icono from "./components/ui/Icono";
 import { TIPO, FUENTE, SOMBRA, ESPACIO } from "./styles/designTokens";
 import AceptacionTerminos from "./components/AceptacionTerminos";
 import PantallaArranque from "./components/PantallaArranque";
+import AvisoAcuerdoPendiente from "./screens/Firma/AvisoAcuerdoPendiente";
 import { VERSION_TERMINOS } from "./lib/terminos";
 import Novedades from "./components/Novedades";
 import { novedadesPendientes, marcarNovedadesVistas } from "./lib/novedades";
@@ -686,6 +687,7 @@ export default function SupabaseGate({ children }) {
   return (
     <>
       {children}
+      <AvisoAcuerdoPendiente />
       {!novedadesCerradas && novedadesPendientes(user) ? (
         <Novedades
           user={user}

@@ -52,6 +52,11 @@ scripts/avisar-whatsapp/*.json
 # servicios. No van al repositorio.
 supabase/.temp/
 
+# Secretos del acuerdo de licencia (nombres, cedulas y enlaces de firma).
+supabase/acuerdo.env
+# Analisis juridico y modelo de carta: son del desarrollador, no del sistema.
+legal/
+
 # Copias locales que deja scripts/migrar-fotos-storage.mjs
 respaldo-fotos/
 

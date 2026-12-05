@@ -4,6 +4,7 @@ import App from "./App.jsx";
 import SupabaseGate from "./SupabaseGate.jsx";
 import VerificacionPublica from "./screens/Certificaciones/VerificacionPublica.jsx";
 import FirmaRecibidoPublica from "./screens/Firma/FirmaRecibidoPublica.jsx";
+import FirmaAcuerdoPublica from "./screens/Firma/FirmaAcuerdoPublica.jsx";
 import VerificacionRecibido from "./screens/Firma/VerificacionRecibido.jsx";
 import DialogosGlobales from "./components/DialogosGlobales.jsx";
 import { confirmar } from "./lib/dialogos";
@@ -82,11 +83,15 @@ const esValidacionPublica = searchParams.has("validar") || searchParams.has("v")
 // correo y la que abre el QR de la constancia. Ninguna pide sesion.
 const esFirmaPublica = searchParams.has("firmar");
 const esVerificacionRecibido = searchParams.has("recibido");
+// Firma del acuerdo de licencia de uso del software. Tampoco pide sesion.
+const esFirmaAcuerdo = searchParams.has("acuerdo");
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <AppErrorBoundary>
-      {esFirmaPublica ? (
+      {esFirmaAcuerdo ? (
+        <FirmaAcuerdoPublica />
+      ) : esFirmaPublica ? (
         <FirmaRecibidoPublica />
       ) : esVerificacionRecibido ? (
         <VerificacionRecibido />

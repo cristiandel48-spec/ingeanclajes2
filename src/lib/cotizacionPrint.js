@@ -451,12 +451,16 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
   const mostrarResumenFinal = resumenPropuestas.length >= 2;
   const valorPortada = resumenPropuestas.reduce((sum, row) => sum + Number(row.total || 0), 0);
 
+  // Las marcas (data-tabla-larga, data-fila, data-grupo) son para que el
+  // navegador parta esta tabla por filas cuando no cabe en una hoja: ver
+  // lib/tablaPartida.js. El total va en el cuerpo, no en un <tfoot>, para que
+  // quede solo en la ultima parte.
   const renderResumenBlock = () => {
     if (!mostrarResumenFinal) return "";
 
     return `
-      <h2 class="doc-h2">Valor de cada propuesta</h2>
-      <div class="price-table summary-spacing">
+      <h2 class="doc-h2" data-titulo-tabla="Valor de cada propuesta">Valor de cada propuesta</h2>
+      <div class="price-table summary-spacing" data-tabla-larga="resumen">
         <table class="table">
           <thead>
             <tr>
@@ -492,7 +496,7 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
                 const vu = money(item?.vu || 0);
 
                 return `
-                  <tr>
+                  <tr data-fila="item">
                     <td class="row-num tnum">${String(idx + 1).padStart(2, "0")}</td>
                     <td><strong>${descMostrar}</strong></td>
                     <td class="t-center tnum">${qty}</td>
@@ -517,7 +521,7 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
                   const itSub = money(Number(it?.cant || 0) * Number(it?.vu || 0));
 
                   return `
-                    <tr class="soft-row">
+                    <tr class="soft-row" data-fila="item" data-grupo="${idx}">
                       <td></td>
                       <td style="padding-left:14px;color:var(--gris, #555);">&bull;&nbsp; ${itDesc}</td>
                       <td class="t-center tnum">${itQty}</td>
@@ -529,7 +533,7 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
                 }).join("");
 
                 return `
-                  <tr class="sub-row">
+                  <tr class="sub-row" data-fila="item" data-encabezado-grupo="${idx}">
                     <td class="row-num tnum">${String(idx + 1).padStart(2, "0")}</td>
                     <td colspan="4"><strong>${tituloCabecera}</strong></td>
                     <td class="t-right tnum strong">${money(totalPropuesta)}</td>
@@ -540,7 +544,7 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
 
               const descVacia = customNombre ? escapeHtml(customNombre) : `PROPUESTA ${letra}`;
               return `
-                <tr>
+                <tr data-fila="item">
                   <td class="row-num tnum">${String(idx + 1).padStart(2, "0")}</td>
                   <td><strong>${descVacia}</strong></td>
                   <td class="t-center tnum">-</td>
@@ -550,13 +554,11 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
                 </tr>
               `;
             }).join("")}
-          </tbody>
-          <tfoot>
-            <tr class="grand-total">
+            <tr class="grand-total" data-fila="total">
               <td colspan="5" class="total-label">Valor total</td>
               <td class="t-right tnum total-amount">${money(valorPortada)}</td>
             </tr>
-          </tfoot>
+          </tbody>
         </table>
       </div>
     `;
@@ -1199,10 +1201,16 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
       const filasDef = (cuerpoDef.match(/class="def-row"/g) || []).length;
       const textoDef = cuerpoDef.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
       const altoDef = 16 + Math.ceil(textoDef.length / 72) * 4.8 + filasDef * 10;
+      // Las definiciones se pueden repartir entre dos hojas, una por una: asi
+      // empiezan debajo del saludo en vez de bajar todas juntas y dejar media
+      // hoja en blanco. `repaginarHojas` parte el bloque por los hijos de la
+      // caja marcada `data-parte="caja"`.
+      const cuerpoPartible = cuerpoDef.replace(/<div class="(def-list|def-list-libre)">/, '<div class="$1" data-parte="caja">');
       bloques.push({
         tipo: "bloque",
         alto: altoDef,
-        html: `<h3 class="doc-h3">Definiciones que estructuran el alcance</h3>${cuerpoDef}`,
+        divisible: cuerpoPartible !== cuerpoDef,
+        html: `<h3 class="doc-h3">Definiciones que estructuran el alcance</h3>${cuerpoPartible}`,
       });
     }
 
@@ -1371,7 +1379,7 @@ export function buildCotizacionPrintHtml(c, { firmaImg = "" } = {}){
             <div class="page-inner">
               ${headerHtml}
               <div class="page-content">
-                ${bloquesHoja.map((b) => `<div class="flow-block" data-rol="contenido"${b.noSolo ? ' data-no-solo="1"' : ""}>${b.html}</div>`).join("\n")}
+                ${bloquesHoja.map((b) => `<div class="flow-block" data-rol="contenido"${b.noSolo ? ' data-no-solo="1"' : ""}${b.divisible ? ' data-divisible="1"' : ""}>${b.html}</div>`).join("\n")}
               </div>
               ${footerHtml}
             </div>

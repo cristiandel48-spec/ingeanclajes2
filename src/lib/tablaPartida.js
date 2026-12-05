@@ -29,6 +29,10 @@
 //   tr[data-fila="continua"]    el aviso de «continúa» (partes intermedias)
 //   [data-titulo-tabla="…"]     el titulo de la parte; guarda el texto base
 //   [data-nota-tabla="clave"]   el aviso de que la tabla va en la hoja siguiente
+//   tr[data-encabezado-grupo="g"] / tr[data-grupo="g"]
+//                               encabezado de un grupo y sus filas (la tabla
+//                               «Valor de cada propuesta»): el encabezado no se
+//                               queda solo al pie y se repite si el grupo sigue
 //
 // Sin esas marcas no toca nada.
 
@@ -136,7 +140,7 @@ export function unirTablasLargas(doc, { ventana, altoUtilDe } = {}) {
       }
     }
     for (const fila of hijosDe(cuerpo)) {
-      if (esFila(fila, "continua")) fila.remove();
+      if (esFila(fila, "continua") || fila.hasAttribute?.("data-copia")) fila.remove();
       else soltarFila(fila);
     }
     previas.forEach(quitarParte);
@@ -162,12 +166,29 @@ export function unirTablasLargas(doc, { ventana, altoUtilDe } = {}) {
   return resultado;
 }
 
-function filaContinua(doc) {
+// El encabezado de un grupo de filas (la propuesta, en la tabla resumen) y
+// las filas que le pertenecen.
+const esEncabezado = (fila) => Boolean(fila?.hasAttribute?.("data-encabezado-grupo"));
+
+// Cuando el corte cae en mitad de un grupo, la hoja siguiente repite su
+// encabezado con «(continuación)» y sin el valor, que ya se leyo arriba.
+function copiaDeEncabezado(encabezado) {
+  const copia = encabezado.cloneNode(true);
+  const yaEraCopia = copia.hasAttribute("data-copia");
+  copia.setAttribute("data-copia", "1");
+  const nombre = copia.querySelector("strong");
+  if (nombre && !yaEraCopia) nombre.textContent = `${nombre.textContent} (continuación)`;
+  const celdas = hijosDe(copia);
+  if (celdas.length > 1) celdas[celdas.length - 1].textContent = "";
+  return copia;
+}
+
+function filaContinua(doc, columnas) {
   const fila = doc.createElement("tr");
   fila.setAttribute("class", "soft-row");
   fila.setAttribute("data-fila", "continua");
   const celda = doc.createElement("td");
-  celda.setAttribute("colspan", "5");
+  celda.setAttribute("colspan", String(columnas || 5));
   celda.setAttribute("class", "t-right");
   celda.textContent = TEXTO_CONTINUA;
   fila.appendChild(celda);
@@ -204,7 +225,7 @@ export function partirTabla(bloque, { caja, cabe, minimo = MINIMO_FILAS } = {}) 
     return null;
   };
 
-  const continua = filaContinua(doc);
+  const continua = filaContinua(doc, bloque.querySelectorAll("th").length);
   hijosDe(cuerpo).forEach((f) => cuerpo.removeChild(f));
   cuerpo.appendChild(continua);
   caja.appendChild(bloque);
@@ -225,7 +246,20 @@ export function partirTabla(bloque, { caja, cabe, minimo = MINIMO_FILAS } = {}) 
     puestos -= 1;
     cuerpo.removeChild(items[puestos]);
   }
+  // El encabezado de un grupo no se queda al pie sin ninguna de sus filas.
+  while (puestos > 0 && esEncabezado(items[puestos - 1])) {
+    puestos -= 1;
+    cuerpo.removeChild(items[puestos]);
+  }
   if (puestos < Math.max(1, minimo)) return deshacer();
+
+  const sobrantes = items.slice(puestos);
+  const grupo = sobrantes[0]?.getAttribute?.("data-grupo");
+  if (grupo != null) {
+    const encabezado = items.slice(0, puestos).reverse()
+      .find((f) => f.getAttribute("data-encabezado-grupo") === grupo);
+    if (encabezado) sobrantes.unshift(copiaDeEncabezado(encabezado));
+  }
 
   // El gemelo se copia con titulo y encabezado de columnas; sus filas son las
   // que sobraron, y detras los totales.
@@ -233,7 +267,7 @@ export function partirTabla(bloque, { caja, cabe, minimo = MINIMO_FILAS } = {}) 
   const cuerpoResto = cuerpoDe(resto);
   if (!cuerpoResto) return deshacer();
   hijosDe(cuerpoResto).forEach((f) => cuerpoResto.removeChild(f));
-  [...items.slice(puestos), ...cierre].forEach((f) => cuerpoResto.appendChild(f));
+  [...sobrantes, ...cierre].forEach((f) => cuerpoResto.appendChild(f));
   return resto;
 }
 

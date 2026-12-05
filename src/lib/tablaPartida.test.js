@@ -254,6 +254,71 @@ describe("partirTabla", () => {
   });
 });
 
+describe("partirTabla con grupos (tabla «Valor de cada propuesta»)", () => {
+  const encabezado = (g) => {
+    const f = new Nodo("tr", { "data-fila": "item", "data-encabezado-grupo": g, id: `grupo-${g}` }, [
+      new Nodo("td", {}, [new Nodo("strong")], FILA),
+      new Nodo("td"),
+    ]);
+    f.querySelector("strong").textContent = `PROPUESTA ${g}`;
+    f.children[1].textContent = "$ 100";
+    return f;
+  };
+  const deGrupo = (g, n) => { const f = item(`${g}${n}`); f.setAttribute("data-grupo", g); return f; };
+  const escena = (filas, util) => {
+    const caja = new Nodo("div", { class: "page-content" });
+    const tabla = bloque(parte(filas, "Detalle", "resumen"), { "data-tabla-partible": "1" });
+    return { caja, tabla, cabe: () => caja.altoTotal <= util };
+  };
+
+  it("si el corte cae en mitad de un grupo, el resto repite su encabezado sin el valor", () => {
+    // Titulo 40 + encabezado + 2 filas + aviso = 160.
+    const { caja, tabla, cabe } = escena([encabezado("a"), deGrupo("a", 1), deGrupo("a", 2), deGrupo("a", 3), total(1)], 160);
+
+    const resto = partirTabla(tabla, { caja, cabe });
+
+    expect(idsDe(tabla)).toEqual(["grupo-a", "item-a1", "item-a2", "continua"]);
+    expect(idsDe(resto)).toEqual(["grupo-a", "item-a3", "total-1"]);
+    const copia = resto.querySelector("tr");
+    expect(copia.getAttribute("data-copia")).toBe("1");
+    expect(copia.querySelector("strong").textContent).toBe("PROPUESTA a (continuación)");
+    expect(copia.children[1].textContent).toBe("");
+    // El original conserva su nombre y su valor.
+    expect(tabla.querySelector("strong").textContent).toBe("PROPUESTA a");
+    expect(tabla.querySelector("tr").children[1].textContent).toBe("$ 100");
+  });
+
+  it("el encabezado de un grupo no se queda solo al pie de la hoja", () => {
+    // Caben el grupo «a» entero y el encabezado de «b» (190), pero ninguna fila suya.
+    const { caja, tabla, cabe } = escena([encabezado("a"), deGrupo("a", 1), deGrupo("a", 2), encabezado("b"), deGrupo("b", 1), deGrupo("b", 2), total(1)], 200);
+
+    const resto = partirTabla(tabla, { caja, cabe });
+
+    expect(idsDe(tabla)).toEqual(["grupo-a", "item-a1", "item-a2", "continua"]);
+    expect(idsDe(resto)).toEqual(["grupo-b", "item-b1", "item-b2", "total-1"]);
+    expect(resto.querySelector("tr").hasAttribute("data-copia")).toBe(false);
+  });
+
+  it("no repite encabezado si lo que sigue es una propuesta de una sola fila", () => {
+    const { caja, tabla, cabe } = escena([encabezado("a"), deGrupo("a", 1), deGrupo("a", 2), item(9), item(10), total(1)], 160);
+    const resto = partirTabla(tabla, { caja, cabe });
+    expect(idsDe(resto)).toEqual(["item-9", "item-10", "total-1"]);
+  });
+
+  it("al volver a juntar la tabla se quitan los encabezados repetidos", () => {
+    const { caja, tabla, cabe } = escena([encabezado("a"), deGrupo("a", 1), deGrupo("a", 2), deGrupo("a", 3), total(1)], 160);
+    const resto = partirTabla(tabla, { caja, cabe });
+    const doc = documento(
+      new Nodo("section", { class: "page", "data-flujo": "cuerpo-0" }, [caja]),
+      hoja("cuerpo-0", [resto]),
+    );
+
+    unirTablasLargas(doc, medible);
+
+    expect(doc.children).toHaveLength(1);
+    expect(idsDe(doc)).toEqual(["grupo-a", "item-a1", "item-a2", "item-a3", "total-1"]);
+  });
+});
 describe("numerarPartes", () => {
   it("numera las partes de cada tabla por separado y deja sin numero la que quedo entera", () => {
     const doc = documento(

@@ -10,14 +10,18 @@ import { enlaceAcuerdoPendiente } from "../../lib/firmaAcuerdo";
 // entrar. Un acuerdo firmado porque no había otra forma de entrar a trabajar
 // se puede anular después por falta de consentimiento libre, y dejar a la
 // empresa sin su sistema para conseguir la firma es lo que el acuerdo prohíbe.
-export default function AvisoAcuerdoPendiente() {
-  const [pendiente, setPendiente] = useState(null);
+//
+// `ejemplo` ({ enlace, limite }) la muestra sin preguntarle al servidor: solo
+// lo usa la vista de desarrollo (?vista-aviso) para ver cómo queda.
+export default function AvisoAcuerdoPendiente({ ejemplo = null }) {
+  const [pendiente, setPendiente] = useState(ejemplo);
 
   useEffect(() => {
+    if (ejemplo) return undefined;
     let activo = true;
     enlaceAcuerdoPendiente().then((p) => { if (activo) setPendiente(p); });
     return () => { activo = false; };
-  }, []);
+  }, [ejemplo]);
 
   if (!pendiente) return null;
 

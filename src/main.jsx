@@ -5,6 +5,7 @@ import SupabaseGate from "./SupabaseGate.jsx";
 import VerificacionPublica from "./screens/Certificaciones/VerificacionPublica.jsx";
 import FirmaRecibidoPublica from "./screens/Firma/FirmaRecibidoPublica.jsx";
 import FirmaAcuerdoPublica from "./screens/Firma/FirmaAcuerdoPublica.jsx";
+import AvisoAcuerdoPendiente from "./screens/Firma/AvisoAcuerdoPendiente.jsx";
 import VerificacionRecibido from "./screens/Firma/VerificacionRecibido.jsx";
 import DialogosGlobales from "./components/DialogosGlobales.jsx";
 import { confirmar } from "./lib/dialogos";
@@ -85,11 +86,16 @@ const esFirmaPublica = searchParams.has("firmar");
 const esVerificacionRecibido = searchParams.has("recibido");
 // Firma del acuerdo de licencia de uso del software. Tampoco pide sesion.
 const esFirmaAcuerdo = searchParams.has("acuerdo");
+// Solo en desarrollo: ver la pantalla de «documento pendiente» sin la sesion
+// de la representante legal.
+const esVistaAviso = import.meta.env.DEV && searchParams.has("vista-aviso");
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <AppErrorBoundary>
-      {esFirmaAcuerdo ? (
+      {esVistaAviso ? (
+        <AvisoAcuerdoPendiente ejemplo={{ enlace: "#", limite: "2027-01-04T04:22:16Z" }} />
+      ) : esFirmaAcuerdo ? (
         <FirmaAcuerdoPublica />
       ) : esFirmaPublica ? (
         <FirmaRecibidoPublica />

@@ -18,17 +18,16 @@
 // 2026-12-04 y quedó sin efecto al cambiar el plazo; sus archivos se
 // conservan en la carpeta «licencia-v1» del almacenamiento.
 // v2: período de transición de 7 días.
-export const VERSION_ACUERDO = "licencia-v2";
+// v3: sin uso gratuito despues de la firma; preaviso de cierre de 10 dias y
+// entrega de los datos por el titular (sin periodo de consulta posterior).
+export const VERSION_ACUERDO = "licencia-v3";
 export const FALTA = "[POR COMPLETAR]";
 
 // Plazos del acuerdo. Son una propuesta razonable, no una exigencia legal:
 // se pueden cambiar aquí antes de que firme la primera parte.
 export const PLAZOS = {
-  diasTransicion: 7,
-  diasPreaviso: 30,
-  diasSubsanar: 10,
-  diasExportacion: 30,
-  diasEntregaDatos: 15,
+  diasPreaviso: 10,
+  diasSubsanar: 5,
   diasSupresion: 60,
   aniosConfidencialidad: 5,
 };
@@ -115,11 +114,11 @@ export function armarAcuerdo(d: DatosAcuerdo): Acuerdo {
       ],
     },
     {
-      titulo: "CLÁUSULA QUINTA. VIGENCIA Y PERÍODO DE TRANSICIÓN",
+      titulo: "CLÁUSULA QUINTA. VIGENCIA Y CONTINUIDAD DEL SERVICIO",
       parrafos: [
-        `5.1. Este Acuerdo rige desde la fecha en que quede registrada la firma de ambas Partes. A partir de ese momento corre un período de transición de ${P.diasTransicion} días calendario, durante el cual LA EMPRESA podrá seguir usando el Software sin costo de licencia, y las Partes negociarán de buena fe alguna de las alternativas comerciales de la cláusula sexta.`,
-        "5.2. Las Partes podrán prorrogar el período de transición por escrito. La continuidad del Servicio después de su vencimiento queda sometida a las condiciones comerciales expresas que las Partes acuerden por escrito.",
-        "5.3. Si el período de transición vence sin acuerdo comercial ni prórroga, la autorización de uso terminará siguiendo el procedimiento de la cláusula novena, incluidos el preaviso y la entrega de los Datos de la Empresa.",
+        "5.1. Este Acuerdo rige desde la fecha en que quede registrada la firma de ambas Partes.",
+        "5.2. Este Acuerdo no concede un período de uso gratuito posterior a su firma. Desde esa fecha, la continuidad del Servicio queda sometida a las condiciones comerciales expresas que las Partes acuerden por escrito conforme a la cláusula sexta.",
+        "5.3. Mientras no exista un acuerdo comercial vigente, EL TITULAR podrá dar por terminada la autorización de uso en cualquier momento, siguiendo el procedimiento de la cláusula novena, incluidos el preaviso y la entrega de los Datos de la Empresa. Hasta la fecha efectiva de terminación, LA EMPRESA podrá seguir usando el Software sin costo.",
       ],
     },
     {
@@ -138,7 +137,7 @@ export function armarAcuerdo(d: DatosAcuerdo): Acuerdo {
         "7.1. Mantener el Servicio disponible con la diligencia razonable de un profesional del área, como obligación de medio y no de resultado. El Software se pone a disposición en el estado en que se encuentra, sin garantía de disponibilidad ininterrumpida ni de ausencia de errores.",
         "7.2. Conservar copias de respaldo periódicas de los Datos de la Empresa mientras preste el Servicio.",
         "7.3. No suspender ni cerrar el acceso al Software por fuera de las causales y del procedimiento de la cláusula novena, e informar siempre de manera expresa y veraz cualquier suspensión o cierre.",
-        "7.4. Los costos de servicios de terceros necesarios para operar el Software (alojamiento, bases de datos, correo u otros) se asumirán así durante el período de transición: ______________ (por definir entre las Partes). A falta de definición, cada Parte seguirá asumiendo los que venía asumiendo.",
+        "7.4. Los costos de servicios de terceros necesarios para operar el Software (alojamiento, bases de datos, correo u otros) se asumirán así mientras no exista un acuerdo comercial: ______________ (por definir entre las Partes). A falta de definición, cada Parte seguirá asumiendo los que venía asumiendo.",
       ],
     },
     {
@@ -153,10 +152,10 @@ export function armarAcuerdo(d: DatosAcuerdo): Acuerdo {
     {
       titulo: "CLÁUSULA NOVENA. SUSPENSIÓN Y TERMINACIÓN DEL ACCESO",
       parrafos: [
-        "9.1. Causales de terminación. La autorización de uso termina por: (a) mutuo acuerdo; (b) vencimiento del período de transición o de sus prórrogas sin que exista acuerdo comercial vigente; (c) decisión de cualquiera de las Partes de no continuar la relación, comunicada con el preaviso del numeral 9.2; (d) incumplimiento grave de este Acuerdo que no sea subsanado dentro de los " + `${P.diasSubsanar} días hábiles siguientes al requerimiento escrito de la Parte cumplida; o (e) falta de pago de las sumas pactadas en un acuerdo comercial vigente, no subsanada en el mismo plazo.`,
+        "9.1. Causales de terminación. La autorización de uso termina por: (a) mutuo acuerdo; (b) inexistencia de un acuerdo comercial vigente entre las Partes, en los términos de la cláusula quinta; (c) decisión de cualquiera de las Partes de no continuar la relación, comunicada con el preaviso del numeral 9.2; (d) incumplimiento grave de este Acuerdo que no sea subsanado dentro de los " + `${P.diasSubsanar} días hábiles siguientes al requerimiento escrito de la Parte cumplida; o (e) falta de pago de las sumas pactadas en un acuerdo comercial vigente, no subsanada en el mismo plazo.`,
         `9.2. Preaviso. La Parte que decida terminar lo comunicará a la otra por escrito, al correo de notificaciones de la cláusula decimoquinta, con una antelación no inferior a ${P.diasPreaviso} días calendario a la fecha efectiva de terminación, indicando la causal. LA EMPRESA podrá renunciar al preaviso que la favorece y pedir una terminación anticipada.`,
         "9.3. Continuidad durante el preaviso. Durante el preaviso el Servicio continuará prestándose con normalidad.",
-        `9.4. Período de exportación. Llegada la fecha efectiva de terminación, EL TITULAR podrá cerrar el uso operativo del Software, pero mantendrá para LA EMPRESA, durante ${P.diasExportacion} días calendario adicionales, el acceso de consulta y descarga necesario para obtener sus datos, sin perjuicio de la entrega prevista en la cláusula décima. Vencido ese período, EL TITULAR podrá cerrar definitivamente el acceso.`,
+        "9.4. Cierre del acceso. Llegada la fecha efectiva de terminación, EL TITULAR podrá cerrar el acceso al Software, siempre que haya entregado a LA EMPRESA la copia completa de sus datos prevista en la cláusula décima. Si para esa fecha la entrega no se ha completado por causa no atribuible a LA EMPRESA, el cierre se aplazará hasta que se complete. Después del cierre, LA EMPRESA no conservará acceso al Software; la información que necesite le será suministrada por EL TITULAR conforme a la cláusula décima.",
         "9.5. Suspensión inmediata y excepcional. EL TITULAR solo podrá suspender el acceso sin preaviso cuando sea estrictamente necesario para: (a) contener un incidente o riesgo grave de seguridad; (b) cumplir una orden de autoridad competente; o (c) impedir un uso manifiestamente ilícito del Software. La suspensión se limitará a lo indispensable, se informará a LA EMPRESA de inmediato con su causa y duración estimada, y no afectará su derecho a obtener los Datos de la Empresa.",
         "9.6. Independencia. Las circunstancias personales, familiares o de cualquier otra índole ajenas a este Acuerdo, de las Partes o de sus representantes, no constituyen causal de suspensión ni de terminación, ni modifican los plazos y procedimientos aquí previstos.",
         "9.7. En ningún caso la suspensión o la terminación implicarán la pérdida, el bloqueo o la retención de los Datos de la Empresa, ni condicionarán su entrega al pago de suma alguna.",
@@ -169,7 +168,7 @@ export function armarAcuerdo(d: DatosAcuerdo): Acuerdo {
         "10.2. Datos personales. Respecto de los datos personales contenidos en el Software, LA EMPRESA actúa como responsable del tratamiento y EL TITULAR, en cuanto los aloja y administra técnicamente por cuenta de aquella, como encargado del tratamiento, en los términos de la Ley 1581 de 2012 y sus normas reglamentarias. EL TITULAR tratará los datos únicamente conforme a las instrucciones de LA EMPRESA y a su política de tratamiento, para la finalidad de prestar el Servicio.",
         "10.3. Seguridad. EL TITULAR adoptará medidas técnicas y organizativas razonables para evitar la adulteración, pérdida, consulta, uso o acceso no autorizado de los datos, limitará su propio acceso a lo necesario para operar y dar soporte al Software, y avisará a LA EMPRESA sin demora de cualquier incidente de seguridad que los afecte, para que esta cumpla sus deberes legales.",
         "10.4. Proveedores. LA EMPRESA conoce y autoriza que el Servicio opere sobre infraestructura de terceros proveedores de alojamiento, bases de datos y correo, algunos ubicados fuera de Colombia. EL TITULAR informará a LA EMPRESA cuáles son y cualquier cambio relevante.",
-        `10.5. Entrega y exportación. En cualquier momento durante la vigencia, y en todo caso al terminar la autorización de uso, EL TITULAR entregará a LA EMPRESA, dentro de los ${P.diasEntregaDatos} días hábiles siguientes a su solicitud o a la comunicación de terminación, una copia completa de los Datos de la Empresa en formatos de uso común y legibles por otros sistemas (por ejemplo, CSV, JSON o SQL para los registros, y los archivos, fotografías y documentos en su formato original). La primera entrega completa asociada a la terminación no tendrá costo para LA EMPRESA.`,
+        `10.5. Entrega y exportación. En cualquier momento durante la vigencia, y en todo caso al terminar la autorización de uso, EL TITULAR entregará a LA EMPRESA, dentro de los ${P.diasPreaviso} días calendario siguientes a su solicitud o a la comunicación de terminación, y en todo caso antes del cierre del acceso, una copia completa de los Datos de la Empresa en formatos de uso común y legibles por otros sistemas (por ejemplo, CSV, JSON o SQL para los registros, y los archivos, fotografías y documentos en su formato original). La primera entrega completa asociada a la terminación no tendrá costo para LA EMPRESA.`,
         "10.6. Migración. Si LA EMPRESA requiere apoyo adicional para migrar a otro sistema, las Partes acordarán por escrito su alcance y remuneración. La falta de ese acuerdo no afecta la entrega del numeral anterior.",
         `10.7. Supresión. Dentro de los ${P.diasSupresion} días calendario siguientes a que LA EMPRESA confirme por escrito haber recibido sus datos a satisfacción, EL TITULAR suprimirá las copias que conserve, incluidas las de respaldo, y lo certificará por escrito, salvo aquellas que deba conservar por mandato legal o que LA EMPRESA le pida mantener. Mientras LA EMPRESA no confirme el recibo, EL TITULAR conservará una copia de respaldo y no la destruirá.`,
         "10.8. Las obligaciones de esta cláusula subsisten después de la terminación del Acuerdo, cualquiera sea su causa.",
@@ -187,7 +186,7 @@ export function armarAcuerdo(d: DatosAcuerdo): Acuerdo {
     {
       titulo: "CLÁUSULA DECIMOSEGUNDA. RESPONSABILIDAD",
       parrafos: [
-        "Cada Parte responderá por los perjuicios que cause a la otra por el incumplimiento de este Acuerdo, conforme a la ley. Dado el carácter gratuito de la autorización durante el período de transición, EL TITULAR no responderá por lucro cesante ni por interrupciones o errores del Servicio, salvo que provengan de su dolo o culpa grave, o del incumplimiento de las cláusulas novena, décima o decimoprimera.",
+        "Cada Parte responderá por los perjuicios que cause a la otra por el incumplimiento de este Acuerdo, conforme a la ley. Mientras la autorización de uso sea gratuita, EL TITULAR no responderá por lucro cesante ni por interrupciones o errores del Servicio, salvo que provengan de su dolo o culpa grave, o del incumplimiento de las cláusulas novena, décima o decimoprimera.",
       ],
     },
     {

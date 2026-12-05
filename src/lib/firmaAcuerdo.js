@@ -44,3 +44,41 @@ export async function enlaceAcuerdoPendiente() {
 
 export const abrirAcuerdo =(token) => invocar("abrir", { token });
 export const firmarAcuerdo = (token, datos) => invocar("firmar", { token, ...datos });
+
+// Lo más que acepta la función para la imagen de la firma.
+const MAX_FIRMA_CARACTERES = 380000;
+
+/**
+ * La imagen de una firma hecha en papel (escaneada o en foto), en PNG y de un
+ * tamaño que la función acepte.
+ *
+ * Se pinta sobre blanco y se va achicando hasta que quepa: una foto de
+ * celular en PNG pesa mucho más que un trazo dibujado.
+ */
+export async function imagenDeFirma(archivo) {
+  if (!archivo.type.startsWith("image/")) throw new Error("El archivo debe ser una imagen (JPG o PNG).");
+  const url = URL.createObjectURL(archivo);
+  try {
+    const imagen = await new Promise((resolver, rechazar) => {
+      const img = new Image();
+      img.onload = () => resolver(img);
+      img.onerror = () => rechazar(new Error("No se pudo leer la imagen. Intente con otra."));
+      img.src = url;
+    });
+    for (let lado = 700; lado >= 200; lado = Math.round(lado * 0.8)) {
+      const escala = Math.min(1, lado / Math.max(imagen.width, imagen.height));
+      const lienzo = document.createElement("canvas");
+      lienzo.width = Math.max(1, Math.round(imagen.width * escala));
+      lienzo.height = Math.max(1, Math.round(imagen.height * escala));
+      const ctx = lienzo.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+      ctx.drawImage(imagen, 0, 0, lienzo.width, lienzo.height);
+      const png = lienzo.toDataURL("image/png");
+      if (png.length <= MAX_FIRMA_CARACTERES) return png;
+    }
+    throw new Error("La imagen es demasiado pesada. Recórtela para que solo se vea la firma.");
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}

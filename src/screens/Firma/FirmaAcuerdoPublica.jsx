@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { FUENTE } from "../../styles/designTokens";
-import { abrirAcuerdo, firmarAcuerdo } from "../../lib/firmaAcuerdo";
+import { abrirAcuerdo, firmarAcuerdo, imagenDeFirma } from "../../lib/firmaAcuerdo";
 import { fechaHoraCo } from "../../lib/constanciaRecibido";
 import RecuadroFirma from "./RecuadroFirma";
 
@@ -104,6 +104,7 @@ export default function FirmaAcuerdoPublica() {
   const [carga, setCarga] = useState({ estado: "cargando" });
   const [datos, setDatos] = useState({ nombre: "", documento: "", correo: "" });
   const [firmaImagen, setFirmaImagen] = useState("");
+  const [firmaSubida, setFirmaSubida] = useState(false);
   const [acepta, setAcepta] = useState(false);
   const [leido, setLeido] = useState(false);
   const [ocupado, setOcupado] = useState(false);
@@ -128,14 +129,27 @@ export default function FirmaAcuerdoPublica() {
 
   const cambiar = (k) => (e) => setDatos((d) => ({ ...d, [k]: e.target.value }));
 
-  const yaFirmo = carga.estado === "listo" && Boolean(carga.firmas?.[carga.rol]);
+  const alSubirFirma = async (e) => {
+    const archivo = e.target.files?.[0];
+    e.target.value = "";
+    if (!archivo) return;
+    setFallo("");
+    try {
+      setFirmaImagen(await imagenDeFirma(archivo));
+      setFirmaSubida(true);
+    } catch (err) {
+      setFallo(err.message);
+    }
+  };
+
+  const yaFirmo =carga.estado === "listo" && Boolean(carga.firmas?.[carga.rol]);
   const puedeFirmar = carga.estado === "listo" && !yaFirmo && !carga.incompleto && !carga.esperaTitular;
 
   const faltante = !leido ? "Lea el acuerdo hasta el final antes de firmar."
     : datos.nombre.trim().length < 5 ? "Escriba su nombre completo."
     : datos.documento.replace(/\D/g, "").length < 5 ? "Escriba su número de cédula."
     : !carga.correoFijo && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(datos.correo.trim()) ? "Escriba su correo: ahí le llega su copia."
-    : !firmaImagen ? "Dibuje su firma en el recuadro."
+    : !firmaImagen ? "Dibuje su firma en el recuadro o suba una imagen de ella."
     : !acepta ? "Marque la casilla de aceptación del acuerdo."
     : "";
 
@@ -238,7 +252,25 @@ export default function FirmaAcuerdoPublica() {
 
                   <div>
                     <span style={rotulo}>Firma *</span>
-                    <RecuadroFirma onCambio={setFirmaImagen} />
+                    {/* Dos formas: dibujarla aquí, o subir la imagen de la
+                        firma hecha en papel (escaneada o en foto). */}
+                    {firmaSubida ? (
+                      <div style={{ border: `1px solid ${C.linea}`, borderRadius: 10, background: "#ffffff", padding: 12, textAlign: "center" }}>
+                        <img src={firmaImagen} alt="Su firma" style={{ maxWidth: "100%", maxHeight: 170 }} />
+                      </div>
+                    ) : (
+                      <RecuadroFirma onCambio={setFirmaImagen} />
+                    )}
+                    {firmaSubida ? (
+                      <button type="button" onClick={() => { setFirmaSubida(false); setFirmaImagen(""); }} style={{ ...botonSecundario, marginTop: 8 }}>
+                        Quitar la imagen y firmar en pantalla
+                      </button>
+                    ) : (
+                      <label style={{ ...botonSecundario, display: "block", textAlign: "center", marginTop: 4 }}>
+                        O subir una imagen de mi firma
+                        <input type="file" accept="image/*" onChange={alSubirFirma} style={{ display: "none" }} />
+                      </label>
+                    )}
                   </div>
 
                   <label style={casilla}>

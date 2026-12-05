@@ -210,7 +210,7 @@ export function armarAcuerdo(d: DatosAcuerdo): Acuerdo {
     {
       titulo: "CLÁUSULA DECIMOSEXTA. FIRMA ELECTRÓNICA",
       parrafos: [
-        "16.1. Las Partes aceptan suscribir este Acuerdo por medios electrónicos, conforme a la Ley 527 de 1999 y al Decreto 2364 de 2012, y convienen como método de firma el siguiente: ingreso mediante un enlace personal enviado a cada firmante, digitación de su nombre y número de documento, trazo de su firma en la pantalla (con el dedo o con el ratón), y registro de la fecha y hora, la dirección IP, el dispositivo y la huella digital (SHA-256) del texto firmado. Las Partes reconocen este método como confiable y apropiado para los fines de este Acuerdo.",
+        "16.1. Las Partes aceptan suscribir este Acuerdo por medios electrónicos, conforme a la Ley 527 de 1999 y al Decreto 2364 de 2012, y convienen como método de firma el siguiente: ingreso mediante un enlace personal enviado a cada firmante, digitación de su nombre y número de documento, firma trazada en la pantalla (con el dedo o con el ratón) o imagen de su firma manuscrita cargada por el propio firmante, y registro de la fecha y hora, la dirección IP, el dispositivo y la huella digital (SHA-256) del texto firmado. Las Partes reconocen este método como confiable y apropiado para los fines de este Acuerdo.",
         "16.2. Cada Parte recibirá una copia íntegra del Acuerdo con la constancia de las firmas.",
       ],
     },

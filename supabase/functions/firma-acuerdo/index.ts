@@ -384,9 +384,14 @@ async function manejar(req: Request): Promise<Response> {
       }),
     ];
     // A quien firma, su copia íntegra.
-    if (correo !== env("ACUERDO_CORREO_AVISO", "cristiandel48@gmail.com").toLowerCase()) {
+    // La de la empresa va además al correo con el que su representante entra
+    // al sistema, aunque al firmar haya escrito otro.
+    const correoRep = rol === "empresa" ? env("ACUERDO_REPRESENTANTE_CORREO").toLowerCase() : "";
+    const copias = [...new Set([correo, correoRep])]
+      .filter((c) => c && correoValido(c) && c !== env("ACUERDO_CORREO_AVISO", "cristiandel48@gmail.com").toLowerCase());
+    for (const destino of copias) {
       envios.push(enviarCorreo({
-        para: correo,
+        para: destino,
         asunto: "Copia del acuerdo de licencia que firmo",
         texto: `Esta es su copia del acuerdo que firmó el ${fechaCo(registro.firmadoEn)}.\n\nHuella SHA-256: ${sha256}\n\n${textoPlano(acuerdo)}`,
         html: marco(`<p>Esta es su copia íntegra del acuerdo que firmó. Consérvela.</p>` + constancia + htmlAcuerdo(acuerdo)),

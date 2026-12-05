@@ -277,10 +277,16 @@ async function manejar(req: Request): Promise<Response> {
 
     const accion = String(cuerpo.accion ?? "");
 
+    // El correo de la empresa no se escribe al firmar: es siempre el de
+    // ingreso de su representante, y ahí llegan su copia y las notificaciones.
+    const correoEmpresa = env("ACUERDO_REPRESENTANTE_CORREO").toLowerCase();
+    const correoFijo = rol === "empresa" && correoValido(correoEmpresa) ? correoEmpresa : null;
+
     if (accion === "abrir") {
       return responder({
         ok: true,
         rol,
+        correoFijo,
         acuerdo,
         sha256,
         incompleto,
@@ -299,7 +305,7 @@ async function manejar(req: Request): Promise<Response> {
 
     const nombre = linea(cuerpo.nombre, 120);
     const documento = soloDigitos(cuerpo.documento).slice(0, 15);
-    const correo = linea(cuerpo.correo, 254).toLowerCase();
+    const correo = correoFijo ?? linea(cuerpo.correo, 254).toLowerCase();
     const firmaImagen = String(cuerpo.firmaImagen ?? "");
 
 
@@ -384,10 +390,7 @@ async function manejar(req: Request): Promise<Response> {
       }),
     ];
     // A quien firma, su copia íntegra.
-    // La de la empresa va además al correo con el que su representante entra
-    // al sistema, aunque al firmar haya escrito otro.
-    const correoRep = rol === "empresa" ? env("ACUERDO_REPRESENTANTE_CORREO").toLowerCase() : "";
-    const copias = [...new Set([correo, correoRep])]
+    const copias = [correo]
       .filter((c) => c && correoValido(c) && c !== env("ACUERDO_CORREO_AVISO", "cristiandel48@gmail.com").toLowerCase());
     for (const destino of copias) {
       envios.push(enviarCorreo({

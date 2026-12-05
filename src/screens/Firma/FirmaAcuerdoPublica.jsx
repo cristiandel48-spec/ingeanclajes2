@@ -134,7 +134,7 @@ export default function FirmaAcuerdoPublica() {
   const faltante = !leido ? "Lea el acuerdo hasta el final antes de firmar."
     : datos.nombre.trim().length < 5 ? "Escriba su nombre completo."
     : datos.documento.replace(/\D/g, "").length < 5 ? "Escriba su número de cédula."
-    : !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(datos.correo.trim()) ? "Escriba su correo: ahí le llega su copia."
+    : !carga.correoFijo && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(datos.correo.trim()) ? "Escriba su correo: ahí le llega su copia."
     : !firmaImagen ? "Dibuje su firma en el recuadro."
     : !acepta ? "Marque la casilla de aceptación del acuerdo."
     : "";
@@ -222,9 +222,19 @@ export default function FirmaAcuerdoPublica() {
                   <label><span style={rotulo}>Número de cédula *</span>
                     <input style={campo} value={datos.documento} onChange={cambiar("documento")} inputMode="numeric" maxLength={20} />
                   </label>
-                  <label><span style={rotulo}>Correo electrónico (para su copia y las notificaciones) *</span>
-                    <input style={campo} type="email" value={datos.correo} onChange={cambiar("correo")} autoComplete="email" maxLength={254} />
-                  </label>
+                  {/* El correo de la empresa es fijo: el de ingreso de su
+                      representante. Se muestra para que sepa a dónde llega
+                      su copia, pero no se puede cambiar. */}
+                  {carga.correoFijo ? (
+                    <div>
+                      <span style={rotulo}>Correo para su copia y las notificaciones</span>
+                      <div style={{ ...campo, background: C.fondo, color: C.gris, wordBreak: "break-all" }}>{carga.correoFijo}</div>
+                    </div>
+                  ) : (
+                    <label><span style={rotulo}>Correo electrónico (para su copia y las notificaciones) *</span>
+                      <input style={campo} type="email" value={datos.correo} onChange={cambiar("correo")} autoComplete="email" maxLength={254} />
+                    </label>
+                  )}
 
                   <div>
                     <span style={rotulo}>Firma *</span>
